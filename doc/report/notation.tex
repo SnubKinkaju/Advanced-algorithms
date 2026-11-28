@@ -1,0 +1,25 @@
+% Shared notation. Use these macros everywhere, so that one object always has one symbol.
+%
+% Fixed terms (one word per concept, no synonyms in the report):
+%   element          an item of the universe U
+%   subset           one of the m given sets S_j
+%   cover            a collection of subsets whose union is U
+%   instance         one Set Cover problem (U and the subsets)
+%   run              one execution of one method on one instance
+%   budget           the time limit of a run
+%   reference value  the value a cover is compared with (optimal, best known or LP bound)
+%   gap              (z - z_ref) / z_ref
+%
+% In the text, n is always the number of elements and m the number of subsets.
+
+\newcommand{\Uni}{U}                          % universe of elements, |U| = n
+\newcommand{\Fam}{\mathcal{S}}                % family of subsets S_1, ..., S_m
+\newcommand{\cover}{C}                        % a cover, C is a subset of {1, ..., m}
+\newcommand{\OPT}{\mathrm{OPT}}               % size of a minimum cover
+\newcommand{\zref}{z_{\mathrm{ref}}}          % reference value
+\newcommand{\zLP}{z_{\mathrm{LP}}}            % optimum of the linear relaxation
+\newcommand{\LB}{\mathit{LB}}                 % LP lower bound, ceil(z_LP)
+
+% Pseudocode: Input and Output instead of Require and Ensure.
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}

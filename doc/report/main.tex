@@ -1,0 +1,123 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{pifont}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[shortlabels]{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocodex}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+% figures/: figures of the report itself (and, on Overleaf only, uploaded copies of the others).
+% ../assets/: the shared logo. ../../results/figures/: figures written by the analysis scripts.
+\graphicspath{{figures/}{../assets/}{../../results/figures/}}
+
+\hypersetup{
+  pdftitle={Minimum Set Cover: Project Report},
+  pdfauthor={Khayr Eddine Laiche, Anas Ben Abou, Rayan La Monica, Badis Benamraoui, Mohamed Benguezzou}
+}
+
+\input{notation}
+
+\newcommand{\universitylogo}{%
+  \includegraphics[width=4cm,height=1.7cm,keepaspectratio]{logo-ujm.png}%
+}
+
+% Placeholder for sections not written yet. Search for \towrite before building the archive.
+\newcommand{\towrite}[1]{\textcolor{gray}{\textit{To be written by #1.}}}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \null
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north,inner sep=0pt]
+      at ([yshift=-2cm]current page.north) {\universitylogo};
+
+    \node[inner sep=0pt,font=\Large\scshape]
+      at ([yshift=-7.4cm]current page.north) {Master DSC / MLDM};
+
+    \draw[line width=0.8pt]
+      ([xshift=2cm,yshift=-9.7cm]current page.north west) --
+      ([xshift=-2cm,yshift=-9.7cm]current page.north east);
+
+    \node[inner sep=0pt,font=\fontsize{25}{30}\selectfont\scshape]
+      at ([yshift=-11cm]current page.north) {Minimum Set Cover};
+    \node[inner sep=0pt,font=\fontsize{16}{20}\selectfont\scshape]
+      at ([yshift=-12.1cm]current page.north)
+      {Project Report};
+
+    \draw[line width=0.8pt]
+      ([xshift=2cm,yshift=-13.3cm]current page.north west) --
+      ([xshift=-2cm,yshift=-13.3cm]current page.north east);
+
+    \node[anchor=north,inner sep=0pt,font=\normalsize\scshape]
+      at ([yshift=-15.6cm]current page.north) {%
+        \begin{tabular}{@{}c@{}}
+          Khayr Eddine LAICHE \\
+          Anas BEN ABOU \\
+          Rayan LA MONICA \\
+          Badis BENAMRAOUI \\
+          Mohamed BENGUEZZOU
+        \end{tabular}%
+      };
+
+    \node[inner sep=0pt,font=\normalsize]
+      at ([yshift=1cm]current page.south) {15/12/2026};
+  \end{tikzpicture}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\input{sections/summary}
+
+\tableofcontents
+\clearpage
+
+\input{sections/introduction}
+\input{sections/problem}
+
+\section{Methods}
+\label{sec:methods}
+\input{sections/methods-overview}
+\input{sections/method-brute-force}
+\input{sections/method-dynamic-programming}
+\input{sections/method-greedy}
+\input{sections/method-branch-and-bound}
+\input{sections/method-local-search}
+
+\input{sections/protocol}
+
+\section{Results}
+\label{sec:results}
+\input{sections/results-exact-methods}
+\input{sections/results-heuristics}
+\input{sections/results-instance-types}
+\input{sections/results-learning}
+\input{sections/results-cameras}
+
+\input{sections/conclusion}
+\input{sections/organization}
+\input{sections/reproducibility}
+\input{sections/checklist}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,55 @@
+% Author: Khayr Eddine
+% Checklist questions: 3, 4, 14
+% This section is the model for the other method sections: same five parts, same order.
+
+\subsection{Brute force}
+\label{sec:brute-force}
+
+\paragraph{Principle.}
+Brute force tries every collection of $k$ subsets, for $k = 0, 1, 2, \dots$, and stops at the first collection that covers $\Uni$. Every smaller size has been tried before without success, so the first cover found is a minimum cover. The method needs no bound and no parameter. We use it as the baseline of the exact methods in Section~\ref{sec:results-exact-methods}.
+
+\begin{algorithm}[H]
+\caption{Brute force}
+\label{alg:brute-force}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, stored as bit masks
+\Ensure a minimum cover, or the lower bound $k$ if the budget runs out
+\For{$k = 0, 1, \dots, m$}
+  \If{$\Call{Extend}{\emptyset, 1, \emptyset, k}$ returns a cover $\cover$}
+    \State \Return $\cover$ \Comment{every size below $k$ has failed}
+  \EndIf
+\EndFor
+\State \Return ``no cover exists''
+\Statex
+\Function{Extend}{$\cover, s, X, k$} \Comment{$X$ is the union of the subsets in $\cover$}
+  \If{$|\cover| = k$}
+    \State \Return $\cover$ if $X = \Uni$, nothing otherwise
+  \EndIf
+  \For{$j = s, \dots, m - (k - |\cover|) + 1$}
+    \State call $\Call{Extend}{\cover \cup \{j\}, j + 1, X \cup S_j, k}$ and return its cover if it finds one
+  \EndFor
+  \State \Return nothing
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Properties.}
+Algorithm~\ref{alg:brute-force} is exact. When it returns a cover of size $k$, every collection of fewer subsets has been examined and none covers $\Uni$, so $k = \OPT$. The method is not anytime: it knows no cover before the optimal one, so a run stopped by its budget returns no cover. It still returns a lower bound. If the budget runs out while collections of size $k$ are being tried, all smaller sizes have failed, so $\OPT \ge k$.
+
+\paragraph{Complexity.}
+The index $j$ only increases along a branch, so the search for size $k$ visits each collection of at most $k$ subsets at most once. The search stops at size $\OPT$, and the number of nodes over all sizes is at most
+\[
+  \sum_{k=0}^{\OPT} \sum_{i=0}^{k} \binom{m}{i}
+  \;\le\; (\OPT + 1) \sum_{i=0}^{\OPT} \binom{m}{i}.
+\]
+Each node computes one union $X \cup S_j$. With bit masks, this union is an OR on $n$-bit integers, which costs $O(n/w)$ word operations for a word size $w$. The running time is therefore
+\[
+  O\Big( (\OPT + 1) \cdot \frac{n}{w} \cdot \sum_{i=0}^{\OPT} \binom{m}{i} \Big),
+\]
+which becomes $O(m \, 2^m \, n / w)$ in the worst case, when $\OPT$ is close to $m$. The memory is $O(mn/w)$ for the masks and $O(m)$ for the recursion.
+
+The running time depends on $m$ and on $\OPT$. The number of elements only enters through the cost of one OR. For example, STS27 has $n = 117$ elements but only $m = 27$ subsets, and its optimum is 18. % TODO: cite the source of this optimum, as given in data/reference.csv.
+Before it reaches the optimum, brute force examines all $\sum_{k \le 17} \binom{27}{k} = 126\,025\,204$ collections of fewer than 18 subsets. On the same instance, dynamic programming over sets of elements would need up to $2^{117}$ states. For STS45 ($n = 330$, $m = 45$, $\OPT = 30$), the same count exceeds $3.4 \times 10^{13}$. These two counts are the basis of hypothesis H1b (Section~\ref{sec:protocol}).
+
+\paragraph{Implementation and parameters.}
+Each subset is stored once as a Python integer used as a bit mask. The masks are built before the clock starts (Section~\ref{sec:problem}). The union $X$ is passed down the recursion, so going one level deeper costs a single OR instead of a new union of $k$ subsets. The clock is read every 1024 nodes, so a run ends at most 1024 nodes after its budget. Besides the time, the method records the number of nodes visited and the number of collections of size $k$ checked. These counts do not depend on the machine \cite{johnson2002}, and we report them next to the running times in Section~\ref{sec:results-exact-methods}. The method has no parameter.
