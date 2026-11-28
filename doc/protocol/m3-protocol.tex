@@ -1,0 +1,495 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[shortlabels]{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt, topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\graphicspath{{./}{../assets/}}
+\hypersetup{
+  pdftitle={Minimum Set Cover: Experimental Protocol for Milestone M3},
+  pdfauthor={Khayr Eddine Laiche, Anas Ben Abou, Rayan La Monica, Badis Benamraoui, Mohamed Benguezzou}
+}
+
+\newcommand{\universitylogo}{%
+  \includegraphics[width=4cm,height=1.7cm,keepaspectratio]{logo-ujm.png}%
+}
+
+% One block per question, always in the same order.
+\newcommand{\field}[1]{\par\smallskip\textbf{#1.}\ }
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \null
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north,inner sep=0pt]
+      at ([yshift=-2cm]current page.north) {\universitylogo};
+
+    \node[inner sep=0pt,font=\Large\scshape]
+      at ([yshift=-7.4cm]current page.north) {Master DSC / MLDM};
+
+    \draw[line width=0.8pt]
+      ([xshift=2cm,yshift=-9.7cm]current page.north west) --
+      ([xshift=-2cm,yshift=-9.7cm]current page.north east);
+
+    \node[inner sep=0pt,font=\fontsize{25}{30}\selectfont\scshape]
+      at ([yshift=-11cm]current page.north) {Minimum Set Cover};
+    \node[inner sep=0pt,font=\fontsize{16}{20}\selectfont\scshape]
+      at ([yshift=-12.1cm]current page.north)
+      {Experimental Protocol for Milestone M3};
+
+    \draw[line width=0.8pt]
+      ([xshift=2cm,yshift=-13.3cm]current page.north west) --
+      ([xshift=-2cm,yshift=-13.3cm]current page.north east);
+
+    \node[anchor=north,inner sep=0pt,font=\normalsize\scshape]
+      at ([yshift=-15.6cm]current page.north) {%
+        \begin{tabular}{@{}c@{}}
+          Khayr Eddine LAICHE \\
+          Anas BEN ABOU \\
+          Rayan LA MONICA \\
+          Badis BENAMRAOUI \\
+          Mohamed BENGUEZZOU
+        \end{tabular}%
+      };
+
+    \node[inner sep=0pt,font=\normalsize]
+      at ([yshift=1cm]current page.south) {27/11/2026};
+  \end{tikzpicture}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\clearpage
+
+%======================================================================
+\section{Purpose of the experiments}
+
+The project description asks us to compare our methods on two criteria, running time and solution quality, with fair comparisons and a rigorous experimental study. For the highest grade, the analysis must also identify the types of instances on which each method performs well, and a real-world problem modelled as Set Cover must be solved with our algorithms.
+
+This document fixes, before the main runs, what we measure, on which instances, and why. We follow two principles from the literature on experimental algorithmics. First, every experiment answers a question written in advance \cite{bartz2020}. Second, we prefer controlled experiments, in which one factor changes at a time, to a plain ranking of the methods, because a ranking says which method is faster but not why \cite{hooker1995}.
+
+\subsection{Hypotheses}
+
+The provisional planning of November 5 stated three hypotheses. We keep their content and make each of them testable.
+
+\begin{itemize}
+  \item \textbf{H1, limits of exact methods.} The planning expected dynamic programming to be more competitive on generated instances with few elements and many subsets, and used STS27 to illustrate the different scaling limits.
+  \begin{itemize}
+    \item \textbf{H1a.} On generated instances with $n \le 20$ and $m/n \in \{4, 8\}$, dynamic programming proves optimality faster than brute force and both branch-and-bound versions.
+    \item \textbf{H1b.} Brute force proves the optimum of STS27 ($n = 117$, $m = 27$) within its budget, while dynamic programming cannot run on it, since it would need up to $2^{117}$ states.
+  \end{itemize}
+  \item \textbf{H2, heuristics across families.}
+  \begin{itemize}
+    \item \textbf{H2a.} Greedy has larger gaps to the reference values on CLR than on CYC.
+    \item \textbf{H2b.} Local search reduces the greedy gap within the time budget.
+  \end{itemize}
+  \item \textbf{H3, learning.} A learned component improves on the classical methods on instances drawn from the training distribution, with smaller gains on unseen instance types. We test it with a learned choice between two of our methods (Section~\ref{sec:q4}).
+\end{itemize}
+
+\subsection{Questions}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|L|l|}
+\hline
+\textbf{Question} & \textbf{What we want to know} & \textbf{Link} \\
+\hline
+Q1 & Up to which size does each exact method prove the optimum, and how does its running time grow? & H1 \\
+\hline
+Q2 & How far from the reference values are the heuristics on the benchmark families? & H2 \\
+\hline
+Q3 & Which properties of an instance make each method perform well? & Grading criterion \\
+\hline
+Q4 & Can cheap instance features predict the difficulty of an instance, and does a choice based on this prediction help? & H3 \\
+\hline
+Q5 & Do our methods solve a small camera placement case, and do the conclusions of Q2 and Q3 still hold on it? & Real-world problem \\
+\hline
+\end{tabularx}
+\end{table}
+
+The questions build on each other. Q3 reuses the instances of Q1, Q4 learns from the results of Q1 and Q3, and Q5 checks whether what we learned carries over to a practical case.
+
+%======================================================================
+\section{Common rules}
+
+\subsection{Code and machine}
+
+\begin{itemize}
+  \item All runs use one frozen commit of the repository, tagged before the campaign.
+  \item All timed runs use one machine, on mains power, with sleep disabled and no other heavy program running. We record the processor, the operating system and the versions of Python, NumPy and SciPy. The versions of NumPy and SciPy are pinned in the project file.
+  \item Runs are executed one at a time, each in a new Python process, so that one run cannot affect the memory or the speed of the next one.
+  \item Within each experiment, the order of the runs is shuffled once with a fixed seed. A slow period of the machine then affects all methods in the same way, instead of a single method. In Q1-A and Q1-B, where the rule for skipping larger sizes applies (Section~\ref{sec:rules}), the sizes are run in increasing order and the shuffle is done within each size, so that the rule can be applied before a size starts.
+  \item The time of a run is the wall-clock time of the method only. Reading the file and building the bit masks are timed separately. Any other preparation done by a method, such as building the HiGHS model, is part of its time.
+  \item HiGHS is compiled code, while all our methods are written in Python. We never compare the running time of HiGHS with that of our methods.
+\end{itemize}
+
+\paragraph{Calibration.} A short fixed run (greedy on CYC11 and branch and bound v2 on E1, in file order) is timed at the start of the campaign, after every 100 runs, and at the end. If a calibration takes more than 10\% longer than the first one, we stop, check the machine, and repeat every run made since the last good calibration.
+
+\subsection{Instances}
+
+\begin{itemize}
+  \item \textbf{Benchmarks.} The 26 unweighted instances of the four families E, CLR, CYC and STS, taken from the USCP\_instances repository\footnote{\url{https://github.com/pinam45/USCP_instances}, commit \texttt{63f47d1}.}.
+  \item \textbf{Generated instances.} Every generated instance is written once to a versioned folder of the repository, with a list giving its file name, $n$, $m$, $p$, its generator seed and its measured density. Nobody regenerates instances on their own machine. Every instance has its own generator seed. Two instances with the same $n$ and $m$ but different $p$ are therefore unrelated, instead of being built from the same random numbers.
+\end{itemize}
+
+\subsection{Order of the subsets and random seeds}
+
+On CYC9, greedy finds 816 subsets in the order of the file and 923 to 935 once the subsets are shuffled. The order of the subsets matters, so we fix it explicitly.
+
+\begin{itemize}
+  \item Shuffle $k$ is a permutation of the subsets drawn from a generator seeded with $k$. It is the same for every method.
+  \item The random generator of the method is seeded separately, with seed $1000 + k$.
+  \item Heuristics run on shuffles $k = 1, \dots, 10$ of each benchmark. Greedy also runs on the file order, to measure the effect of the order.
+  \item Exact methods run on the file order and on shuffle 1 of each benchmark, because their running time can depend on the order, even if their optimum does not.
+  \item Generated instances need no shuffle: their subsets are drawn independently, so their order carries no structure.
+\end{itemize}
+
+\subsection{Budgets}
+
+The values below are the starting values. They are kept in a plan file, not in the code, and are fixed after the pilot run (Section~\ref{sec:pilot}). Method parameters are the default values of our code, which follow the cited papers. No parameter is tuned on the instances used in this protocol.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|L|l|}
+\hline
+\textbf{Runs} & \textbf{Budget per run} \\
+\hline
+Exact methods on generated instances (Q1) & 30\,s \\
+\hline
+Brute force on STS9 to STS45 (Q1) & 600\,s \\
+\hline
+Branch and bound v1 and v2 on benchmarks (Q1) & 60\,s \\
+\hline
+Heuristics on benchmarks (Q2) & 10\,s; 60\,s for CYC9 to CYC11 and STS405 to STS2187 \\
+\hline
+Heuristics on small generated instances (Q3) & 5\,s \\
+\hline
+Heuristics on large generated instances (Q3) & 10\,s \\
+\hline
+Branch and bound v2 and RWLS on the instances of Q4 & 10\,s \\
+\hline
+HiGHS, reference values only & 300\,s \\
+\hline
+\end{tabularx}
+\end{table}
+
+The two budgets of Q2 follow the practice of Gao et al., who also use different time limits for different families \cite{gao2015}. We check afterwards whether the budgets are long enough: if most runs of a heuristic find their best cover close to the end of the budget, the budget is too short and we say so.
+
+\subsection{Reference values}
+\label{sec:reference}
+
+All reference values are stored in one file, \texttt{data/reference.csv}, before the analysis starts. Each line gives the instance, the value, its type and its source. There are three types.
+
+\begin{itemize}
+  \item \textbf{Optimal.} The value is proved: HiGHS or one of our exact methods returned the status \emph{optimal}, a cover reached the bound $\lceil z_{LP} \rceil$, or the literature gives a proof. Only these values are called optima.
+  \item \textbf{Best known.} No proof is available. For benchmarks, the value comes from the literature \cite{gao2015,pinard2020}. For generated instances without a proof (large instances, and instances that HiGHS does not solve), we write $z_{\text{best}}$: the best value found by a separate RWLS run of 60\,s on the instance, or by any run of the campaign.
+  \item \textbf{LP bound.} $LB = \lceil z_{LP} \rceil$, where $z_{LP}$ is the optimum of the linear relaxation. It is stored for every instance.
+\end{itemize}
+
+HiGHS is run with a budget of 300\,s only on the generated instances of Q1 that none of our exact methods solved, and on the additional instances of Q4 that branch and bound v2 does not solve within 10\,s. It can exceed its time limit; this does not matter here, since HiGHS only provides reference values.
+
+For a cover of size $z$, we report two gaps:
+\[
+  g = \frac{z - z_{\text{ref}}}{z_{\text{ref}}}, \qquad
+  g_{LB} = \frac{z - LB}{LB}.
+\]
+The first one is relative to the reference value. When the reference is only a best known value, it favours the method that found it, so we always report its type next to it. The second one is an upper bound on the true gap to the optimum, which holds without knowing the optimum, but which can be pessimistic when the LP bound is weak.
+
+\subsection{What is recorded}
+
+Each run produces one line in a CSV file with the following columns: run identifier, experiment, method, instance, family, $n$, $m$, $p$, measured density, shuffle or file order, seed, budget, size of the cover, status, reason for stopping, \texttt{timed\_out}, lower bound, nodes, \texttt{best\_time}, time, preparation time, peak memory, validity, and commit. The selected subsets are stored in a separate file, under the same run identifier. For RWLS and simulated annealing, this file also stores each improvement of the best cover, with its time.
+
+Every cover is checked by our checker. An invalid result stops the campaign: the bug is fixed and the affected runs are repeated. The campaign script can resume after an interruption without repeating finished runs. The raw CSV files are versioned with the code.
+
+\subsection{Pilot run, then freezing}
+\label{sec:pilot}
+
+Following Johnson \cite{johnson2002}, we start with a short exploratory run of the real campaign script on a small subset of every experiment. It is used only to fix the budgets and the grids, and to test the analysis scripts. Its results are not used in the report. After the pilot, this protocol is frozen. Any later change is written in a change log at the end of this document, with its reason.
+
+%======================================================================
+\section{The five questions}
+
+Each question is described with the same fields: question, hypothesis, instances, methods and budget, measures, analysis, and decision.
+
+%----------------------------------------------------------------------
+\subsection{Q1. Limits of the exact methods}
+\label{sec:q1}
+
+\field{Question} Up to which size does each exact method prove the optimum within its budget, and how does its running time grow with the size?
+
+\field{Hypothesis} H1a and H1b.
+
+\field{Instances}
+\begin{itemize}
+  \item \textbf{Q1-A, scaling.} Generated, $n \in \{10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100\}$, $m = 2n$, $p \in \{0.1, 0.2, 0.3\}$, 10 instances per setting (330 instances).
+  \item \textbf{Q1-B, few elements and many subsets.} Generated, $n \in \{10, 12, 14, 16, 18, 20\}$, $m/n \in \{2, 4, 8\}$, $p = 0.2$, 10 instances per setting (180 instances).
+  \item \textbf{Q1-C, benchmarks.} Brute force on STS9, STS15, STS27 and STS45. Both branch-and-bound versions on E1 to E5, CLR10 to CLR13, CYC6 to CYC8 and STS9 to STS243. Dynamic programming on the only benchmark with $n \le 20$, STS9.
+\end{itemize}
+We use 10 instances per size and a single run per instance, because more instances per size give more statistical power than more runs per instance \cite{pushak2020}. The same authors recommend around 11 sizes to fit a scaling model. Q1-A has 11 sizes, some of which will be kept to challenge the fitted models.
+
+\field{Methods and budget} Brute force, bottom-up dynamic programming ($n \le 20$), memoized dynamic programming, branch and bound v1 and v2. 30\,s per run on generated instances, 600\,s for brute force on STS, 60\,s for branch and bound on benchmarks. Greedy also runs on every generated instance of Q1, for Q3.
+
+\field{Measures} Status, time, nodes, peak memory, and for branch and bound the time at which the final cover was found (\texttt{best\_time}).
+
+\field{Analysis}
+\begin{itemize}
+  \item Success rate (optimum proved within the budget) as a function of $n$, one curve per method and per value of $p$, with 95\% Wilson intervals.
+  \item Empirical scaling analysis of the median running time \cite{hoos2009,pushak2020}. We fit an exponential model $a \cdot b^{n}$ and a polynomial model $a \cdot n^{b}$ on the smaller sizes, then challenge both models on the larger sizes, with bootstrap confidence intervals. A median is only used when more than half of the instances of a size were solved.
+  \item For branch and bound v2, the time to find the optimal cover compared with the time to prove it, as done for the exact TSP solver Concorde \cite{mu2018}.
+  \item Effect of $m$ (Q1-B): success rate and time as a function of $m/n$.
+  \item Peak memory of dynamic programming as a function of $n$.
+\end{itemize}
+
+\field{Decision}
+\begin{itemize}
+  \item H1a is confirmed if, on the instances of Q1-B with $m/n \in \{4, 8\}$, dynamic programming is faster than each of the three other exact methods on most of the instances that both solve. Against branch and bound v2, the fastest of them in our pilot runs, we also require a significant one-sided Wilcoxon test (5\%). Against brute force and branch and bound v1, we report the counts of wins, ties and losses.
+  \item H1b is confirmed if brute force proves the optimum of STS27 within 600\,s. We also report STS45, whose optimum is 30: before reaching it, brute force must rule out every collection of fewer than 30 subsets, that is more than $3.4 \times 10^{13}$ collections, so we expect it to fail.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\subsection{Q2. Quality of the heuristics on the benchmarks}
+\label{sec:q2}
+
+\field{Question} How far from the reference values are the heuristics on each benchmark family, and how much of the greedy gap does local search remove?
+
+\field{Hypothesis} H2a and H2b.
+
+\field{Instances} The 26 benchmarks, shuffles 1 to 10. Greedy also runs on the file order.
+
+\field{Methods and budget} Greedy, greedy with random tie-breaking, greedy with removal of redundant subsets, RWLS and simulated annealing. 10\,s per run, and 60\,s for CYC9 to CYC11 and STS405 to STS2187.
+
+\field{Measures} For each instance and method, in the format of Gao et al. \cite{gao2015}: best value, mean value, number of runs that reach the reference, and mean time of those runs. Also the gaps $g$ and $g_{LB}$, and \texttt{best\_time}.
+
+\field{Analysis}
+\begin{itemize}
+  \item One table per family, and box plots of the gaps per family.
+  \item Comparison of the methods following Section~\ref{sec:stats}, with RWLS as the reference method.
+  \item Performance profiles \cite{dolan2002} of the ratio $z / z_{\text{ref}}$. They summarise all instances without removing the failures, which a mean would require. We complete them with the pairwise comparisons, because with more than two methods a profile is mainly reliable for the best method.
+  \item Effect of the order: greedy on the file order compared with greedy on the shuffles.
+  \item Distribution of \texttt{best\_time} divided by the budget, to check whether the budgets are long enough.
+\end{itemize}
+Greedy with removal of redundant subsets cannot be worse than greedy on the same order, so this pair is not tested.
+
+\field{Decision}
+\begin{itemize}
+  \item H2a uses the mean greedy gap $g$ over the 10 shuffles of each instance. It is confirmed if the median gap of the 4 CLR instances is larger than that of the 6 CYC instances and an exact Mann-Whitney test is significant at 5\%. With 4 and 6 instances, this requires an almost complete separation of the two families, so we also report the result descriptively.
+  \item H2b is confirmed if RWLS has a smaller mean gap than greedy on most instances, with a significant Wilcoxon test. We report the share of the greedy gap that RWLS removes, on the instances where greedy is not already at the reference:
+  \[
+    r = \frac{z_{G} - z_{\text{RWLS}}}{z_{G} - z_{\text{ref}}}.
+  \]
+  RWLS is chosen as the local search before the runs. Simulated annealing is reported in the same way.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\subsection{Q3. Which instances suit which method}
+\label{sec:q3}
+
+\field{Question} Which properties of an instance (size, number of subsets, density, size of the optimum) make each method perform well?
+
+\field{Hypothesis} No hypothesis was stated in advance. This question answers the grading criterion. Grossman and Wool, who compared nine approximation algorithms for Set Cover, found that the best one depends on the class of instances \cite{grossman1997}, so we expect the same.
+
+\field{Instances}
+\begin{itemize}
+  \item \textbf{Q3-A, exact methods.} The results of Q1, analysed by $n$, $m/n$, $p$ and size of the optimum.
+  \item \textbf{Q3-B, heuristics on small instances.} The instances of Q1 with a proved optimum.
+  \item \textbf{Q3-C, heuristics on large instances.} Generated, around the central setting $n = 500$, $m = 1000$, $p = 0.02$. One factor changes at a time (table below). When $n$ changes, $p = 10/n$ keeps the expected size of a subset at 10, so that the effect of $n$ is not mixed with the effect of the subset size. Each setting has 10 instances.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|l|L|}
+\hline
+\textbf{Factor} & \textbf{Values (the other two factors stay at the central setting)} \\
+\hline
+Density $p$ & 0.01, 0.02, 0.05, 0.1 \\
+\hline
+Ratio $m/n$ & 1, 2, 4, 8 \\
+\hline
+Size $n$, with $p = 10/n$ & 200, 500, 1000, 2000 \\
+\hline
+\end{tabularx}
+\end{table}
+
+The central setting appears in the three rows but is run only once, which gives 10 settings and 100 instances. The smallest density is 0.01, because at $p = 0.005$ and $n = 500$ about 8\% of the subsets would be empty before the repair step of the generator.
+
+\field{Methods and budget} Q3-B: the three greedy versions, RWLS and simulated annealing, one run per instance, 5\,s. The runs are not stopped at the optimum: each improvement of the best cover is recorded with its time, and the time to reach the optimum is read from this record \cite{hoos1999}. Q3-C: the same methods, one run per instance, 10\,s.
+
+\field{Measures} Q3-B: greedy gap to the optimum, and time for RWLS and simulated annealing to reach the optimum. On these instances both local searches reached the optimum within 1\,s in our pilot runs, so their quality alone cannot separate them. The time to reach a target separates them \cite{hansen2016}. Q3-C: gaps $g$ to $z_{\text{best}}$ and $g_{LB}$.
+
+\field{Analysis} For each factor, the median gap and its interquartile range over the 10 instances, one curve per method. Q3-A gives the same curves for the success rate of the exact methods. The result is a short table stating, for each method, the instances on which it performs well and those on which it does not.
+
+\field{Decision} Q3 is descriptive. With 10 instances per setting, tests per setting have little power, so we only test the pairs fixed in Section~\ref{sec:stats}.
+
+%----------------------------------------------------------------------
+\subsection{Q4. Learning the difficulty of an instance}
+\label{sec:q4}
+
+\field{Question} Can cheap instance features predict whether branch and bound v2 proves the optimum within 10\,s? And does choosing, for each instance, between branch and bound v2 and RWLS with this prediction work better than always using one of them?
+
+\field{Hypothesis} H3.
+
+\field{Related work} Predicting the running time of an algorithm from instance features is an established approach, called empirical hardness or performance models \cite{leytonbrown2009,hutter2014}. Choosing an algorithm per instance from such predictions is the algorithm selection problem \cite{kerschke2019}. Our setting is close to SATzilla, which chooses between complete SAT solvers, which can prove that an instance has no solution, and local search solvers, which cannot \cite{xu2008}. Here, branch and bound v2 can prove optimality and RWLS cannot. The size of a branch-and-bound tree can also be estimated from a short partial run of the search \cite{cornuejols2006,hendel2022}, which motivates the probing feature below.
+
+\field{Instances}
+\begin{itemize}
+  \item The instances of Q1-A and Q1-B.
+  \item 300 additional generated instances in the zone where branch and bound v2 sometimes succeeds and sometimes fails. This zone is made of the settings of Q1-A where its success rate within 10\,s is between 10\% and 90\%. We draw 30 blocks of parameters: $n$ and $p$ at random within the ranges covered by these settings, and $m/n$ in $\{1, 2, 4\}$. Each block has 10 instances.
+  \item The benchmarks, for a test on unseen instance types.
+\end{itemize}
+
+\field{Labels}
+\begin{itemize}
+  \item Classification: 1 if branch and bound v2 returns the status \emph{optimal} within 10\,s, and 0 otherwise. Runs of Q1 have a budget of 30\,s, and their label is read from their proof time. Instances of Q1 on which branch and bound v2 was not run, because of the rule for skipping larger sizes, receive a run of 10\,s in the batch of Q4, so that every instance has a label. Removing them would drop the hardest instances from the training data \cite{hutter2014}.
+  \item Regression: $\log_{10}$ of the running time, with a floor of 0.01\,s. Runs that reached the budget are kept at the budget value and marked as censored.
+\end{itemize}
+
+\field{Features} $n$, $m$, $m/n$, density; minimum, mean, maximum and standard deviation of the subset sizes and of the number of subsets covering each element; number of elements covered by a single subset; counting bound $\lceil n / \max_j |S_j| \rceil$; greedy size and ratio between the greedy size and the counting bound; and a probe: the number of nodes explored by branch and bound v2 in its first 0.1\,s. The time needed to compute the features is measured and counted in the budget of the selector.
+
+\field{Models} A constant predictor and a simple rule (the instance is easy when the greedy size equals the counting bound) as baselines; a decision tree whose depth is chosen by inner cross-validation; a random forest.
+
+\field{Evaluation of the prediction} Five-fold cross-validation grouped by block, so that the instances of one block are never split between training and test. Splitting single instances would be too lenient, since similar instances would appear on both sides \cite{petelin2025}. Metrics: balanced accuracy for the classification, RMSE of $\log_{10}$ time for the regression. The test on the benchmarks is exploratory: few of them will have a usable label, and their sizes lie far outside the training data. We report it with its confusion matrix.
+
+\field{Use of the prediction} On each instance, the selector computes the features, then runs branch and bound v2 if the instance is predicted easy, and RWLS otherwise, for the rest of the 10\,s. If the probe already proves the optimum, the instance counts as solved. Each strategy receives a score per instance:
+\[
+  s =
+  \begin{cases}
+    1 & \text{if the optimum is proved within the budget,}\\
+    -g & \text{otherwise.}
+  \end{cases}
+\]
+A proof is worth more than any unproved cover, and among unproved covers a smaller gap is better. As in SATzilla, a score per instance avoids handling censored running times \cite{xu2008}. We compare the selector with the single best strategy (SBS: always branch and bound v2, or always RWLS, whichever has the best mean score on the training folds) and with the virtual best strategy (VBS: the best of the two on each instance).
+
+\field{Decision}
+\begin{itemize}
+  \item If the mean score of the VBS exceeds that of the SBS by less than 0.05, the two methods do not complement each other on these instances. We then build no selector, we report this result, and H3 is declared not testable with this pair of methods.
+  \item Otherwise, H3 is confirmed if the selector has a higher score than the SBS on the test folds, with a significant Wilcoxon test on the scores per instance. We report the share of the gap between SBS and VBS that the selector closes, on the generated instances and on the benchmarks. H3 also predicts that this share is smaller on the benchmarks.
+  \item The prediction models must beat the constant predictor to be used.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\subsection{Q5. Real-world problem: camera placement}
+\label{sec:q5}
+
+\field{Question} Do our methods solve a small camera placement case, and do the conclusions of Q2 and Q3 still hold on it?
+
+\field{Model} Camera placement is a classic application of Set Cover \cite{kritter2019,kritter2021}. The points to monitor are the elements, and each candidate camera position is a subset: the points it can see. All cameras have the same cost.
+
+\field{Instances} A small simulated case with predefined coverage, in at least two sizes: one small enough for HiGHS or branch and bound v2 to prove the optimum, and one larger. The instances are written in the same file format as the benchmarks.
+
+\field{Methods and budget} All applicable methods, with the budgets and seeds of Q2. Dynamic programming only if $n \le 20$.
+
+\field{Measures and analysis} Number of cameras, time, gaps $g$ and $g_{LB}$; a table of results and a figure of the best placement.
+
+\field{Decision} Descriptive. We check whether the ranking of the methods matches the ranking observed on instances with similar properties in Q3. These runs form a separate batch, on the same machine and with the same commit.
+
+%======================================================================
+\section{Statistical plan}
+\label{sec:stats}
+
+\begin{itemize}
+  \item \textbf{Unit.} The statistical unit is the instance. The runs of a randomized method on one instance are first averaged; the tests are then made on these averages. For Q2, the sample size is therefore 26 instances, not 260 runs \cite{demsar2006}.
+  \item \textbf{Several methods.} Friedman test with the Iman-Davenport correction, then Holm's procedure for the comparisons with the reference method chosen in advance (RWLS in Q2) \cite{demsar2006,garcia2008}. If all pairs are compared, we use Shaffer's procedure instead \cite{garcia2008}.
+  \item \textbf{Two methods.} Wilcoxon signed-rank test, only for the pairs fixed in advance: dynamic programming against branch and bound v2 (H1a), RWLS against greedy (H2b), RWLS against simulated annealing (Q2), selector against SBS (H3). We always add the counts of wins, ties and losses, since many easy instances will give ties.
+  \item \textbf{Threshold.} 5\%. Every other comparison is descriptive.
+  \item \textbf{By family.} The families have different sizes (11 STS out of 26 benchmarks) and their instances are similar within a family, so results are also given family by family.
+  \item \textbf{Error bars.}
+  \begin{itemize}
+    \item Per instance and method: median, minimum and maximum over the runs.
+    \item Success rates: 95\% Wilson intervals.
+    \item Scaling models: 95\% bootstrap intervals.
+    \item Generated settings (Q3): median and interquartile range over the instances.
+    \item Running times with failures: cumulative plots of the number of instances solved as a function of time, because a mean over the solved instances alone is biased.
+  \end{itemize}
+\end{itemize}
+
+%======================================================================
+\section{Rules decided in advance}
+\label{sec:rules}
+
+\begin{itemize}
+  \item \textbf{Skipping larger sizes.} For one method, one value of $p$ and one ratio $m/n$, if more than half of the instances of a size fail, the larger sizes are not run. They are recorded as \emph{not run}, not as failures. This rule is our choice: the median of a size is only known when more than half of its instances are solved, so larger sizes would add nothing to the scaling analysis.
+  \item \textbf{Overrun.} A run that ends more than 1\,s after its budget counts as a failure in the success rates, even if it proves the optimum. HiGHS is not concerned, since it only gives reference values.
+  \item \textbf{Better than the reference.} A cover smaller than a best known value gives a negative gap, which we report as it is. It is checked again with the checker and stated in the report. The reference file is not changed during the analysis.
+  \item \textbf{Crash.} A run that crashes is repeated once. If it crashes again, it is recorded as a failure, with its reason.
+  \item \textbf{Ties in the Friedman test.} Tied methods receive the mean of their ranks.
+  \item \textbf{Changes.} Any change after freezing goes in the change log below, with its date and reason.
+\end{itemize}
+
+\subsection*{Change log}
+
+\textit{Empty at freezing.}
+
+%======================================================================
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{1pt}
+
+\bibitem{bartz2020} T.~Bartz-Beielstein, C.~Doerr, D.~van~den~Berg, J.~Bossek, S.~Chandrasekaran, T.~Eftimov, A.~Fischbach, P.~Kerschke, W.~La~Cava, M.~López-Ibáñez, K.~M. Malan, J.~H. Moore, B.~Naujoks, P.~Orzechowski, V.~Volz, M.~Wagner, T.~Weise. Benchmarking in optimization: best practice and open issues. arXiv:2007.03488, 2020.
+
+\bibitem{cornuejols2006} G.~Cornuéjols, M.~Karamanov, Y.~Li. Early estimates of the size of branch-and-bound trees. \emph{INFORMS Journal on Computing}, 2006. doi:10.1287/ijoc.1040.0107.
+
+\bibitem{demsar2006} J.~Demšar. Statistical comparisons of classifiers over multiple data sets. \emph{Journal of Machine Learning Research}, 7:1-30, 2006.
+
+\bibitem{dolan2002} E.~D. Dolan, J.~J. Moré. Benchmarking optimization software with performance profiles. \emph{Mathematical Programming}, 91(2):201-213, 2002.
+
+\bibitem{gao2015} C.~Gao, X.~Yao, T.~Weise, J.~Li. An efficient local search heuristic with row weighting for the unicost set covering problem. \emph{European Journal of Operational Research}, 246(3):750-761, 2015.
+
+\bibitem{garcia2008} S.~García, F.~Herrera. An extension on ``Statistical comparisons of classifiers over multiple data sets'' for all pairwise comparisons. \emph{Journal of Machine Learning Research}, 9:2677-2694, 2008.
+
+\bibitem{grossman1997} T.~Grossman, A.~Wool. Computational experience with approximation algorithms for the set covering problem. \emph{European Journal of Operational Research}, 101(1):81-92, 1997.
+
+\bibitem{hansen2016} N.~Hansen, A.~Auger, D.~Brockhoff, D.~Tušar, T.~Tušar. COCO: performance assessment. arXiv:1605.03560, 2016.
+
+\bibitem{hendel2022} G.~Hendel, D.~Anderson, P.~Le~Bodic, M.~E. Pfetsch. Estimating the size of branch-and-bound trees. \emph{INFORMS Journal on Computing}, 2022. doi:10.1287/ijoc.2021.1103.
+
+\bibitem{hooker1995} J.~N. Hooker. Testing heuristics: we have it all wrong. \emph{Journal of Heuristics}, 1(1):33-42, 1995.
+
+\bibitem{hoos1999} H.~H. Hoos, T.~Stützle. On the empirical evaluation of Las Vegas algorithms (position paper). Workshop on Empirical AI, 16th International Joint Conference on Artificial Intelligence (IJCAI-99), 1999.
+
+\bibitem{hoos2009} H.~H. Hoos. A bootstrap approach to analysing the scaling of empirical run-time data with problem size. Technical report TR-2009-16, University of British Columbia, 2009.
+
+\bibitem{hutter2014} F.~Hutter, L.~Xu, H.~H. Hoos, K.~Leyton-Brown. Algorithm runtime prediction: methods and evaluation. \emph{Artificial Intelligence}, 206:79-111, 2014.
+
+\bibitem{johnson2002} D.~S. Johnson. A theoretician's guide to the experimental analysis of algorithms. In \emph{Data Structures, Near Neighbor Searches, and Methodology: Fifth and Sixth DIMACS Implementation Challenges}, DIMACS Series 59, pages 215-250. AMS, 2002.
+
+\bibitem{kerschke2019} P.~Kerschke, H.~H. Hoos, F.~Neumann, H.~Trautmann. Automated algorithm selection: survey and perspectives. \emph{Evolutionary Computation}, 27(1):3-45, 2019.
+
+\bibitem{kritter2019} J.~Kritter, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. On the optimal placement of cameras for surveillance and the underlying set cover problem. \emph{Applied Soft Computing}, 74:133-153, 2019.
+
+\bibitem{kritter2021} J.~Kritter, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. On the computational cost of the set cover approach for the optimal camera placement problem and possible set-cover-inspired trade-offs for surveillance infrastructure design. \emph{RAIRO Operations Research}, 55(4):2069-2091, 2021.
+
+\bibitem{leytonbrown2009} K.~Leyton-Brown, E.~Nudelman, Y.~Shoham. Empirical hardness models: methodology and a case study on combinatorial auctions. \emph{Journal of the ACM}, 56(4), 2009.
+
+\bibitem{mu2018} Z.~Mu, J.~Dubois-Lacoste, H.~H. Hoos, T.~Stützle. On the empirical scaling of running time for finding optimal solutions to the TSP. \emph{Journal of Heuristics}, 24(6), 2018.
+
+\bibitem{petelin2025} G.~Petelin, G.~Cenikj. The pitfalls of benchmarking in algorithm selection: what we are getting wrong. arXiv:2505.07750, 2025.
+
+\bibitem{pinard2020} M.~Pinard, L.~Moalic, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. A memetic approach for the unicost set covering problem. In \emph{Learning and Intelligent Optimization (LION 14)}, LNCS, pages 233-248. Springer, 2020.
+
+\bibitem{pushak2020} Y.~Pushak, Z.~Mu, H.~H. Hoos. Empirical scaling analyzer: an automated system for empirical analysis of performance scaling. \emph{AI Communications}, 33:93-111, 2020.
+
+\bibitem{xu2008} L.~Xu, F.~Hutter, H.~H. Hoos, K.~Leyton-Brown. SATzilla: portfolio-based algorithm selection for SAT. \emph{Journal of Artificial Intelligence Research}, 32:565-606, 2008.
+
+\end{thebibliography}
+
+\end{document}
