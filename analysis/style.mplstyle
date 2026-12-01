@@ -1,0 +1,40 @@
+# Shared style for every figure of the report. Load it with plotting.use_style().
+
+# Size: full text width of the report (A4 minus two margins of 2.3 cm = 16.4 cm = 6.46 in).
+# Figures are drawn at their final size, so LaTeX never rescales the text.
+figure.figsize: 6.46, 2.8
+figure.constrained_layout.use: True
+
+# Fonts: Computer Modern, shipped with Matplotlib, close to the Latin Modern of the report.
+# No LaTeX installation is needed.
+font.family: serif
+font.serif: cmr10
+mathtext.fontset: cm
+axes.formatter.use_mathtext: True
+font.size: 10
+axes.labelsize: 10
+axes.titlesize: 10
+xtick.labelsize: 9
+ytick.labelsize: 9
+legend.fontsize: 9
+
+# Fewer lines that carry no data.
+axes.spines.top: False
+axes.spines.right: False
+axes.linewidth: 0.6
+axes.grid: True
+grid.color: e6e6e6
+grid.linewidth: 0.5
+legend.frameon: False
+
+# Lines and markers.
+lines.linewidth: 1.2
+lines.markersize: 4
+errorbar.capsize: 2
+
+# Accessible colour cycle (Petroff 2021, "petroff10" in Matplotlib 3.10 and later).
+axes.prop_cycle: cycler('color', ['3f90da', 'ffa90e', 'bd1f01', '94a4a2', '832db6', 'a96b59', 'e76300', 'b9ac70', '717581', '92dadd'])
+
+# Vector PDF with TrueType fonts instead of Type 3.
+savefig.format: pdf
+pdf.fonttype: 42
