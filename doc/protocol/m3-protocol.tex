@@ -253,7 +253,7 @@ We use 10 instances per size and a single run per instance, because more instanc
 \field{Analysis}
 \begin{itemize}
   \item Success rate (optimum proved within the budget) as a function of $n$, one curve per method and per value of $p$, with 95\% Wilson intervals.
-  \item Empirical scaling analysis of the median running time \cite{hoos2009,pushak2020}. We fit an exponential model $a \cdot b^{n}$ and a polynomial model $a \cdot n^{b}$ on the smaller sizes, then challenge both models on the larger sizes, with bootstrap confidence intervals. A median is only used when more than half of the instances of a size were solved.
+  \item Empirical scaling analysis of the median running time \cite{hoos2009,pushak2020}. We fit an exponential model $a \cdot b^{n}$ and a polynomial model $a \cdot n^{b}$ on the smaller sizes, then challenge both models on the larger sizes, with bootstrap confidence intervals in which the instances are resampled within each size \cite{hoos2009}. A median is only used when more than half of the instances of a size were solved.
   \item For branch and bound v2, the time to find the optimal cover compared with the time to prove it, as done for the exact TSP solver Concorde \cite{mu2018}.
   \item Effect of $m$ (Q1-B): success rate and time as a function of $m/n$.
   \item Peak memory of dynamic programming as a function of $n$.
@@ -408,8 +408,8 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 
 \begin{itemize}
   \item \textbf{Unit.} The statistical unit is the instance. The runs of a randomized method on one instance are first averaged; the tests are then made on these averages. For Q2, the sample size is therefore 26 instances, not 260 runs \cite{demsar2006}.
-  \item \textbf{Several methods.} Friedman test with the Iman-Davenport correction, then Holm's procedure for the comparisons with the reference method chosen in advance (RWLS in Q2) \cite{demsar2006,garcia2008}. If all pairs are compared, we use Shaffer's procedure instead \cite{garcia2008}.
-  \item \textbf{Two methods.} Wilcoxon signed-rank test, only for the pairs fixed in advance: dynamic programming against branch and bound v2 (H1a), RWLS against greedy (H2b), RWLS against simulated annealing (Q2), selector against SBS (H3). We always add the counts of wins, ties and losses, since many easy instances will give ties.
+  \item \textbf{Several methods.} Friedman test with the Iman-Davenport correction \cite{demsar2006}. If it is significant, each method is compared with the reference method chosen in advance (RWLS in Q2) by a two-sided Wilcoxon signed-rank test, and the p-values are adjusted with Holm's procedure \cite{demsar2006,garcia2008}. We do not use the post-hoc test on mean ranks, because its outcome for two methods depends on the other methods in the comparison \cite{benavoli2016}.
+  \item \textbf{Two methods.} Wilcoxon signed-rank test, only for the pairs of the hypotheses: dynamic programming against branch and bound v2 (H1a), RWLS against greedy (H2b), selector against SBS (H3). We always add the counts of wins, ties and losses, since many easy instances will give ties.
   \item \textbf{Threshold.} 5\%. Every other comparison is descriptive.
   \item \textbf{By family.} The families have different sizes (11 STS out of 26 benchmarks) and their instances are similar within a family, so results are also given family by family.
   \item \textbf{Error bars.}
@@ -445,6 +445,8 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 \setlength{\itemsep}{1pt}
 
 \bibitem{bartz2020} T.~Bartz-Beielstein, C.~Doerr, D.~van~den~Berg, J.~Bossek, S.~Chandrasekaran, T.~Eftimov, A.~Fischbach, P.~Kerschke, W.~La~Cava, M.~López-Ibáñez, K.~M. Malan, J.~H. Moore, B.~Naujoks, P.~Orzechowski, V.~Volz, M.~Wagner, T.~Weise. Benchmarking in optimization: best practice and open issues. arXiv:2007.03488, 2020.
+
+\bibitem{benavoli2016} A.~Benavoli, G.~Corani, F.~Mangili. Should we really use post-hoc tests based on mean-ranks? \emph{Journal of Machine Learning Research}, 17(5):1-10, 2016.
 
 \bibitem{cornuejols2006} G.~Cornuéjols, M.~Karamanov, Y.~Li. Early estimates of the size of branch-and-bound trees. \emph{INFORMS Journal on Computing}, 2006. doi:10.1287/ijoc.1040.0107.
 

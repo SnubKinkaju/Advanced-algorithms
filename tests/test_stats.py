@@ -107,27 +107,6 @@ def test_holm_rejects_invalid_p_values():
         stats.holm([0.1, 1.5])
 
 
-def test_post_hoc_against_control():
-    rng = np.random.default_rng(3)
-    base = rng.random(25)
-    # Column 1 (control) is always best; column 2 is close to it; column 0 is far worse.
-    scores = np.column_stack([base + 5, base, base + rng.normal(0, 0.01, 25) + 0.001])
-    res = stats.friedman_post_hoc(scores, control=1)
-    assert res.others == [0, 2]
-    n, k = scores.shape
-    ranks = stats.average_ranks(scores)
-    se = math.sqrt(k * (k + 1) / (6 * n))
-    assert res.z == pytest.approx([(ranks[0] - ranks[1]) / se, (ranks[2] - ranks[1]) / se])
-    assert (res.z > 0).all()                      # both are worse than the control
-    assert res.rejected[0]
-    assert (res.p_adjusted >= res.p_values).all()
-
-
-def test_post_hoc_bad_control():
-    with pytest.raises(ValueError):
-        stats.friedman_post_hoc([[1, 2, 3], [1, 2, 3]], control=3)
-
-
 # ----------------------------------------------------------------------------
 # Two methods
 # ----------------------------------------------------------------------------
@@ -273,3 +252,77 @@ def test_bootstrap_paired_scaling_parameter():
 def test_bootstrap_several_arrays_need_paired():
     with pytest.raises(ValueError):
         stats.bootstrap_ci(([1.0, 2.0], [3.0, 4.0]), lambda a, b: 0.0)
+
+
+# ----------------------------------------------------------------------------
+# Comparisons with a control method
+# ----------------------------------------------------------------------------
+
+def test_wilcoxon_vs_control_is_one_wilcoxon_per_method_then_holm():
+    rng = np.random.default_rng(3)
+    base = rng.random(25)
+    # Column 1 (control) is always best; column 2 is close to it; column 0 is far worse.
+    scores = np.column_stack([base + 5, base, base + rng.normal(0, 0.01, 25) + 0.001])
+    res = stats.wilcoxon_vs_control(scores, control=1)
+    assert res.others == [0, 2]
+    expected = [stats.wilcoxon(scores[:, i], scores[:, 1]).p_value for i in (0, 2)]
+    assert res.p_values == pytest.approx(expected)
+    assert res.p_adjusted == pytest.approx(stats.holm(expected)[0])
+    assert res.rejected[0]
+    assert res.wtl[0].losses == 25                 # method 0 is worse on every instance
+
+
+def test_wilcoxon_vs_control_does_not_depend_on_other_methods():
+    # The comparison of a method with the control must not change when another
+    # method is added to the table (the flaw of the mean-ranks post-hoc test).
+    rng = np.random.default_rng(4)
+    control, a = rng.random(20), rng.random(20)
+    small = stats.wilcoxon_vs_control(np.column_stack([control, a]), control=0)
+    extra = rng.random(20) + 10
+    large = stats.wilcoxon_vs_control(np.column_stack([control, a, extra]), control=0)
+    assert large.p_values[0] == pytest.approx(small.p_values[0])
+
+
+def test_wilcoxon_vs_control_bad_control():
+    with pytest.raises(ValueError):
+        stats.wilcoxon_vs_control([[1, 2, 3], [1, 2, 3]], control=3)
+
+
+# ----------------------------------------------------------------------------
+# Bootstrap within sizes
+# ----------------------------------------------------------------------------
+
+def test_bootstrap_by_size_keeps_the_number_of_instances_per_size():
+    sizes = np.repeat([10.0, 20.0, 30.0], [10, 7, 4])
+    seen = []
+
+    def counts(s, v):
+        seen.append(tuple(np.unique(s, return_counts=True)[1]))
+        return 0.0
+
+    stats.bootstrap_by_size(sizes, np.ones(len(sizes)), counts, n_resamples=200)
+    assert set(seen) == {(10, 7, 4)}
+
+
+def test_bootstrap_by_size_scaling_parameter_and_reproducibility():
+    # Scaling model: median time = a * b^n, refitted on the medians of each size.
+    rng = np.random.default_rng(5)
+    sizes = np.repeat(np.arange(10, 31, 2), 10).astype(float)
+    times = 0.001 * 1.5**sizes * rng.lognormal(0, 0.2, len(sizes))
+
+    def base(s, t):
+        grid = np.unique(s)
+        medians = [np.median(t[s == g]) for g in grid]
+        return math.exp(np.polyfit(grid, np.log(medians), 1)[0])
+
+    low, high = stats.bootstrap_by_size(sizes, times, base, n_resamples=500, seed=0)
+    assert low < 1.5 < high
+    assert stats.bootstrap_by_size(sizes, times, base, n_resamples=500, seed=0) == (low, high)
+
+
+def test_bootstrap_by_size_array_statistic_and_input_checks():
+    sizes = np.repeat([1.0, 2.0], 5)
+    low, high = stats.bootstrap_by_size(sizes, sizes * 3, lambda s, v: np.array([v.min(), v.max()]), n_resamples=50)
+    assert low.shape == (2,) and (low == [3.0, 6.0]).all() and (high == [3.0, 6.0]).all()
+    with pytest.raises(ValueError):
+        stats.bootstrap_by_size([1.0, 2.0], [1.0], np.median)

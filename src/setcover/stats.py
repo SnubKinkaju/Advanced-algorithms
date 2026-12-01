@@ -11,18 +11,22 @@ Functions
 - average_ranks: mean rank of each method, ties receive the mean of their ranks.
 - friedman: Friedman test with the Iman-Davenport correction [Demsar 2006].
 - holm: Holm's step-down adjustment of a family of p-values.
-- friedman_post_hoc: comparisons of every method with a control method,
-  z statistics on the average ranks, adjusted with Holm [Demsar 2006].
 - wilcoxon: Wilcoxon signed-rank test for two paired methods.
+- wilcoxon_vs_control: every method against a control method chosen in
+  advance, one Wilcoxon test per method, adjusted with Holm. The mean-ranks
+  post-hoc test is not used: its outcome depends on the other methods in the
+  comparison [Benavoli et al. 2016].
 - mann_whitney_exact: exact Mann-Whitney test for two independent groups,
   also exact when there are ties.
 - win_tie_loss: counts of wins, ties and losses between two paired methods.
 - wilson_interval: Wilson score interval of a success rate.
 - bootstrap_ci: bootstrap confidence interval of any statistic.
+- bootstrap_by_size: bootstrap for scaling models, instances resampled within
+  each size and the model refitted on each sample [Hoos 2009].
 
 SciPy is used for every test it provides (friedmanchisquare, wilcoxon,
 mannwhitneyu, binomtest, bootstrap). Only the Iman-Davenport correction, the
-Holm adjustment and the post-hoc z statistics are written here, because SciPy
+Holm adjustment and the bootstrap within sizes are written here, because SciPy
 does not provide them.
 
 References
@@ -33,6 +37,10 @@ S. Garcia, F. Herrera. An extension on "Statistical comparisons of classifiers
 over multiple data sets" for all pairwise comparisons. JMLR 9:2677-2694, 2008.
 S. Holm. A simple sequentially rejective multiple test procedure.
 Scandinavian Journal of Statistics 6(2):65-70, 1979.
+A. Benavoli, G. Corani, F. Mangili. Should we really use post-hoc tests based
+on mean-ranks? JMLR 17(5):1-10, 2016.
+H. H. Hoos. A bootstrap approach to analysing the scaling of empirical run-time
+data with problem size. Technical report TR-2009-16, UBC, 2009.
 """
 
 import inspect
@@ -177,39 +185,6 @@ def holm(p_values: Sequence[float], alpha: float = 0.05) -> tuple[np.ndarray, np
     return adjusted, adjusted <= alpha
 
 
-@dataclass
-class PostHocResult:
-    control: int
-    others: list[int]           # indices of the methods compared with the control
-    z: np.ndarray               # (R_i - R_control) / SE; > 0: method i is worse than the control
-    p_values: np.ndarray        # two-sided, before adjustment
-    p_adjusted: np.ndarray      # after Holm's procedure
-    rejected: np.ndarray        # True: method i differs significantly from the control
-
-
-def friedman_post_hoc(scores, control: int, lower_is_better: bool = True,
-                      alpha: float = 0.05) -> PostHocResult:
-    """Comparisons of every method with a control method chosen in advance
-    (RWLS in Q2), after a significant Friedman test [Demsar 2006, Section 3.2.2].
-
-        z = (R_i - R_control) / sqrt(k (k + 1) / (6 N)),
-
-    two-sided p-value from the normal distribution, then Holm's adjustment
-    over the k - 1 comparisons.
-    """
-    matrix = _as_matrix(scores)
-    n, k = matrix.shape
-    if not 0 <= control < k:
-        raise ValueError(f"control must be a column index in 0..{k - 1}")
-    ranks = average_ranks(matrix, lower_is_better)
-    se = math.sqrt(k * (k + 1) / (6 * n))
-    others = [i for i in range(k) if i != control]
-    z = np.array([(ranks[i] - ranks[control]) / se for i in others])
-    p_values = 2 * stats.norm.sf(np.abs(z))
-    p_adjusted, rejected = holm(p_values, alpha)
-    return PostHocResult(control, others, z, p_values, p_adjusted, rejected)
-
-
 # ----------------------------------------------------------------------------
 # Two methods
 # ----------------------------------------------------------------------------
@@ -261,6 +236,37 @@ def wilcoxon(a, b, alternative: str = "two-sided", lower_is_better: bool = True)
         return WilcoxonResult(0.0, 1.0, 0, wtl)
     res = stats.wilcoxon(x, y, zero_method="wilcox", alternative=alternative)
     return WilcoxonResult(float(res.statistic), float(res.pvalue), n_used, wtl)
+
+
+@dataclass
+class ControlComparison:
+    control: int
+    others: list[int]              # indices of the methods compared with the control
+    p_values: np.ndarray           # two-sided Wilcoxon p-values, before adjustment
+    p_adjusted: np.ndarray         # after Holm's procedure over the k - 1 comparisons
+    rejected: np.ndarray           # True: method i differs significantly from the control
+    wtl: list[WinTieLoss]          # wins, ties and losses of method i against the control
+
+
+def wilcoxon_vs_control(scores, control: int, lower_is_better: bool = True,
+                        alpha: float = 0.05) -> ControlComparison:
+    """Every method against a control method chosen in advance (RWLS in Q2).
+
+    One two-sided Wilcoxon signed-rank test per method, on the paired values of
+    that method and the control, then Holm's adjustment over the k - 1 tests.
+    Run it after a significant Friedman test. Unlike the post-hoc test on mean
+    ranks, the raw p-value of a comparison only depends on the two methods
+    compared, not on the other methods in the table [Benavoli et al. 2016].
+    """
+    matrix = _as_matrix(scores)
+    n, k = matrix.shape
+    if not 0 <= control < k:
+        raise ValueError(f"control must be a column index in 0..{k - 1}")
+    others = [i for i in range(k) if i != control]
+    results = [wilcoxon(matrix[:, i], matrix[:, control], "two-sided", lower_is_better) for i in others]
+    p_values = np.array([r.p_value for r in results])
+    p_adjusted, rejected = holm(p_values, alpha)
+    return ControlComparison(control, others, p_values, p_adjusted, rejected, [r.wtl for r in results])
 
 
 @dataclass
@@ -321,11 +327,11 @@ def bootstrap_ci(data, statistic: Callable = np.median, confidence: float = 0.95
     data: one 1D array, or a tuple of arrays.
     - One array: statistic(sample) -> float, e.g. np.median.
     - Several arrays with paired=True: the same indices are resampled in every
-      array, e.g. data = (sizes, times) and statistic = a function fitting a
-      scaling model to (sizes, times) and returning one parameter.
-    The percentile method is the default, as in Hoos (2009) for scaling
-    models; BCa ("BCa") can be asked for. seed makes the interval
-    reproducible. A constant sample gives the interval (c, c).
+      array, and statistic receives one resampled array per input.
+    For scaling models, use bootstrap_by_size instead: here the number of
+    instances of each size would change from one sample to the next.
+    The percentile method is the default; BCa ("BCa") can be asked for.
+    seed makes the interval reproducible. A constant sample gives (c, c).
     """
     samples = (np.asarray(data, dtype=float),) if not isinstance(data, tuple) else \
         tuple(np.asarray(d, dtype=float) for d in data)
@@ -348,3 +354,35 @@ def bootstrap_ci(data, statistic: Callable = np.median, confidence: float = 0.95
         **{_BOOTSTRAP_SEED_ARG: np.random.default_rng(seed)},
     )
     return float(res.confidence_interval.low), float(res.confidence_interval.high)
+
+
+def bootstrap_by_size(sizes, values, statistic: Callable, confidence: float = 0.95,
+                      n_resamples: int = 1000, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Bootstrap percentile interval for a scaling model [Hoos 2009].
+
+    sizes, values: one entry per instance (values may contain inf for runs
+    that did not finish). Each bootstrap sample draws, for every size
+    separately, as many instances as there are of that size, with
+    replacement, so the number of instances per size never changes.
+    statistic(sizes, values) refits the model on the sample and returns a
+    number or a 1D array (e.g. the predictions of the model at some sizes).
+    Returns (low, high), the percentiles of statistic over the samples.
+    """
+    s = np.asarray(sizes, dtype=float)
+    v = np.asarray(values, dtype=float)
+    if s.ndim != 1 or s.shape != v.shape or len(s) == 0:
+        raise ValueError("sizes and values must be non-empty 1D arrays of the same length")
+    if not 0 < confidence < 1:
+        raise ValueError("confidence must be in (0, 1)")
+    rng = np.random.default_rng(seed)
+    groups = [np.flatnonzero(s == size) for size in np.unique(s)]
+    results = []
+    for _ in range(n_resamples):
+        index = np.concatenate([rng.choice(g, size=len(g), replace=True) for g in groups])
+        results.append(np.atleast_1d(np.asarray(statistic(s[index], v[index]), dtype=float)))
+    results = np.vstack(results)
+    tail = (1 - confidence) / 2 * 100
+    low, high = np.percentile(results, [tail, 100 - tail], axis=0)
+    if low.size == 1:
+        return float(low[0]), float(high[0])
+    return low, high
