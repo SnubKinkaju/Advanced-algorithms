@@ -1,23 +1,21 @@
 """Branch and bound for the unweighted minimum set cover (version 1).
 
-The search starts from the greedy cover, which gives a first upper bound.
-Each node of the tree is a partial solution. To branch, we pick the uncovered
-element with the fewest allowed subsets: any cover must contain one of them,
-so child i takes the i-th subset and forbids the previous ones. This way every
-cover is found in exactly one branch.
+Start from the greedy cover. Branch on the uncovered element with the fewest
+allowed subsets: child i takes the i-th subset and forbids the previous ones,
+so every cover lies in exactly one branch.
 
-A node is cut when it cannot lead to a smaller cover than the best one found:
-- at least one more subset is needed while elements remain uncovered;
-- u uncovered elements and at most g of them per allowed subset need at least
-  ceil(u / g) more subsets (counting bound);
-- an element that no allowed subset covers makes the branch infeasible.
+A node is cut when it cannot beat the best cover, using the counting bound
+ceil(u / g): u uncovered elements, at most g of them per allowed subset.
+It is also cut when an uncovered element has no allowed subset left.
 
 The root lower bound is the counting bound, raised to the LP bound when it is
-computed in time (see bounds.lp_bound: on a regular instance, such as STS or
-CYC, the LP value is known exactly and HiGHS is not called). The LP gets the
-whole remaining budget. If the best cover reaches the root lower bound, or if
-the whole tree is explored, the best cover is optimal. If the time limit is
-reached, the best cover found is returned.
+computed in time (the LP gets the whole remaining budget; on a regular instance,
+such as STS or CYC, its value is known and HiGHS is not called). The best cover
+is optimal if it reaches this bound or if the whole tree is explored; otherwise,
+at the time limit, the best cover found is returned.
+
+extra["best_time"]: seconds from the start of solve to the moment the returned
+cover was found.
 """
 
 import math
@@ -56,7 +54,8 @@ def _unwind(chosen) -> list[int]:
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
           use_lp: bool = True) -> Result:
-    deadline = time.perf_counter() + time_limit
+    t0 = time.perf_counter()
+    deadline = t0 + time_limit
 
     # An element covered by no subset makes the instance infeasible.
     if any(not c for c in inst.covering):
@@ -69,6 +68,9 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
     if start.status == "none":
         return Result(selected=[], size=0, status="none", timed_out=True, nodes=0)
     best = start.selected
+    # best_time: seconds from the start of solve to the moment the returned
+    # cover was found (here the greedy cover, then each new best cover).
+    best_time = time.perf_counter() - t0
 
     # Root lower bound: the counting bound, raised to the LP bound if it is computed in time.
     root_lb = counting_bound(inst)
@@ -81,7 +83,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             if lp is not None:
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
-    extra = {"lp_bound": lp, "lp_time": lp_time}
+    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
@@ -113,6 +115,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
         if uncovered == 0:
             if depth < len(best):
                 best = _unwind(chosen)
+                best_time = time.perf_counter() - t0
                 # The cover reaches the root lower bound: it is optimal, stop here.
                 if len(best) <= root_lb:
                     proved = True
@@ -156,6 +159,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             f |= 1 << j
         stack.extend(reversed(children))
 
+    extra["best_time"] = best_time
     if timed_out and not proved:
         return Result(selected=sorted(best), size=len(best), status="feasible",
                       timed_out=True, lower_bound=root_lb, nodes=nodes, extra=extra)

@@ -1,60 +1,23 @@
 """Branch and bound for the unweighted minimum set cover (version 2).
 
-Same search tree as version 1: the first upper bound is the greedy cover, and
-each node branches on the uncovered element with the fewest allowed subsets.
-Child i takes the i-th of these subsets and forbids the previous ones, so that
-every cover is found in exactly one branch. Version 2 differs in three ways.
+Same search as version 1: start from the greedy cover, branch on the uncovered
+element with the fewest allowed subsets, forbid the subsets already tried, and
+stop as soon as the best cover reaches the root lower bound.
 
-1. One shared state, updated and restored (no copies of large integers).
-   Version 1 stores in every node two integers of n and m bits (uncovered
-   elements, forbidden subsets) and shifts them for every candidate. Here a
-   single state is kept for the whole search:
-   - cover_count[e]: number of chosen subsets that contain element e;
-   - uncovered: the list of uncovered elements, with position[e] its index,
-     so that an element is removed or added back in O(1);
-   - forbidden: a bytearray of m flags, so the test "is j forbidden" is O(1).
-   Going down to a child adds a subset in O(|S_j|); coming back removes it in
-   O(|S_j|) and gives back the subsets that the node forbade.
+Version 2 changes three things:
+- one shared state, updated going down and restored going up, instead of new
+  integers of n and m bits at every node;
+- two lower bounds at each node instead of the counting bound: the largest
+  gains of the allowed subsets, and a set of uncovered elements no two of which
+  are in the same allowed subset;
+- the LP bound gets at most lp_fraction of the time limit, instead of the whole
+  remaining budget.
 
-   The gain of every subset (number of uncovered elements it would cover) is
-   also kept up to date in the same way, instead of being recomputed.
+Complexity: O(N + m log m) per node, with N the sum of the subset sizes;
+the number of nodes is exponential in the worst case.
 
-2. Two node bounds, the stronger one is used. A node at depth d is cut when
-   d + bound reaches the size of the best cover.
-   - Largest gains: k subsets cover at most the sum of the k largest gains
-     of the allowed subsets. If this sum is still smaller than the number u
-     of uncovered elements, k more subsets are not enough. This is never
-     weaker than the counting bound ceil(u / g) of version 1, where every
-     subset counts as the best one.
-   - Disjoint elements: if r uncovered elements are pairwise never covered by
-     the same allowed subset, at least r more subsets are needed, one per
-     element. The elements are picked greedily: take an unmarked uncovered
-     element, count it, and mark every element of the allowed subsets that
-     contain it. It helps when many subsets have the same size (STS
-     instances), where the largest gains are all equal.
-   The first bound is cheap and strong on dense instances (E family), where
-   almost all elements share a subset and the second one stays close to 1.
-
-3. The LP bound within a share of the budget, used during the whole search.
-   The LP relaxation gets at most lp_fraction of the time limit, so that most
-   of the budget is left for the search (in version 1 it could take all the
-   time on large instances, and the method then returned the greedy cover).
-   On a regular instance (STS, CYC) the LP value is known exactly and HiGHS is
-   not called (see bounds.lp_bound). The root lower bound is the counting bound,
-   raised to the LP bound when it is computed in time. The search stops as soon
-   as the best cover reaches this bound, since it is then optimal.
-
-Complexity. A node costs O(N + m log m) in the worst case, where
-N = sum of |S_j|: scanning the uncovered elements and their allowed subsets to
-choose the branching element and for the disjoint bound, plus selecting the
-largest gains among the m subsets. Adding or removing subset j costs
-O(sum of |covering[e]| for e in S_j), to update the gains. The number of nodes is exponential in the worst case, as for any
-exact method on an NP-hard problem. Memory is O(n + m) for the state, plus the
-candidate lists of the nodes on the current path.
-
-If the whole tree is explored, or if the best cover reaches the root lower
-bound, the best cover is optimal. If the time limit is reached, the best cover
-found so far is returned with status "feasible".
+extra["best_time"]: seconds from the start of solve to the moment the returned
+cover was found.
 """
 
 import heapq
@@ -75,11 +38,14 @@ class _Timeout(Exception):
 class _Search:
     """Depth-first search on one shared state, updated going down and restored going up."""
 
-    def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int):
+    def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int,
+                 t0: float, best_time: float):
         self.inst = inst
         self.deadline = deadline
         self.best = best                     # best cover found so far
-        self.lower_bound = lower_bound       # root lower bound (LP, or 1)
+        self.t0 = t0                         # start of solve
+        self.best_time = best_time           # when best was found, from t0
+        self.lower_bound = lower_bound       # root lower bound (counting or LP bound)
         self.proved = False                  # True when best reaches lower_bound
 
         self.cover_count = [0] * inst.n
@@ -196,6 +162,7 @@ class _Search:
         if not self.uncovered:
             if depth < len(self.best):
                 self.best = list(self.chosen)
+                self.best_time = time.perf_counter() - self.t0
                 if len(self.best) <= self.lower_bound:
                     self.proved = True
             return None
@@ -256,7 +223,8 @@ class _Search:
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
           use_lp: bool = True, lp_fraction: float = 0.2) -> Result:
-    deadline = time.perf_counter() + time_limit
+    t0 = time.perf_counter()
+    deadline = t0 + time_limit
 
     # An element covered by no subset makes the instance infeasible.
     if any(not c for c in inst.covering):
@@ -269,6 +237,9 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
     if start.status == "none":
         return Result(selected=[], size=0, status="none", timed_out=True, nodes=0)
     best = list(start.selected)
+    # best_time: seconds from the start of solve to the moment the returned
+    # cover was found (here the greedy cover, then each new best cover).
+    best_time = time.perf_counter() - t0
 
     # Root lower bound: the counting bound, raised to the LP bound if it is
     # computed within lp_fraction of the time limit.
@@ -283,12 +254,12 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             if lp is not None:
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
-    extra = {"lp_bound": lp, "lp_time": lp_time}
+    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
 
-    search = _Search(inst, deadline, best, root_lb)
+    search = _Search(inst, deadline, best, root_lb, t0, best_time)
     try:
         search.run()
         timed_out = False
@@ -296,6 +267,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
         timed_out = True
 
     best = search.best
+    extra["best_time"] = search.best_time
     if timed_out and not search.proved:
         return Result(selected=sorted(best), size=len(best), status="feasible",
                       timed_out=True, lower_bound=root_lb, nodes=search.nodes, extra=extra)

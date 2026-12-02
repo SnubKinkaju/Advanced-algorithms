@@ -204,8 +204,47 @@ def test_counting_bound_is_the_default_root_bound():
     res = run(inst, time_limit=1.0, use_lp=False)
     verify(inst, res)
     assert res.lower_bound == counting_bound(inst) == 405
-    assert res.extra == {"lp_bound": None, "lp_time": 0.0}
+    assert res.extra["lp_bound"] is None
+    assert res.extra["lp_time"] == 0.0
 
 
 def test_registry():
     assert METHODS["branch_and_bound_v2"] is branch_and_bound_v2.solve
+
+
+def _timed(inst, **params):
+    begin = time.perf_counter()
+    res = run(inst, **params)
+    return res, time.perf_counter() - begin
+
+
+def test_best_time_is_recorded():
+    # Greedy is optimal at once (root), the search improves greedy (trap),
+    # and the time limit is reached (CLR10): best_time is always set and
+    # lies between 0 and the running time.
+    cases = [
+        (make_instance("toy", 5, [[0, 1, 2], [2, 3], [3, 4], [0, 4], [1]]), {}),
+        (make_instance("trap", 6, [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5]]), {"use_lp": False}),
+        (read_instance(BENCHMARKS / "clr" / "scpclr10.txt"), {"time_limit": 1.0}),
+    ]
+    for inst, params in cases:
+        res, elapsed = _timed(inst, **params)
+        verify(inst, res)
+        assert 0 <= res.extra["best_time"] <= elapsed
+
+
+def test_best_time_marks_the_improvement_over_greedy():
+    # On the trap the greedy cover has 3 subsets and the search finds 2.
+    # The LP bound is computed after the greedy and before the search, so
+    # best_time > lp_time shows that best_time was updated during the search,
+    # and not left at the end of the greedy.
+    inst = make_instance("trap", 6, [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5]])
+    res = run(inst)
+    verify(inst, res)
+    assert res.size == 2 and res.nodes > 0
+    assert res.extra["best_time"] > res.extra["lp_time"] > 0
+
+def test_no_best_time_without_cover():
+    inst = make_instance("bad", 3, [[0, 1]])
+    res = run(inst)
+    assert "best_time" not in res.extra
