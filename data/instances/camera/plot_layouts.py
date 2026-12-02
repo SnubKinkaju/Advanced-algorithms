@@ -13,7 +13,7 @@ CAMERA = "#a74b2c"
 SELECTED = "#086d71"
 
 
-def draw(case, width, height, selected=()):
+def draw(case, width, height, selected=(), output=None):
     with (HERE / f"{case}-layout.csv").open(newline="") as stream:
         sites = {r["id"]: (float(r["x_m"]), float(r["y_m"])) for r in csv.DictReader(stream)}
 
@@ -46,7 +46,9 @@ def draw(case, width, height, selected=()):
     if selected:
         legend.append(Line2D([], [], linestyle="", marker="s", color=SELECTED, label="Selected camera"))
     fig.legend(handles=legend, loc="outside lower center", ncols=len(legend), frameon=False)
-    fig.savefig(HERE / f"{case}-plan.png", dpi=150, bbox_inches="tight")
+    path = Path(output) if output is not None else HERE / f"{case}-plan.png"
+    metadata = {"CreationDate": None} if path.suffix == ".pdf" else None
+    fig.savefig(path, dpi=150, bbox_inches="tight", metadata=metadata)
     plt.close(fig)
 
 
