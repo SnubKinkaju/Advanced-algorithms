@@ -18,6 +18,9 @@ CYC, the LP value is known exactly and HiGHS is not called). The LP gets the
 whole remaining budget. If the best cover reaches the root lower bound, or if
 the whole tree is explored, the best cover is optimal. If the time limit is
 reached, the best cover found is returned.
+
+extra["best_time"]: seconds from the start of solve to the moment the returned
+cover was found.
 """
 
 import math
@@ -56,7 +59,8 @@ def _unwind(chosen) -> list[int]:
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
           use_lp: bool = True) -> Result:
-    deadline = time.perf_counter() + time_limit
+    t0 = time.perf_counter()
+    deadline = t0 + time_limit
 
     # An element covered by no subset makes the instance infeasible.
     if any(not c for c in inst.covering):
@@ -69,6 +73,9 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
     if start.status == "none":
         return Result(selected=[], size=0, status="none", timed_out=True, nodes=0)
     best = start.selected
+    # best_time: seconds from the start of solve to the moment the returned
+    # cover was found (here the greedy cover, then each new best cover).
+    best_time = time.perf_counter() - t0
 
     # Root lower bound: the counting bound, raised to the LP bound if it is computed in time.
     root_lb = counting_bound(inst)
@@ -81,7 +88,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             if lp is not None:
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
-    extra = {"lp_bound": lp, "lp_time": lp_time}
+    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
@@ -113,6 +120,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
         if uncovered == 0:
             if depth < len(best):
                 best = _unwind(chosen)
+                best_time = time.perf_counter() - t0
                 # The cover reaches the root lower bound: it is optimal, stop here.
                 if len(best) <= root_lb:
                     proved = True
@@ -156,6 +164,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             f |= 1 << j
         stack.extend(reversed(children))
 
+    extra["best_time"] = best_time
     if timed_out and not proved:
         return Result(selected=sorted(best), size=len(best), status="feasible",
                       timed_out=True, lower_bound=root_lb, nodes=nodes, extra=extra)
