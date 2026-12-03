@@ -291,8 +291,8 @@ Greedy with removal of redundant subsets cannot be worse than greedy on the same
 
 \field{Decision}
 \begin{itemize}
-  \item H2a uses the mean greedy gap $g$ over the 10 shuffles of each instance. It is confirmed if the median gap of the 4 CLR instances is larger than that of the 6 CYC instances and an exact Mann-Whitney test is significant at 5\%. With 4 and 6 instances, this requires an almost complete separation of the two families, so we also report the result descriptively.
-  \item H2b is confirmed if RWLS has a smaller mean gap than greedy on most instances, with a significant Wilcoxon test. We report the share of the greedy gap that RWLS removes, on the instances where greedy is not already at the reference:
+  \item H2a uses the mean greedy gap $g$ over the 10 shuffles of each instance. It is confirmed if the median gap of the 4 CLR instances is larger than that of the 6 CYC instances and an exact one-sided Mann-Whitney test is significant at 5\%. With 4 and 6 instances, this requires an almost complete separation of the two families, so we also report the result descriptively.
+  \item H2b is confirmed if RWLS has a smaller mean gap than greedy on more than half of the instances where greedy is above the reference value, with a significant one-sided Wilcoxon test. On these instances a tie counts against RWLS. When greedy is already at the reference value, RWLS cannot do better, so these instances are not counted. On the same instances, we report the share of the greedy gap that RWLS removes:
   \[
     r = \frac{z_{G} - z_{\text{RWLS}}}{z_{G} - z_{\text{ref}}}.
   \]
@@ -382,7 +382,7 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 \field{Decision}
 \begin{itemize}
   \item If the mean score of the VBS exceeds that of the SBS by less than 0.05, the two methods do not complement each other on these instances. We then build no selector, we report this result, and H3 is declared not testable with this pair of methods.
-  \item Otherwise, H3 is confirmed if the selector has a higher score than the SBS on the test folds, with a significant Wilcoxon test on the scores per instance. We report the share of the gap between SBS and VBS that the selector closes, on the generated instances and on the benchmarks. H3 also predicts that this share is smaller on the benchmarks.
+  \item Otherwise, H3 is confirmed if the selector has a higher score than the SBS on the test folds, with a significant one-sided Wilcoxon test on the scores per instance. We report the share of the gap between SBS and VBS that the selector closes, on the generated instances and on the benchmarks. H3 also predicts that this share is smaller on the benchmarks.
   \item The prediction models must beat the constant predictor to be used.
 \end{itemize}
 
@@ -390,15 +390,23 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 \subsection{Q5. Real-world problem: camera placement}
 \label{sec:q5}
 
-\field{Question} Do our methods solve a small camera placement case, and do the conclusions of Q2 and Q3 still hold on it?
+\field{Question} Do our methods solve camera placement instances built with a realistic camera model, and do the conclusions of Q2 and Q3 still hold on them?
 
-\field{Model} Camera placement is a classic application of Set Cover \cite{kritter2019,kritter2021}. The points to monitor are the elements, and each candidate camera position is a subset: the points it can see. All cameras have the same cost.
+\field{Model} Camera placement is a classic application of Set Cover \cite{kritter2019,kritter2021}. The points to monitor are the elements, and each candidate camera, a position with an orientation, is a subset: the points it can see. All cameras have the same cost. A camera sees a point when three conditions hold \cite[Sec.~3.4]{kritter2021}: the point is within its range, inside its horizontal field of view, and not hidden by an obstacle. The range comes from the horizontal resolution $R_h$, the horizontal field of view $F_h$ and the pixel density $P$ required on the target:
+\[
+  r = \frac{R_h}{2P\tan(F_h/2)}.
+\]
+We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,px/m, the recognition level of IEC 62676-4 \cite{iec62676}. This gives $r \approx 12$\,m. Kritter et al. use 25\,px/m, which gives about 60\,m: in halls of our size, every camera would see almost the whole floor.
 
-\field{Instances} A small simulated case with predefined coverage, in at least two sizes: one small enough for HiGHS or branch and bound v2 to prove the optimum, and one larger. The instances are written in the same file format as the benchmarks.
+\field{Instances} Five halls, written in the file format of the benchmarks.
+\begin{itemize}
+  \item Two hand-made halls (8 points and 6 candidate cameras; 96 points and 64 candidate cameras), with a simplified model: a camera sees every point within 3\,m. Their optimum is known (3 and 19). They check that every method returns a valid cover with a known optimum. They do not separate the methods: in our first checks, RWLS and simulated annealing reached the optimum of the larger hall in less than 0.1\,s on every seed.
+  \item Three halls generated with the model above (\texttt{setcover.camera}, fixed seeds), with exhibit stands as obstacles and 8 orientations per camera position. Candidates that are empty, duplicated or contained in another candidate are removed, which keeps the optimum \cite[Sec.~2.3]{kritter2021}. They have 138, 433 and 911 points, and 428, 991 and 1722 candidates. HiGHS proves the optimum of the smallest one; in our first checks, it did not prove the two others within 60\,s.
+\end{itemize}
 
 \field{Methods and budget} All applicable methods, with the budgets and seeds of Q2. Dynamic programming only if $n \le 20$.
 
-\field{Measures and analysis} Number of cameras, time, gaps $g$ and $g_{LB}$; a table of results and a figure of the best placement.
+\field{Measures and analysis} Number of cameras, time, gaps $g$ and $g_{LB}$; a table of results and, for each hall, a figure of the best placement with the field of view of each selected camera. Every placement is checked against the coordinates of the hall.
 
 \field{Decision} Descriptive. We check whether the ranking of the methods matches the ranking observed on instances with similar properties in Q3. These runs form a separate batch, on the same machine and with the same commit.
 
@@ -410,6 +418,7 @@ A proof is worth more than any unproved cover, and among unproved covers a small
   \item \textbf{Unit.} The statistical unit is the instance. The runs of a randomized method on one instance are first averaged; the tests are then made on these averages. For Q2, the sample size is therefore 26 instances, not 260 runs \cite{demsar2006}.
   \item \textbf{Several methods.} Friedman test with the Iman-Davenport correction \cite{demsar2006}. If it is significant, each method is compared with the reference method chosen in advance (RWLS in Q2) by a two-sided Wilcoxon signed-rank test, and the p-values are adjusted with Holm's procedure \cite{demsar2006,garcia2008}. We do not use the post-hoc test on mean ranks, because its outcome for two methods depends on the other methods in the comparison \cite{benavoli2016}.
   \item \textbf{Two methods.} Wilcoxon signed-rank test, only for the pairs of the hypotheses: dynamic programming against branch and bound v2 (H1a), RWLS against greedy (H2b), selector against SBS (H3). We always add the counts of wins, ties and losses, since many easy instances will give ties.
+  \item \textbf{One-sided tests.} The tests of the hypotheses H1a, H2a, H2b and H3 are one-sided, in the direction stated by the hypothesis. The direction is fixed before the runs, and a difference in the other direction leads to the same decision as no difference, which are the two conditions for a one-sided test \cite{ruxton2010}. The comparisons with the reference method in Q2 stay two-sided, because they are not hypotheses.
   \item \textbf{Threshold.} 5\%. Every other comparison is descriptive.
   \item \textbf{By family.} The families have different sizes (11 STS out of 26 benchmarks) and their instances are similar within a family, so results are also given family by family.
   \item \textbf{Error bars.}
@@ -428,8 +437,9 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 
 \begin{itemize}
   \item \textbf{Skipping larger sizes.} For one method, one value of $p$ and one ratio $m/n$, if more than half of the instances of a size fail, the larger sizes are not run. They are recorded as \emph{not run}, not as failures. This rule is our choice: the median of a size is only known when more than half of its instances are solved, so larger sizes would add nothing to the scaling analysis.
-  \item \textbf{Overrun.} A run that ends more than 1\,s after its budget counts as a failure in the success rates, even if it proves the optimum. HiGHS is not concerned, since it only gives reference values.
+  \item \textbf{Overrun.} A run that ends more than 1\,s after its budget counts as a failure. For an exact method, it does not count as solved, even if it proves the optimum. For a heuristic, it does not count as reaching the reference value, and its time is not used in the mean time. HiGHS is not concerned, since it only gives reference values.
   \item \textbf{Better than the reference.} A cover smaller than a best known value gives a negative gap, which we report as it is. It is checked again with the checker and stated in the report. The reference file is not changed during the analysis.
+  \item \textbf{No cover.} When a method returns no cover on an instance, this instance is left out of the tests that involve this method and listed with the results. It stays in the performance profiles, which count it as a failure. If there is at least one such instance, we also give the tests with the worst rank given to the failures, to check that leaving them out does not change the conclusion.
   \item \textbf{Crash.} A run that crashes is repeated once. If it crashes again, it is recorded as a failure, with its reason.
   \item \textbf{Ties in the Friedman test.} Tied methods receive the mean of their ranks.
   \item \textbf{Changes.} Any change after freezing goes in the change log below, with its date and reason.
@@ -472,6 +482,8 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 
 \bibitem{hutter2014} F.~Hutter, L.~Xu, H.~H. Hoos, K.~Leyton-Brown. Algorithm runtime prediction: methods and evaluation. \emph{Artificial Intelligence}, 206:79-111, 2014.
 
+\bibitem{iec62676} IEC 62676-4:2014. Video surveillance systems for use in security applications, Part 4: Application guidelines. International Electrotechnical Commission, 2014.
+
 \bibitem{johnson2002} D.~S. Johnson. A theoretician's guide to the experimental analysis of algorithms. In \emph{Data Structures, Near Neighbor Searches, and Methodology: Fifth and Sixth DIMACS Implementation Challenges}, DIMACS Series 59, pages 215-250. AMS, 2002.
 
 \bibitem{kerschke2019} P.~Kerschke, H.~H. Hoos, F.~Neumann, H.~Trautmann. Automated algorithm selection: survey and perspectives. \emph{Evolutionary Computation}, 27(1):3-45, 2019.
@@ -489,6 +501,8 @@ A proof is worth more than any unproved cover, and among unproved covers a small
 \bibitem{pinard2020} M.~Pinard, L.~Moalic, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. A memetic approach for the unicost set covering problem. In \emph{Learning and Intelligent Optimization (LION 14)}, LNCS, pages 233-248. Springer, 2020.
 
 \bibitem{pushak2020} Y.~Pushak, Z.~Mu, H.~H. Hoos. Empirical scaling analyzer: an automated system for empirical analysis of performance scaling. \emph{AI Communications}, 33:93-111, 2020.
+
+\bibitem{ruxton2010} G.~D. Ruxton, M.~Neuhäuser. When should we use one-tailed hypothesis testing? \emph{Methods in Ecology and Evolution}, 1(2):114-117, 2010.
 
 \bibitem{xu2008} L.~Xu, F.~Hutter, H.~H. Hoos, K.~Leyton-Brown. SATzilla: portfolio-based algorithm selection for SAT. \emph{Journal of Artificial Intelligence Research}, 32:565-606, 2008.
 

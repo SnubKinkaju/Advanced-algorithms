@@ -27,12 +27,42 @@ def test_toy_instance():
     result = run_rwls(make_instance("toy", 4, [[0, 1], [1, 2], [2, 3]]))
     assert result.size == 2
     assert set(result.selected) == {0, 2}
+    assert result.extra["trajectory"] == [[result.extra["best_time"], 2]]
 
 
 def test_empty_universe():
     result = run_rwls(make_instance("empty", 0, []))
     assert result.status == "optimal"
     assert result.size == 0
+    assert result.extra["trajectory"] == [[result.extra["best_time"], 0]]
+
+
+@pytest.mark.parametrize("sets, budget, timed_out", [([[0]], 10, False), ([[0, 1]], 0, True)])
+def test_no_cover_has_no_trajectory(sets, budget, timed_out):
+    result = run_rwls(make_instance("two-elements", 2, sets), time_limit=budget)
+    assert result.status == "none"
+    assert result.timed_out == timed_out
+    assert result.extra["trajectory"] == []
+    assert "best_time" not in result.extra
+
+
+def test_last_improvement_is_recorded_when_a_move_reaches_the_deadline(monkeypatch):
+    # Greedy needs all three subsets. Removing the first leaves a complete cover.
+    inst = make_instance("redundant", 6, [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5]])
+    now = [30.0]
+    monkeypatch.setattr(rwls.time, "perf_counter", lambda: now[0])
+    remove_subset = rwls._remove_subset
+
+    def remove_at_deadline(inst, state, j):
+        remove_subset(inst, state, j)
+        now[0] += 1.0
+
+    monkeypatch.setattr(rwls, "_remove_subset", remove_at_deadline)
+    result = run_rwls(inst, time_limit=1.0)
+    assert result.timed_out
+    assert result.selected == [1, 2]
+    assert result.extra["trajectory"] == [[0.0, 3], [1.0, 2]]
+    assert result.extra["best_time"] == 1.0
 
 
 @pytest.mark.parametrize(
@@ -42,6 +72,9 @@ def test_empty_universe():
 def test_valid_cover_on_benchmarks(relative_path, optimum):
     result = run_rwls(read_instance(BENCHMARKS / relative_path), max_steps=2000)
     assert result.status == "feasible"
+    trajectory = result.extra["trajectory"]
+    assert trajectory[-1] == [result.extra["best_time"], result.size]
+    assert all(t <= u and a > b for (t, a), (u, b) in zip(trajectory, trajectory[1:]))
     if optimum is not None:
         assert result.size >= optimum
 
@@ -86,7 +119,7 @@ def test_incremental_scores_are_exact():
     inst = read_instance(BENCHMARKS / "clr" / "scpclr10.txt")
     rng = np.random.default_rng(0)
     state = rwls._SearchState(inst)
-    assert rwls._initial_cover(inst, state, time.perf_counter() + 60, rng)
+    assert rwls._initial_cover(inst, state, time.perf_counter() + 60, rng) is not None
     tabu = deque(maxlen=2)
     for step in range(1, 301):
         if not state.uncovered:
@@ -112,7 +145,7 @@ def test_initial_cover_is_the_random_tie_greedy():
     inst = read_instance(BENCHMARKS / "cyc" / "scpcyc07.txt")
     for seed in range(5):
         state = rwls._SearchState(inst)
-        assert rwls._initial_cover(inst, state, time.perf_counter() + 60, np.random.default_rng(seed))
+        assert rwls._initial_cover(inst, state, time.perf_counter() + 60, np.random.default_rng(seed)) is not None
         expected = greedy.solve(inst, 60.0, np.random.default_rng(seed), random_ties=True)
         assert sorted(state.selected) == sorted(expected.selected)
         assert not state.uncovered

@@ -7,6 +7,9 @@ is a cover, record it and remove one subset. Otherwise remove the best
 non-tabu subset, add the best allowed subset covering a random uncovered
 element, then add 1 to the weight of every uncovered element.
 
+extra["trajectory"] records [elapsed seconds, size] for the first complete
+cover and each strictly smaller cover. It is empty if no cover was found.
+
 Complexity: O(t * p) per add or remove (t = max subsets per element,
 p = max subset size), plus O(|C|) to choose the removal. Memory O(n + m).
 """
@@ -149,14 +152,15 @@ def _initial_cover(
     state: _SearchState,
     deadline: float,
     rng: np.random.Generator,
-) -> bool:
-    """Random-tie greedy, the initialization of the article. False on timeout."""
+) -> float | None:
+    """Load the random-tie greedy cover and return when it was found."""
     start = greedy.solve(inst, max(0.0, deadline - time.perf_counter()), rng,
                          random_ties=True)
     if start.status == "none":
-        return False
+        return None
+    found_at = time.perf_counter()
     _load_cover(inst, state, start.selected)
-    return True
+    return found_at
 
 
 def _load_cover(inst: Instance, state: _SearchState, cover: list[int]) -> None:
@@ -213,43 +217,45 @@ def _local_search(
     deadline: float,
     rng: np.random.Generator,
     max_steps: int | None,
+    initial_time: float,
 ) -> Result:
     best_selected = sorted(state.selected)
-    best_time = time.perf_counter() - begin
+    trajectory = [[initial_time, len(best_selected)]]
     best_step = 0
     tabu: deque[int] = deque(maxlen=2)
     steps = 0
 
     while time.perf_counter() < deadline:
         if not state.uncovered:
-            if len(state.selected) < len(best_selected):
-                best_selected = sorted(state.selected)
-                best_time = time.perf_counter() - begin
-                best_step = steps
             removable = _removable(state)
             if not removable or len(best_selected) == 1:
                 break
             j = _choose_subset(removable, state, rng, use_age=False)
             _remove_subset(inst, state, j)
-            continue
+        else:
+            if max_steps is not None and steps >= max_steps:
+                break
+            if not _exchange_subset(inst, state, tabu, steps + 1, rng):
+                break
+            steps += 1
 
-        if max_steps is not None and steps >= max_steps:
-            break
-        if not _exchange_subset(inst, state, tabu, steps + 1, rng):
-            break
-        steps += 1
-
-    if not state.uncovered and len(state.selected) < len(best_selected):
-        best_selected = sorted(state.selected)
-        best_time = time.perf_counter() - begin
-        best_step = steps
+        # Record the completed move even if the deadline expires during it.
+        if not state.uncovered and len(state.selected) < len(best_selected):
+            trajectory.append([time.perf_counter() - begin, len(state.selected)])
+            best_selected = sorted(state.selected)
+            best_step = steps
 
     return Result(
         selected=best_selected,
         size=len(best_selected),
         status="feasible",
         timed_out=time.perf_counter() >= deadline,
-        extra={"steps": steps, "best_step": best_step, "best_time": best_time},
+        extra={
+            "steps": steps,
+            "best_step": best_step,
+            "best_time": trajectory[-1][0],
+            "trajectory": trajectory,
+        },
     )
 
 
@@ -267,14 +273,17 @@ def solve(
     if max_steps is not None and (not isinstance(max_steps, int) or max_steps < 0):
         raise ValueError("max_steps must be a non-negative integer or None")
     if inst.n == 0:
-        return Result(selected=[], size=0, status="optimal", lower_bound=0)
+        elapsed = time.perf_counter() - begin
+        return Result(selected=[], size=0, status="optimal", lower_bound=0,
+                      extra={"best_time": elapsed, "trajectory": [[elapsed, 0]]})
     if time.perf_counter() >= deadline:
-        return Result(selected=[], size=0, status="none", timed_out=True)
+        return Result(selected=[], size=0, status="none", timed_out=True, extra={"trajectory": []})
     if any(not columns for columns in inst.covering):
-        return Result(selected=[], size=0, status="none", extra={"reason": "infeasible"})
+        return Result(selected=[], size=0, status="none", extra={"reason": "infeasible", "trajectory": []})
 
     state = _SearchState(inst)
-    if not _initial_cover(inst, state, deadline, rng):
-        return Result(selected=[], size=0, status="none", timed_out=True)
+    found_at = _initial_cover(inst, state, deadline, rng)
+    if found_at is None:
+        return Result(selected=[], size=0, status="none", timed_out=True, extra={"trajectory": []})
 
-    return _local_search(inst, state, begin, deadline, rng, max_steps)
+    return _local_search(inst, state, begin, deadline, rng, max_steps, initial_time=found_at - begin)

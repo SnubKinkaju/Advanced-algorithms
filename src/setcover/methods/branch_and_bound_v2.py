@@ -55,6 +55,9 @@ candidate lists of the nodes on the current path.
 If the whole tree is explored, or if the best cover reaches the root lower
 bound, the best cover is optimal. If the time limit is reached, the best cover
 found so far is returned with status "feasible".
+
+extra["best_time"]: seconds from the start of solve to the moment the returned
+cover was found.
 """
 
 import heapq
@@ -75,11 +78,14 @@ class _Timeout(Exception):
 class _Search:
     """Depth-first search on one shared state, updated going down and restored going up."""
 
-    def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int):
+    def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int,
+                 t0: float, best_time: float):
         self.inst = inst
         self.deadline = deadline
         self.best = best                     # best cover found so far
-        self.lower_bound = lower_bound       # root lower bound (LP, or 1)
+        self.t0 = t0                         # start of solve
+        self.best_time = best_time           # when best was found, from t0
+        self.lower_bound = lower_bound       # root lower bound (counting or LP bound)
         self.proved = False                  # True when best reaches lower_bound
 
         self.cover_count = [0] * inst.n
@@ -196,6 +202,7 @@ class _Search:
         if not self.uncovered:
             if depth < len(self.best):
                 self.best = list(self.chosen)
+                self.best_time = time.perf_counter() - self.t0
                 if len(self.best) <= self.lower_bound:
                     self.proved = True
             return None
@@ -256,7 +263,8 @@ class _Search:
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
           use_lp: bool = True, lp_fraction: float = 0.2) -> Result:
-    deadline = time.perf_counter() + time_limit
+    t0 = time.perf_counter()
+    deadline = t0 + time_limit
 
     # An element covered by no subset makes the instance infeasible.
     if any(not c for c in inst.covering):
@@ -269,6 +277,9 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
     if start.status == "none":
         return Result(selected=[], size=0, status="none", timed_out=True, nodes=0)
     best = list(start.selected)
+    # best_time: seconds from the start of solve to the moment the returned
+    # cover was found (here the greedy cover, then each new best cover).
+    best_time = time.perf_counter() - t0
 
     # Root lower bound: the counting bound, raised to the LP bound if it is
     # computed within lp_fraction of the time limit.
@@ -283,12 +294,12 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             if lp is not None:
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
-    extra = {"lp_bound": lp, "lp_time": lp_time}
+    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
 
-    search = _Search(inst, deadline, best, root_lb)
+    search = _Search(inst, deadline, best, root_lb, t0, best_time)
     try:
         search.run()
         timed_out = False
@@ -296,6 +307,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
         timed_out = True
 
     best = search.best
+    extra["best_time"] = search.best_time
     if timed_out and not search.proved:
         return Result(selected=sorted(best), size=len(best), status="feasible",
                       timed_out=True, lower_bound=root_lb, nodes=search.nodes, extra=extra)

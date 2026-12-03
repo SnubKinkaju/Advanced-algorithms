@@ -11,6 +11,9 @@ multiplied by 0.95 after each level of |C| moves. When fewer than 2% of the
 moves are accepted for 5 levels in a row, the search is frozen and T is reset
 to its initial value, until the time limit.
 
+extra["trajectory"] records [elapsed seconds, size] for the first complete
+cover and each strictly smaller cover. It is empty if no cover was found.
+
 Complexity: O(t * p^2) per move, t = max subsets per element, p = max subset
 size (repair and cleanup both evaluate O(t * p) subsets of size p). Memory
 O(n + m).
@@ -144,6 +147,7 @@ def _anneal(
     frozen_levels: int,
     max_steps: int | None,
 ) -> Result:
+    trajectory = [[time.perf_counter() - begin, len(initial)]]
     cover = _Cover(inst, initial)
     # Only subset covering some element: removing it would force it back.
     is_fixed = [False] * inst.m
@@ -153,7 +157,7 @@ def _anneal(
     # Fixed subsets are in every cover and are never removed.
     n_fixed = sum(is_fixed)
     best = sorted(initial)
-    best_step, best_time = 0, time.perf_counter() - begin
+    best_step = 0
     level_length = steps_per_temperature or max(1, len(initial))
     temperature = initial_temperature
     steps = accepted = accepted_in_level = frozen = restarts = 0
@@ -170,8 +174,9 @@ def _anneal(
             accepted += 1
             accepted_in_level += 1
             if len(cover.items) < len(best):
+                trajectory.append([time.perf_counter() - begin, len(cover.items)])
                 best = sorted(cover.items)
-                best_step, best_time = steps + 1, time.perf_counter() - begin
+                best_step = steps + 1
                 frozen = 0
         else:
             _undo(cover, log)
@@ -196,7 +201,8 @@ def _anneal(
             "accepted_moves": accepted,
             "restarts": restarts,
             "best_step": best_step,
-            "best_time": best_time,
+            "best_time": trajectory[-1][0],
+            "trajectory": trajectory,
         },
     )
 
@@ -219,9 +225,12 @@ def solve(
                          steps_per_temperature, min_acceptance, frozen_levels, max_steps)
 
     if inst.n == 0:
-        return Result(selected=[], size=0, status="optimal", lower_bound=0)
+        elapsed = time.perf_counter() - begin
+        return Result(selected=[], size=0, status="optimal", lower_bound=0,
+                      extra={"best_time": elapsed, "trajectory": [[elapsed, 0]]})
     initial = greedy_cover(inst, max(0.0, deadline - time.perf_counter()), rng)
     if initial.status == "none":
+        initial.extra["trajectory"] = []
         return initial
 
     return _anneal(inst, initial.selected, begin, deadline, rng, initial_temperature,
