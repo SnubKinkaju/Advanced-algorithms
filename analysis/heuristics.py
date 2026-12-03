@@ -13,14 +13,22 @@ Definitions
 - Value of a run: the size of its cover. A run without a cover (run_status other than ok, or
   status none) has no value. It is counted in "runs", not in "covers".
 - Unit: the instance. For each instance and method, the sizes of the runs are averaged first;
-  every test receives one value per instance and per method. An instance where a compared
-  method has no cover at all is left out of the test and listed in the output.
+  every test receives one value per instance and per method.
 - Reference z_ref: the optimal value if there is one, otherwise the best known value.
   Gap g = (z - z_ref) / z_ref, and gap to the LP bound g_LB = (z - LB) / LB.
-- Hit: a run whose cover has at most z_ref subsets.
+- Overrun: time > time_limit + 1.
+- Hit: a run whose cover has at most z_ref subsets and that is not an overrun.
 - Time of a run: best_time when the method records it, otherwise time. RWLS and simulated
   annealing always run until the budget, so only best_time says when they found their cover.
-- Overrun: time > time_limit + 1.
+
+Rules of the protocol (Q2, statistical plan and rules decided in advance)
+- One-sided tests for the hypotheses: H2a tests that the greedy gap is larger on CLR than on
+  CYC, H2b that RWLS has smaller gaps than greedy. The comparisons with RWLS stay two-sided.
+- H2b, "most instances": the instances counted are those where the mean greedy cover is above
+  the reference value. RWLS must win on more than half of them; a tie counts against RWLS.
+- No cover: an instance where a method has no cover is left out of the tests that involve this
+  method and listed in the output. It stays in the performance profiles. If there is such an
+  instance, the tests are also given with the worst rank for the failures.
 
 Output, in results/figures/heuristics/ for the main batch, in <batch>/figures/heuristics/
 otherwise (trial and pilot batches):
@@ -158,7 +166,8 @@ def summarize(runs: list[dict], refs: dict[str, dict]) -> list[dict]:
         budget = budgets.pop()
         covers = [r for r in group if r["size"] is not None]
         sizes = [r["size"] for r in covers]
-        hits = [r for r in covers if r["size"] <= ref["value"]]
+        # An overrun does not count as reaching the reference, and its time is not used.
+        hits = [r for r in covers if r["size"] <= ref["value"] and r["time"] <= budget + 1]
         avg = mean(sizes) if sizes else None
         bound = ref["lp_bound"]
         rows.append({
@@ -202,29 +211,53 @@ def _wtl(result) -> dict:
     return {"wins": result.wins, "ties": result.ties, "losses": result.losses}
 
 
+def _with_worst_rank(table: dict, instances, methods) -> list[list[float]]:
+    """One row per instance; a method without a value gets one worse than every measured value.
+
+    The value is far enough from the measured ones for its difference with any of them to be
+    the largest of all: the failure has the worst rank in the Friedman test and the largest
+    rank in the Wilcoxon test. Two failures on the same instance are a tie.
+    """
+    values = [v for row in table.values() for v in row.values()]
+    penalty = max(values) + (max(values) - min(values)) + 1
+    return [[table.get(i, {}).get(m, penalty) for m in methods] for i in instances]
+
+
+def _friedman_and_control(scores, methods) -> dict:
+    test = stats.friedman(scores)
+    out = {"instances_used": len(scores),
+           "friedman": {"average_ranks": dict(zip(methods, map(float, test.average_ranks))),
+                        "f_stat": test.f_stat, "df1": test.df1, "df2": test.df2,
+                        "p_value": test.p_value, "significant": bool(test.p_value < ALPHA)}}
+    if CONTROL in methods:
+        # Two-sided: these comparisons are not hypotheses. To be read only when the Friedman
+        # test is significant (protocol, statistical plan).
+        control = stats.wilcoxon_vs_control(scores, methods.index(CONTROL), alpha=ALPHA)
+        out["against_control"] = {
+            methods[i]: {"p_value": float(p), "p_holm": float(q), "differs": bool(r), **_wtl(w)}
+            for i, p, q, r, w in zip(control.others, control.p_values, control.p_adjusted,
+                                     control.rejected, control.wtl)}
+    return out
+
+
 def compare_methods(rows: list[dict]) -> dict:
     """Friedman test on the mean gaps, then every method against RWLS (Wilcoxon and Holm)."""
     gaps = by_instance(rows, "gap_pct")
     methods = [m for m in METHODS if any(m in v for v in gaps.values())]
     kept = complete(gaps, methods)
-    instances = dict.fromkeys(r["instance"] for r in rows)   # also those where no method has a cover
-    out = {"methods": methods, "instances_used": len(kept),
-           "instances_left_out": [i for i in instances if i not in kept]}
-    if len(methods) < 3 or len(kept) < 2:
-        out["skipped"] = "at least 3 methods and 2 complete instances are needed"
+    instances = list(dict.fromkeys(r["instance"] for r in rows))   # also those without any cover
+    left_out = [i for i in instances if i not in kept]
+    out = {"methods": methods, "instances_used": len(kept), "instances_left_out": left_out}
+    if len(methods) < 3:
+        out["skipped"] = "at least 3 methods are needed"
         return out
-    scores = [[gaps[i][m] for m in methods] for i in kept]
-    test = stats.friedman(scores)
-    out["friedman"] = {"average_ranks": dict(zip(methods, map(float, test.average_ranks))),
-                       "f_stat": test.f_stat, "df1": test.df1, "df2": test.df2,
-                       "p_value": test.p_value, "significant": bool(test.p_value < ALPHA)}
-    if CONTROL in methods:
-        control = stats.wilcoxon_vs_control(scores, methods.index(CONTROL), alpha=ALPHA)
-        # To be read only when the Friedman test is significant (protocol, statistical plan).
-        out["against_control"] = {
-            methods[i]: {"p_value": float(p), "p_holm": float(q), "differs": bool(r), **_wtl(w)}
-            for i, p, q, r, w in zip(control.others, control.p_values, control.p_adjusted,
-                                     control.rejected, control.wtl)}
+    if len(kept) >= 2:
+        out.update(_friedman_and_control([[gaps[i][m] for m in methods] for i in kept], methods))
+    else:
+        out["skipped"] = "at least 2 instances where every method has a cover are needed"
+    if left_out and len(instances) >= 2:
+        # Check that leaving the failures out does not change the conclusion.
+        out["worst_rank"] = _friedman_and_control(_with_worst_rank(gaps, instances, methods), methods)
     return out
 
 
@@ -256,39 +289,54 @@ def hypothesis_h2a(rows: list[dict]) -> dict:
                 and r["gap_pct"] is not None] for f in ("clr", "cyc")}
     if not gaps["clr"] or not gaps["cyc"]:
         return {"skipped": "greedy gaps are needed on both CLR and CYC"}
-    two_sided = stats.mann_whitney_exact(gaps["clr"], gaps["cyc"])
+    # One-sided, in the direction of the hypothesis: the gaps are larger on CLR than on CYC.
     one_sided = stats.mann_whitney_exact(gaps["clr"], gaps["cyc"], alternative="greater")
+    two_sided = stats.mann_whitney_exact(gaps["clr"], gaps["cyc"])
     medians = {f: median(g) for f, g in gaps.items()}
-    return {"n_clr": len(gaps["clr"]), "n_cyc": len(gaps["cyc"]),
+    left_out = [r["instance"] for r in rows if r["method"] == "greedy" and r["family"] in gaps
+                and r["gap_pct"] is None]
+    return {"n_clr": len(gaps["clr"]), "n_cyc": len(gaps["cyc"]), "instances_left_out": left_out,
             "median_gap_pct_clr": medians["clr"], "median_gap_pct_cyc": medians["cyc"],
-            "u_statistic": two_sided.statistic, "p_value": two_sided.p_value,
-            "p_value_one_sided": one_sided.p_value,
-            # The decision uses the two-sided test, the stricter of the two.
-            "confirmed": bool(medians["clr"] > medians["cyc"] and two_sided.p_value < ALPHA)}
+            "u_statistic": one_sided.statistic, "p_value": one_sided.p_value,
+            "p_value_two_sided": two_sided.p_value,   # for information only
+            "confirmed": bool(medians["clr"] > medians["cyc"] and one_sided.p_value < ALPHA)}
 
 
 def against_greedy(rows: list[dict], refs: dict[str, dict], method: str) -> dict:
     """H2b for RWLS (and the same figures for simulated annealing): method against greedy.
 
-    r is the share of the greedy gap that the method removes, on the instances where the mean
-    greedy cover is above the reference: r = (z_G - z_method) / (z_G - z_ref).
+    The test is a one-sided Wilcoxon test on the mean gaps: the method has smaller gaps than
+    greedy. The instances counted for "most instances" are those where the mean greedy cover is
+    above the reference value: where greedy is already at the reference, the method cannot do
+    better. On these instances a tie counts against the method. r is the share of the greedy
+    gap that the method removes on the same instances: r = (z_G - z_method) / (z_G - z_ref).
     """
     sizes = by_instance(rows, "mean_size")
-    pairs = complete(sizes, (method, "greedy"))
+    gaps = by_instance(rows, "gap_pct")
+    pairs = complete(gaps, (method, "greedy"))
     if not pairs:
         return {"skipped": f"no instance with a cover for both {method} and greedy"}
-    ours = [sizes[i][method] for i in pairs]
-    greedy = [sizes[i]["greedy"] for i in pairs]
-    test = stats.wilcoxon(ours, greedy)
+    test = stats.wilcoxon([gaps[i][method] for i in pairs], [gaps[i]["greedy"] for i in pairs],
+                          alternative="less")
+    above = [i for i in pairs if sizes[i]["greedy"] > refs[i]["value"]]
+    wins_above = sum(sizes[i][method] < sizes[i]["greedy"] for i in above)
     shares = {i: (sizes[i]["greedy"] - sizes[i][method]) / (sizes[i]["greedy"] - refs[i]["value"])
-              for i in pairs if sizes[i]["greedy"] > refs[i]["value"]}
-    return {"instances": len(pairs), **_wtl(test.wtl), "p_value": test.p_value,
-            "pairs_used_by_the_test": test.n_used,
-            # "On most instances": the method wins on more than half of the instances compared.
-            "confirmed": bool(test.wtl.wins > len(pairs) / 2 and test.p_value < ALPHA),
-            "share_removed": shares,
-            "median_share_removed": median(shares.values()) if shares else None,
-            "mean_share_removed": mean(shares.values()) if shares else None}
+              for i in above}
+    out = {"instances": len(pairs), **_wtl(test.wtl), "p_value": test.p_value,
+           "pairs_used_by_the_test": test.n_used,
+           "instances_above_reference": len(above), "wins_above_reference": wins_above,
+           "confirmed": bool(wins_above > len(above) / 2 and test.p_value < ALPHA),
+           "share_removed": shares,
+           "median_share_removed": median(shares.values()) if shares else None,
+           "mean_share_removed": mean(shares.values()) if shares else None}
+    instances = list(dict.fromkeys(r["instance"] for r in rows))
+    out["instances_left_out"] = [i for i in instances if i not in pairs]
+    if out["instances_left_out"]:
+        # The same test with the worst rank for the failures.
+        ours, greedy = zip(*_with_worst_rank(gaps, instances, (method, "greedy")))
+        worst = stats.wilcoxon(ours, greedy, alternative="less")
+        out["worst_rank"] = {"instances": len(instances), **_wtl(worst.wtl), "p_value": worst.p_value}
+    return out
 
 
 def order_effect(runs: list[dict]) -> dict:
@@ -429,44 +477,61 @@ def write_tables(path: Path, result: dict, per_table: int = 6) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def _comparison_lines(comparison: dict, prefix: str) -> list[str]:
+    """Friedman test and comparisons with the control, as sentences."""
+    test = comparison["friedman"]
+    ranks = ", ".join(f"{m} {r:.2f}" for m, r in test["average_ranks"].items())
+    out = [f"{prefix}Friedman (Iman-Davenport) on {comparison['instances_used']} instances: "
+           f"F({test['df1']}, {test['df2']}) = {test['f_stat']:.3f}, p = {test['p_value']:.4g}, "
+           f"{'significant' if test['significant'] else 'not significant'} at {ALPHA:.0%}.",
+           f"{prefix}Average ranks: {ranks}."]
+    for method, row in comparison.get("against_control", {}).items():
+        out.append(f"{prefix}{method} against {CONTROL}: {row['wins']} wins, {row['ties']} ties, "
+                   f"{row['losses']} losses, two-sided p = {row['p_value']:.4g}, Holm p = {row['p_holm']:.4g}"
+                   f"{', differs' if row['differs'] else ', no significant difference'}.")
+    return out
+
+
 def write_summary(path: Path, result: dict) -> None:
     """The figures of the tests in plain text, to be quoted in the report."""
     out = [f"Runs: {result['runs']['compared']} compared, {result['runs']['without_cover']} without a cover, "
            f"{result['runs']['overruns']} overruns."]
     comparison = result["comparison"]
     if "friedman" in comparison:
-        test = comparison["friedman"]
-        ranks = ", ".join(f"{m} {r:.2f}" for m, r in test["average_ranks"].items())
-        out += [f"Friedman (Iman-Davenport) on {comparison['instances_used']} instances: "
-                f"F({test['df1']}, {test['df2']}) = {test['f_stat']:.3f}, p = {test['p_value']:.4g}, "
-                f"{'significant' if test['significant'] else 'not significant'} at {ALPHA:.0%}.",
-                f"Average ranks: {ranks}."]
-        for method, row in comparison.get("against_control", {}).items():
-            out.append(f"{method} against {CONTROL}: {row['wins']} wins, {row['ties']} ties, {row['losses']} losses, "
-                       f"p = {row['p_value']:.4g}, Holm p = {row['p_holm']:.4g}"
-                       f"{', differs' if row['differs'] else ', no significant difference'}.")
+        out += _comparison_lines(comparison, "")
     else:
         out.append(f"Friedman test skipped: {comparison['skipped']}.")
     if comparison["instances_left_out"]:
         out.append(f"Instances left out of the tests (a method has no cover): {', '.join(comparison['instances_left_out'])}.")
+    if "worst_rank" in comparison:
+        out += _comparison_lines(comparison["worst_rank"], "With the worst rank for the failures: ")
     h2a = result["h2a"]
     if "skipped" in h2a:
         out.append(f"H2a skipped: {h2a['skipped']}.")
     else:
         out.append(f"H2a: median greedy gap {h2a['median_gap_pct_clr']:.2f}% on {h2a['n_clr']} CLR instances, "
-                   f"{h2a['median_gap_pct_cyc']:.2f}% on {h2a['n_cyc']} CYC instances, exact Mann-Whitney "
-                   f"p = {h2a['p_value']:.4g} (one-sided {h2a['p_value_one_sided']:.4g}): "
-                   f"{'confirmed' if h2a['confirmed'] else 'not confirmed'}.")
+                   f"{h2a['median_gap_pct_cyc']:.2f}% on {h2a['n_cyc']} CYC instances, exact one-sided "
+                   f"Mann-Whitney p = {h2a['p_value']:.4g} (two-sided {h2a['p_value_two_sided']:.4g}, for "
+                   f"information): {'confirmed' if h2a['confirmed'] else 'not confirmed'}.")
+        if h2a["instances_left_out"]:
+            out.append(f"H2a, instances left out (greedy has no cover): {', '.join(h2a['instances_left_out'])}.")
     for name, key in (("H2b, RWLS", "h2b"), ("Simulated annealing", "simulated_annealing_vs_greedy")):
         row = result[key]
         if "skipped" in row:
             out.append(f"{name} against greedy skipped: {row['skipped']}.")
             continue
         share = "" if row["median_share_removed"] is None else \
-            f", median share of the greedy gap removed {row['median_share_removed']:.2f} on {len(row['share_removed'])} instances"
+            f", median share of the greedy gap removed {row['median_share_removed']:.2f}"
         verdict = f": {'confirmed' if row['confirmed'] else 'not confirmed'}" if key == "h2b" else ""
         out.append(f"{name} against greedy on {row['instances']} instances: {row['wins']} wins, {row['ties']} ties, "
-                   f"{row['losses']} losses, Wilcoxon p = {row['p_value']:.4g}{share}{verdict}.")
+                   f"{row['losses']} losses, one-sided Wilcoxon p = {row['p_value']:.4g}. Greedy is above the "
+                   f"reference value on {row['instances_above_reference']} instances, with "
+                   f"{row['wins_above_reference']} wins{share}{verdict}.")
+        if "worst_rank" in row:
+            worst = row["worst_rank"]
+            out.append(f"{name} against greedy with the worst rank for the failures, on {worst['instances']} "
+                       f"instances: {worst['wins']} wins, {worst['ties']} ties, {worst['losses']} losses, "
+                       f"one-sided Wilcoxon p = {worst['p_value']:.4g}.")
     for method, row in result["order_effect"].items():
         wtl = row["file_order_vs_shuffles"]
         out.append(f"Order of the subsets, {method}: the file order gives a smaller cover than the mean of the "
@@ -571,7 +636,6 @@ def draw_order_effect(result: dict, output: Path) -> None:
     ax.errorbar(xs, ys, yerr=[low, high], color=plotting.METHODS["greedy"][0], linestyle="none", **plotting.POINT)
     ax.set_xticks(list(xs), [r["instance"].removeprefix("scp") for r in rows], rotation=90)
     ax.set_ylabel("Change of the greedy cover size (%)")
-    ax.set_title("Shuffled order against file order: mean, minimum and maximum over the shuffles")
     _save(fig, output, "order-effect")
 
 

@@ -137,15 +137,102 @@ def test_hypotheses_h2a_and_h2b(tmp_path):
     h2a = result["h2a"]
     assert (h2a["n_clr"], h2a["n_cyc"]) == (4, 6)
     assert h2a["median_gap_pct_clr"] > h2a["median_gap_pct_cyc"]
-    # Complete separation of 4 and 6 values: 2 of the C(10, 4) = 210 splits are as extreme.
-    assert h2a["p_value"] == pytest.approx(2 / 210)
+    # Complete separation of 4 and 6 values: 1 of the C(10, 4) = 210 splits is as extreme
+    # in the direction of the hypothesis, 2 in both directions.
+    assert h2a["p_value"] == pytest.approx(1 / 210)
+    assert h2a["p_value_two_sided"] == pytest.approx(2 / 210)
     assert h2a["confirmed"]
 
     h2b = result["h2b"]
     assert (h2b["instances"], h2b["wins"], h2b["ties"], h2b["losses"]) == (10, 10, 0, 0)
+    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (10, 10)
     assert h2b["confirmed"]
+    assert "worst_rank" not in h2b and "worst_rank" not in result["comparison"]
     # First CLR instance: greedy 130.5, RWLS 101.5, reference 100.
     assert h2b["share_removed"]["scpclr00"] == pytest.approx(29 / 30.5)
+
+
+def test_h2a_is_decided_by_the_one_sided_test(tmp_path):
+    # Mean greedy gaps: 3.5, 7, 8, 9 on CLR and 1 to 6 on CYC (reference 200, two runs each).
+    # Exactly 3 of the 24 pairs are inverted (3.5 is below 4, 5 and 6): 7 of the 210 splits have
+    # at most 3 inversions, so p = 7/210 = 0.033 one-sided and 14/210 = 0.067 two-sided.
+    gaps = {"clr": [3.5, 7, 8, 9], "cyc": [1, 2, 3, 4, 5, 6]}
+    runs, references = [], []
+    for family, values in gaps.items():
+        for number, gap in enumerate(values):
+            instance = f"scp{family}{number:02d}"
+            references.append((instance, "best_known", 200))
+            runs += [run("greedy", instance, family, 200 + 2 * gap, shuffle=k) for k in (1, 2)]
+    h2a = analyze(tmp_path, write_batch(tmp_path, [r | {"size": int(r["size"])} for r in runs], references))["h2a"]
+    assert h2a["median_gap_pct_clr"] == pytest.approx(7.5) and h2a["median_gap_pct_cyc"] == pytest.approx(3.5)
+    assert h2a["p_value"] == pytest.approx(7 / 210)
+    assert h2a["p_value_two_sided"] == pytest.approx(14 / 210)
+    assert h2a["confirmed"]
+
+
+def test_h2b_counts_the_instances_where_greedy_is_above_the_reference(tmp_path):
+    # Reference 100 everywhere. On 6 instances greedy is already at the reference and RWLS ties.
+    # On 6 others greedy is above it: RWLS wins on 5 and ties on 1.
+    runs, references = [], []
+    pairs = [(100, 100)] * 6 + [(110, 105), (120, 110), (130, 115), (140, 120), (150, 125), (160, 160)]
+    for number, (greedy, rwls) in enumerate(pairs):
+        instance = f"sts{number}"
+        references.append((instance, "best_known", 100))
+        runs += [run("greedy", instance, "sts", greedy), run("rwls", instance, "sts", rwls)]
+    h2b = analyze(tmp_path, write_batch(tmp_path, runs, references))["h2b"]
+
+    assert (h2b["instances"], h2b["wins"], h2b["ties"], h2b["losses"]) == (12, 5, 7, 0)
+    # 5 wins out of 12 instances would not be "most instances"; out of the 6 counted ones it is.
+    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (6, 5)
+    expected = stats.wilcoxon([g for _, g in pairs], [g for g, _ in pairs], alternative="less")
+    assert h2b["p_value"] == pytest.approx(expected.p_value) and h2b["p_value"] < 0.05
+    assert h2b["confirmed"]
+    assert set(h2b["share_removed"]) == {f"sts{k}" for k in range(6, 12)}
+    assert h2b["share_removed"]["sts11"] == 0          # the tie above the reference removes nothing
+
+
+def test_a_tie_above_the_reference_counts_against_rwls(tmp_path):
+    # Greedy is above the reference on 4 instances: RWLS wins on 2 and ties on 2, not more than half.
+    runs, references = [], []
+    for number, (greedy, rwls) in enumerate([(110, 105), (120, 110), (130, 130), (140, 140)]):
+        instance = f"sts{number}"
+        references.append((instance, "best_known", 100))
+        runs += [run("greedy", instance, "sts", greedy), run("rwls", instance, "sts", rwls)]
+    h2b = analyze(tmp_path, write_batch(tmp_path, runs, references))["h2b"]
+    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (4, 2)
+    assert not h2b["confirmed"]
+
+
+def test_an_overrun_does_not_reach_the_reference(tmp_path):
+    # Both runs find a cover of the reference size, but the second one ends 1.5 s after its budget.
+    runs = [run("rwls", "scpe1", "e", 5, shuffle=1, time=10.2, best_time=0.4),
+            run("rwls", "scpe1", "e", 5, shuffle=2, time=11.5, best_time=0.1)]
+    rwls = row_of(analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "optimal", 5)])), "scpe1", "rwls")
+    assert (rwls["covers"], rwls["overruns"], rwls["hits"]) == (2, 1, 1)
+    assert rwls["mean_hit_time_s"] == pytest.approx(0.4)
+    assert rwls["mean_size"] == 5                      # the cover of the overrun is still a cover
+
+
+def test_failures_get_the_worst_rank_in_a_second_set_of_tests(tmp_path):
+    runs, references = synthetic_runs()
+    # RWLS returns no cover on the last CYC instance.
+    runs = [r | {"size": "", "status": "none"} if (r["method"], r["instance"]) == ("rwls", "scpcyc05") else r
+            for r in runs]
+    result = analyze(tmp_path, write_batch(tmp_path, runs, references))
+    comparison = result["comparison"]
+    assert comparison["instances_left_out"] == ["scpcyc05"] and comparison["instances_used"] == 9
+    assert comparison["against_control"]["greedy"]["losses"] == 9
+
+    # With the worst rank, the instance comes back and RWLS loses it against every method.
+    worst = comparison["worst_rank"]
+    assert worst["instances_used"] == 10
+    for method in set(METHODS) - {"rwls"}:
+        assert (worst["against_control"][method]["wins"], worst["against_control"][method]["losses"]) == (1, 9)
+    assert worst["friedman"]["average_ranks"]["rwls"] > comparison["friedman"]["average_ranks"]["rwls"]
+
+    h2b = result["h2b"]
+    assert h2b["instances"] == 9 and h2b["instances_left_out"] == ["scpcyc05"]
+    assert (h2b["worst_rank"]["instances"], h2b["worst_rank"]["wins"], h2b["worst_rank"]["losses"]) == (10, 9, 1)
 
 
 def test_comparison_uses_the_shared_statistical_tools(tmp_path):
