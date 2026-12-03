@@ -27,7 +27,7 @@ def test_solver_file_matches_floor_plan(name, n, m):
     assert all(inst.covering)
 
 
-def test_pilot_cover_and_lower_bound():
+def test_small_hall_cover_and_lower_bound():
     inst = read_instance(CASES / "camera_small.txt")
     # C1, C4 and C6 cover the floor. No camera sees two of P1, P3 and P8.
     assert set().union(*(inst.sets[j] for j in (0, 3, 5))) == set(range(inst.n))

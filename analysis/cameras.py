@@ -8,6 +8,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
+from setcover.camera import SPECS
 from setcover.io import read_instance
 from setcover.registry import METHODS
 from setcover.result import Result, verify
@@ -15,7 +16,7 @@ from setcover.result import Result, verify
 ROOT = Path(__file__).resolve().parents[1]
 LAYOUTS = ROOT / "data/instances/camera"
 RAW = ROOT / "results/raw"
-HALLS = {"camera_small": (16, 8), "camera_large": (24, 16)}
+HALLS = {"camera_small": (16, 8), "camera_large": (24, 16), **{s.name: (s.width, s.height) for s in SPECS}}
 
 
 def read_csv(path):
