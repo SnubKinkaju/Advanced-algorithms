@@ -39,6 +39,9 @@ def test_escapes_a_cover_that_cannot_be_improved_by_removals_alone():
     result = run_sa(TRAP, max_steps=200)
     assert result.selected == [3, 4]
     assert result.extra["initial_size"] == 3
+    trajectory = result.extra["trajectory"]
+    assert [size for _, size in trajectory] == [3, 2]
+    assert trajectory[-1] == [result.extra["best_time"], result.size]
 
 
 def test_one_move_removes_repairs_and_cleans():
@@ -103,18 +106,23 @@ def test_initialization_uses_the_same_time_budget(monkeypatch):
     assert result.size == 3
     assert result.timed_out
     assert result.extra["steps"] == 0
+    assert result.extra["trajectory"] == [[2.0, 3]]
+    assert result.extra["best_time"] == 2.0
 
 
 def test_empty_universe():
     result = run_sa(make_instance("empty", 0, []), time_limit=0.0)
     assert result.status == "optimal"
     assert result.size == result.lower_bound == 0
+    assert result.extra["trajectory"] == [[result.extra["best_time"], 0]]
 
 
 def test_impossible_instance():
     result = run_sa(make_instance("impossible", 3, [[0], [1]]))
     assert result.status == "none"
     assert result.extra["reason"] == "infeasible"
+    assert result.extra["trajectory"] == []
+    assert "best_time" not in result.extra
 
 
 def test_zero_time_limit():
@@ -122,6 +130,8 @@ def test_zero_time_limit():
     assert result.status == "none"
     assert result.selected == []
     assert result.timed_out
+    assert result.extra["trajectory"] == []
+    assert "best_time" not in result.extra
 
 
 def test_zero_steps_keeps_the_initial_cover():
@@ -129,6 +139,7 @@ def test_zero_steps_keeps_the_initial_cover():
     assert result.selected == [0, 1, 2]
     assert result.extra["steps"] == 0
     assert not result.timed_out
+    assert result.extra["trajectory"] == [[result.extra["best_time"], result.size]]
 
 
 def test_one_subset_cover_and_empty_candidate_subsets():
@@ -171,6 +182,10 @@ def test_benchmarks_through_the_shared_runner(path):
     assert record["valid"] and record["error"] is None
     assert record["status"] == "feasible"
     assert record["size"] <= record["extra"]["initial_size"]
+    trajectory = record["extra"]["trajectory"]
+    assert trajectory[0][1] == record["extra"]["initial_size"]
+    assert trajectory[-1] == [record["extra"]["best_time"], record["size"]]
+    assert all(t <= u and a > b for (t, a), (u, b) in zip(trajectory, trajectory[1:]))
 
 
 @pytest.mark.parametrize("path", ["cyc/scpcyc11.txt", "sts/data.2187"])

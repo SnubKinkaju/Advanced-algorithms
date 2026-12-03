@@ -1,7 +1,10 @@
+import json
 from pathlib import Path
 
 import pytest
 
+from setcover.instance import make_instance
+from setcover.io import write_orlib
 from setcover.runner import run_one
 
 E1 = Path(__file__).resolve().parents[1] / "data" / "benchmarks" / "e" / "scpe1.txt"
@@ -14,6 +17,25 @@ def test_run_one_on_e1():
     assert record["size"] == 10
     assert record["status"] == "feasible"
     assert record["time"] >= 0
+
+
+@pytest.mark.parametrize("method", ["rwls", "simulated_annealing"])
+def test_json_run_contains_every_improvement(method, tmp_path):
+    # In each half, greedy picks the largest subset first. The other two
+    # subsets are forced and make that first choice redundant.
+    subsets = [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5],
+               [6, 7, 8, 9], [6, 7, 10], [8, 9, 11]]
+    path = tmp_path / "two-removals.txt"
+    write_orlib(make_instance("two-removals", 12, subsets), path)
+
+    record = run_one(method, path, seed=0, time_limit=10.0)
+    record = json.loads(json.dumps(record, allow_nan=False))
+    assert record["valid"] and record["size"] == 4
+    trajectory = record["extra"]["trajectory"]
+    assert [size for _, size in trajectory] == [6, 5, 4]
+    times = [elapsed for elapsed, _ in trajectory]
+    assert 0 <= times[0] <= times[1] <= times[2] <= record["time"]
+    assert times[-1] == record["extra"]["best_time"]
 
 
 def test_unknown_method_is_refused():
