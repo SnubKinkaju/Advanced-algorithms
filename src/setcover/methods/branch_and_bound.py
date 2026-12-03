@@ -1,18 +1,23 @@
 """Branch and bound for the unweighted minimum set cover (version 1).
 
-Start from the greedy cover. Branch on the uncovered element with the fewest
-allowed subsets: child i takes the i-th subset and forbids the previous ones,
-so every cover lies in exactly one branch.
+The search starts from the greedy cover, which gives a first upper bound.
+Each node of the tree is a partial solution. To branch, we pick the uncovered
+element with the fewest allowed subsets: any cover must contain one of them,
+so child i takes the i-th subset and forbids the previous ones. This way every
+cover is found in exactly one branch.
 
-A node is cut when it cannot beat the best cover, using the counting bound
-ceil(u / g): u uncovered elements, at most g of them per allowed subset.
-It is also cut when an uncovered element has no allowed subset left.
+A node is cut when it cannot lead to a smaller cover than the best one found:
+- at least one more subset is needed while elements remain uncovered;
+- u uncovered elements and at most g of them per allowed subset need at least
+  ceil(u / g) more subsets (counting bound);
+- an element that no allowed subset covers makes the branch infeasible.
 
 The root lower bound is the counting bound, raised to the LP bound when it is
-computed in time (the LP gets the whole remaining budget; on a regular instance,
-such as STS or CYC, its value is known and HiGHS is not called). The best cover
-is optimal if it reaches this bound or if the whole tree is explored; otherwise,
-at the time limit, the best cover found is returned.
+computed in time (see bounds.lp_bound: on a regular instance, such as STS or
+CYC, the LP value is known exactly and HiGHS is not called). The LP gets the
+whole remaining budget. If the best cover reaches the root lower bound, or if
+the whole tree is explored, the best cover is optimal. If the time limit is
+reached, the best cover found is returned.
 
 extra["best_time"]: seconds from the start of solve to the moment the returned
 cover was found.

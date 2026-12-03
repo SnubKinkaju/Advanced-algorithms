@@ -1,20 +1,60 @@
 """Branch and bound for the unweighted minimum set cover (version 2).
 
-Same search as version 1: start from the greedy cover, branch on the uncovered
-element with the fewest allowed subsets, forbid the subsets already tried, and
-stop as soon as the best cover reaches the root lower bound.
+Same search tree as version 1: the first upper bound is the greedy cover, and
+each node branches on the uncovered element with the fewest allowed subsets.
+Child i takes the i-th of these subsets and forbids the previous ones, so that
+every cover is found in exactly one branch. Version 2 differs in three ways.
 
-Version 2 changes three things:
-- one shared state, updated going down and restored going up, instead of new
-  integers of n and m bits at every node;
-- two lower bounds at each node instead of the counting bound: the largest
-  gains of the allowed subsets, and a set of uncovered elements no two of which
-  are in the same allowed subset;
-- the LP bound gets at most lp_fraction of the time limit, instead of the whole
-  remaining budget.
+1. One shared state, updated and restored (no copies of large integers).
+   Version 1 stores in every node two integers of n and m bits (uncovered
+   elements, forbidden subsets) and shifts them for every candidate. Here a
+   single state is kept for the whole search:
+   - cover_count[e]: number of chosen subsets that contain element e;
+   - uncovered: the list of uncovered elements, with position[e] its index,
+     so that an element is removed or added back in O(1);
+   - forbidden: a bytearray of m flags, so the test "is j forbidden" is O(1).
+   Going down to a child adds a subset in O(|S_j|); coming back removes it in
+   O(|S_j|) and gives back the subsets that the node forbade.
 
-Complexity: O(N + m log m) per node, with N the sum of the subset sizes;
-the number of nodes is exponential in the worst case.
+   The gain of every subset (number of uncovered elements it would cover) is
+   also kept up to date in the same way, instead of being recomputed.
+
+2. Two node bounds, the stronger one is used. A node at depth d is cut when
+   d + bound reaches the size of the best cover.
+   - Largest gains: k subsets cover at most the sum of the k largest gains
+     of the allowed subsets. If this sum is still smaller than the number u
+     of uncovered elements, k more subsets are not enough. This is never
+     weaker than the counting bound ceil(u / g) of version 1, where every
+     subset counts as the best one.
+   - Disjoint elements: if r uncovered elements are pairwise never covered by
+     the same allowed subset, at least r more subsets are needed, one per
+     element. The elements are picked greedily: take an unmarked uncovered
+     element, count it, and mark every element of the allowed subsets that
+     contain it. It helps when many subsets have the same size (STS
+     instances), where the largest gains are all equal.
+   The first bound is cheap and strong on dense instances (E family), where
+   almost all elements share a subset and the second one stays close to 1.
+
+3. The LP bound within a share of the budget, used during the whole search.
+   The LP relaxation gets at most lp_fraction of the time limit, so that most
+   of the budget is left for the search (in version 1 it could take all the
+   time on large instances, and the method then returned the greedy cover).
+   On a regular instance (STS, CYC) the LP value is known exactly and HiGHS is
+   not called (see bounds.lp_bound). The root lower bound is the counting bound,
+   raised to the LP bound when it is computed in time. The search stops as soon
+   as the best cover reaches this bound, since it is then optimal.
+
+Complexity. A node costs O(N + m log m) in the worst case, where
+N = sum of |S_j|: scanning the uncovered elements and their allowed subsets to
+choose the branching element and for the disjoint bound, plus selecting the
+largest gains among the m subsets. Adding or removing subset j costs
+O(sum of |covering[e]| for e in S_j), to update the gains. The number of nodes is exponential in the worst case, as for any
+exact method on an NP-hard problem. Memory is O(n + m) for the state, plus the
+candidate lists of the nodes on the current path.
+
+If the whole tree is explored, or if the best cover reaches the root lower
+bound, the best cover is optimal. If the time limit is reached, the best cover
+found so far is returned with status "feasible".
 
 extra["best_time"]: seconds from the start of solve to the moment the returned
 cover was found.

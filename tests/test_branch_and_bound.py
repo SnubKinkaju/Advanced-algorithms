@@ -218,6 +218,7 @@ def test_best_time_marks_the_improvement_over_greedy():
     assert res.size == 2 and res.nodes > 0
     assert res.extra["best_time"] > res.extra["lp_time"] > 0
 
+
 def test_no_best_time_without_cover():
     inst = make_instance("bad", 3, [[0, 1]])
     res = run(inst)
