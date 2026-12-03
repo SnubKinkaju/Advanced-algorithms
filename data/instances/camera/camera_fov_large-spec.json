@@ -1,0 +1,20 @@
+{
+  "name": "camera_fov_large",
+  "width": 40,
+  "height": 24,
+  "stands": 14,
+  "point_step": 1.0,
+  "wall_step": 1.0,
+  "ceiling_step": 2.0,
+  "seed": 13,
+  "resolution": 1920,
+  "fov_deg": 65.0,
+  "pixel_density": 125.0,
+  "camera_height": 2.5,
+  "target_height": 1.5,
+  "orientations": 8,
+  "camera_range_m": 12.055,
+  "floor_range_m": 12.014,
+  "n": 911,
+  "m": 1722
+}
