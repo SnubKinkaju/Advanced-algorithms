@@ -4,51 +4,55 @@ import csv
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 from matplotlib.patches import Circle
 
 HERE = Path(__file__).resolve().parent
-INK = "#263646"
-CAMERA = "#a74b2c"
-SELECTED = "#086d71"
+# Support the documented direct invocation as well as importing the module.
+if __name__ == "__main__" and not __package__:
+    import sys
+
+    sys.path.insert(0, str(HERE.parents[2]))
+
+from analysis.plotting import TEXT_WIDTH, legend_above, use_style
 
 
 def draw(case, width, height, selected=(), output=None):
     with (HERE / f"{case}-layout.csv").open(newline="") as stream:
         sites = {r["id"]: (float(r["x_m"]), float(r["y_m"])) for r in csv.DictReader(stream)}
 
-    fig, ax = plt.subplots(figsize=(8, 5), layout="constrained")
+    use_style()
+    # Use the report width and leave room for the legend above a true-scale floor plan.
+    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, TEXT_WIDTH * height / width + 0.8))
     ax.set(xlim=(0, width), ylim=(0, height), aspect="equal", xlabel="x (m)", ylabel="y (m)")
     ax.set_xticks(range(0, width + 1, 2))
     ax.set_yticks(range(0, height + 1, 2))
-    ax.tick_params(length=0, labelcolor=INK, labelsize=9)
-    ax.set_axisbelow(True)
-    ax.grid(color="#e6eaed", linewidth=0.6)
+
     for position in selected:
-        ax.add_patch(Circle(sites[position], 3, facecolor="#e2f2ef", edgecolor=SELECTED,
-                            linestyle="--", linewidth=1.1, zorder=1))
+        ax.add_patch(Circle(sites[position], 3, fill=False, edgecolor="C0",
+                            linestyle="--", zorder=1))
 
-    for label, (x, y) in sites.items():
-        is_point = label.startswith("P")
-        color = INK if is_point else SELECTED if label in selected else CAMERA
-        marker = "o" if is_point else "s"
-        ax.plot(x, y, marker=marker, markersize=4 if is_point else 7,
-                markeredgecolor=color, markerfacecolor=color if is_point or label in selected else "none",
-                zorder=4 if is_point else 3)
+    points = [label for label in sites if label.startswith("P")]
+    candidates = [label for label in sites if label.startswith("C") and label not in selected]
+    for labels, name, marker, color, filled in (
+        (points, "Monitored point", "o", "C4", True),
+        (candidates, "Candidate site", "s", "C2", False),
+        (selected, "Selected camera", "s", "C0", True),
+    ):
+        if not labels:
+            continue
+        xs, ys = zip(*(sites[label] for label in labels))
+        ax.plot(xs, ys, linestyle="none", marker=marker, color=color,
+                markerfacecolor=color if filled else "none", label=name, zorder=3)
         if case == "camera_small":
-            offset = (0, 7) if is_point else (0, -14)
-            ax.annotate(label, (x, y), xytext=offset, textcoords="offset points",
-                        ha="center", color=color, fontsize=9, zorder=5)
+            for label in labels:
+                offset = (0, 5) if label.startswith("P") else (0, -11)
+                ax.annotate(label, sites[label], xytext=offset, textcoords="offset points",
+                            ha="center", color=color, fontsize=plt.rcParams["xtick.labelsize"])
 
-    legend = [Line2D([], [], linestyle="", marker="o", color=INK, label="Monitored point"),
-              Line2D([], [], linestyle="", marker="s", markeredgecolor=CAMERA,
-                     markerfacecolor="none", label="Candidate site")]
-    if selected:
-        legend.append(Line2D([], [], linestyle="", marker="s", color=SELECTED, label="Selected camera"))
-    fig.legend(handles=legend, loc="outside lower center", ncols=len(legend), frameon=False)
+    legend_above(fig, ax)
     path = Path(output) if output is not None else HERE / f"{case}-plan.png"
     metadata = {"CreationDate": None} if path.suffix == ".pdf" else None
-    fig.savefig(path, dpi=150, bbox_inches="tight", metadata=metadata)
+    fig.savefig(path, dpi=150, metadata=metadata)
     plt.close(fig)
 
 

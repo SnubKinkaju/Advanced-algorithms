@@ -193,13 +193,11 @@ def write_report_tables(output, rows):
 
 
 def export(batch, references, index_order=None):
-    from analysis.plotting import use_style
     from data.instances.camera.plot_layouts import draw
 
     rows, winners = analyze(batch, references, index_order)
     output = ROOT / "results/figures/cameras" if batch.resolve() == RAW else batch / "figures/cameras"
     output.mkdir(parents=True, exist_ok=True)
-    use_style()
     write_csv(output / "summary.csv", rows)
     write_report_tables(output, rows)
     placements = []
