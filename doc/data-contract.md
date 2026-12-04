@@ -46,7 +46,7 @@ The random generator of the method is seeded with `1000 + k`.
 | `results/raw/<experiment>.csv` | run | campaign script | all analysis scripts |
 | `results/raw/<experiment>-solutions.jsonl` | run | campaign script | checks, Q5 figure, time to reach the reference, Q4 selector |
 | `results/raw/features.csv` | instance | campaign script (Q4) | `analysis/learning.py` |
-| `results/raw/folds.csv` | instance | step 0, once | `analysis/learning.py` |
+| `results/raw/folds.csv` | instance | once, when all the instances of Q4 exist | `analysis/learning.py` |
 | `results/raw/environment.json` | campaign | campaign script, once | report (machine, versions) |
 | `data/instances/manifest.csv` | instance | step 0, once | all analysis scripts |
 | `data/reference.csv` | instance and type of value | step 0, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
@@ -158,7 +158,8 @@ One JSON object per line:
 
 - One row per generated instance of Q4 (groups `q1a`, `q1b` and `q4-extra`).
 - All the instances of one block have the same fold.
-- Written once at step 0, with a fixed seed, before any run. Every model of Q4 is evaluated on these folds,
+- Written once, with a fixed seed, when all the instances of Q4 exist, that is after the 300 additional
+  instances are drawn and before any model is trained. Every model of Q4 is evaluated on these folds,
   as ASlib does with its cross-validation file, so that all selectors are compared on the same splits.
 
 ## 5. Reference values: `data/reference.csv`
