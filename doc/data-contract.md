@@ -37,7 +37,8 @@ perm = numpy.random.default_rng(k).permutation(m)
 ```
 
 so that subset `j` of the shuffled instance is subset `perm[j]` of the file. Shuffle `0` is the order of the file.
-The random generator of the method is seeded with `1000 + k`.
+The random generator of the method is seeded with `1000 + k`. The RWLS runs that give $z_{best}$ use shuffle 11 (seed 1011),
+which no experiment uses, so that they are independent of the runs they are compared with.
 
 ## Files
 
@@ -48,8 +49,10 @@ The random generator of the method is seeded with `1000 + k`.
 | `results/raw/features.csv` | instance | campaign script (Q4) | `analysis/learning.py` |
 | `results/raw/folds.csv` | instance | once, when all the instances of Q4 exist | `analysis/learning.py` |
 | `results/raw/environment.json` | campaign | campaign script, once | report (machine, versions) |
-| `data/instances/manifest.csv` | instance | step 0, once | all analysis scripts |
-| `data/reference.csv` | instance and type of value | step 0, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
+| `data/instances/manifest.csv` | instance | `campaign/make_instances.py`, once; the 300 additional instances of Q4 are added when they are drawn | all scripts |
+| `data/reference.csv` | instance and type of value | `campaign/make_references.py`, after the reference runs of the benchmarks and halls, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
+| `campaign/budgets.json` | budget | by hand, fixed after the pilot | `campaign/make_plan.py` |
+| `campaign/plans/<experiment>.csv` | run to make | `campaign/make_plan.py` | campaign script |
 
 Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they are not used in the report.
 
@@ -76,14 +79,23 @@ Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they ar
 | `lower_bound` | integer | the method proves none | code |
 | `nodes` | integer | the method does not count nodes | code: `Result.nodes`, or `extra["nodes"]` for brute force |
 | `best_time` | seconds, time at which the returned cover was found | the method does not record it | `extra["best_time"]` |
-| `lp_time` | seconds, time spent on the LP relaxation inside the method | the method does not compute it | `extra["lp_time"]` |
+| `lp_time` | seconds, time spent on the LP relaxation inside the method | the method does not compute it (both branch-and-bound versions compute it) | `extra["lp_time"]` |
 | `time` | seconds, time of the method only | `run_status` is `not_run` | code |
-| `setup_time` | seconds, reading the file and building the masks | `run_status` is `not_run` | code |
-| `base_memory_mb` | megabytes, resident memory of the run process just before the method starts | `run_status` is `not_run` | campaign script |
+| `setup_time` | seconds, reading the file and building the masks | `run_status` is `not_run`, or `crash` before the method started | code |
+| `base_memory_mb` | megabytes, resident memory of the run process just before the method starts | `run_status` is `not_run`, or `crash` before the method started | campaign script |
 | `peak_memory_mb` | megabytes, maximum resident memory of the run process | `run_status` is `not_run` or `killed` | campaign script |
 | `valid` | `1` or `0`, result of `verify` | `run_status` is not `ok` | code |
-| `error` | text | the run is valid | code or campaign script |
+| `error` | text | the run is valid, or `run_status` is `not_run` | code or campaign script |
 | `commit` | short hash of the commit | never | campaign script |
+
+Empty cells by `run_status` (this table sums up the column "Empty when" above):
+
+| `run_status` | `size`, `status`, `timed_out`, `stop_reason`, `lower_bound`, `nodes`, `best_time`, `lp_time`, `valid` | `time` | `setup_time`, `base_memory_mb` | `peak_memory_mb` | `error` |
+|---|---|---|---|---|---|
+| `ok` | as given by the method (`size` empty only when `status` is `none`) | filled | filled | filled | filled only if `valid` is `0` |
+| `killed` | empty | filled (time until the stop) | filled | empty | filled |
+| `crash` | empty | filled (time until the error) | filled if the method started | filled if measured | filled |
+| `not_run` | empty | empty | empty | empty | empty |
 
 Values of `run_status`:
 
@@ -108,7 +120,7 @@ Notes:
   - `trajectory`: RWLS, simulated annealing and branch and bound v2.
   - `reason`: copied to `stop_reason`.
   - `nodes`: brute force, which keeps its nodes there instead of in `Result.nodes`.
-  - `lp_time`: branch and bound v2.
+  - `lp_time`: both branch-and-bound versions.
 - The memory used by a method is `peak_memory_mb - base_memory_mb`. `base_memory_mb` includes the instance and its masks,
   which are the same for every method on one instance.
 
@@ -120,6 +132,8 @@ One JSON object per line:
 {"run_id": "q2-00007", "selected": [3, 17, 42], "trajectory": [[0.01, 61], [0.35, 58], [2.10, 57]]}
 ```
 
+- There is one line for each run with `run_status` `ok`, and no line for the other runs, which have no cover.
+  A run with `status` `none` has `"selected": []`, and `"trajectory": []` for the methods that record one.
 - `selected`: indices of the chosen subsets, starting at 0, **always in the order of the file**.
   For a shuffled run, the campaign script converts each index `j` returned by the method to `perm[j]`.
   A cover can then be checked without knowing the shuffle.
@@ -169,11 +183,12 @@ One JSON object per line:
 | `instance` | instance name | never |
 | `type` | `optimal`, `best_known`, `lp_bound` | never |
 | `value` | integer | never |
-| `source` | text: `highs`, a `run_id`, a reference key such as `gao2015`, `regular_lp_value`, `z_best` | never |
+| `source` | text: a reference key of the protocol such as `wang2021`, the `run_id` of the run that gives the value, or for `lp_bound` `highs` or `regular_lp_value` | never |
 
 - At most one row per instance and type. An instance never has both `optimal` and `best_known`.
 - `lp_bound` is $\lceil z_{LP} \rceil$, computed with a tolerance of $10^{-6}$, and exists for every instance.
-- Written at step 0 for the benchmarks and the camera halls, then completed after Q1, Q3-C and Q4
+- Written for the benchmarks and the camera halls at the start of the campaign, after the runs of the experiment
+  `reference` on these instances and before any other run, then completed after Q1, Q3-C and Q4
   for the generated instances, before the analysis of each question starts.
 - The methods never read this file (rule already in `CONTRIBUTING.md`).
 
@@ -200,23 +215,38 @@ is part of `feature_time`.
 
 ## 7. Values computed by the analysis, never stored
 
-Everyone uses these definitions, so that all sections give the same numbers.
+Everyone uses these definitions, so that all sections give the same numbers. They are implemented once,
+in `src/setcover/results.py`, which every analysis script uses instead of its own copy. A case that this
+section does not settle raises an error in that module: the contract is then completed.
+
+- **Kinds of methods.** Exact: `brute_force`, `dp_bottom_up`, `dp_memoized`, `branch_and_bound`,
+  `branch_and_bound_v2`. Heuristics: `greedy`, `greedy_random`, `greedy_clean`, `rwls`, `simulated_annealing`.
+  Reference only: `highs`.
 
 - **Reference** $z_{ref}$: the `optimal` value if it exists, otherwise the `best_known` value. The LP bound is never used as $z_{ref}$.
+  An instance with neither is an error, except in the pilot, where its gap $g$ is left empty.
 - **Gap**: $g = (\text{size} - z_{ref}) / z_{ref}$. **Gap to the LP bound**: $g_{LB} = (\text{size} - LB) / LB$.
 - **Overrun**: `time > time_limit + 1`.
 - **Success** (exact methods): `run_status = ok`, `status = optimal` and no overrun.
 - **Failure**: any run with `run_status` in `ok`, `killed`, `crash` that is not a success.
   A `not_run` row is neither a success nor a failure: it is left out of the success rates.
+- **Usable cover**: `run_status = ok`, a cover (`status` is not `none`) and `valid = 1`.
 - **Runs of a heuristic with an overrun**: their cover is not used. They do not reach the reference,
   and they are left out of the sizes, the gaps and the mean time. Their number is reported.
+  For an exact method, an overrun only means that the run is not a success.
+- **Reaching the reference**: a usable cover (and no overrun for a heuristic) with at most $z_{ref}$ subsets.
 - **Time to reach the reference**: the time of the first point of `trajectory` whose size is at most $z_{ref}$.
-  For greedy, which has no trajectory, it is `time`.
+  For a method without trajectory (the three greedy versions, branch and bound v1), it is `time`.
 - **Memory used by a method**: `peak_memory_mb - base_memory_mb`.
 - **Selector of Q4** (simulated from the runs of 10 s): with $t_f$ = `feature_time`, the chosen method has the budget $10 - t_f$.
   If `probe_status` is `presolved`, the instance counts as proved. Otherwise, a proof counts if `status = optimal`
   and `time` $\le 10 - t_f$, and if there is no proof, the cover is the last point of `trajectory` at a time $\le 10 - t_f$.
+  If no point is that early, the selector has no cover on this instance, and the rule "No cover" of the protocol applies.
   This reading of a run of 10 s is exact for branch and bound v2 only if its LP relaxation ended before
   $0.2\,(10 - t_f)$, the share of the budget it would have had with a budget of $10 - t_f$. The analysis checks
   `lp_time` $< 0.2\,(10 - t_f)$ on every instance and reports the instances where it does not hold.
-- **Runs of a randomized method on one instance** are averaged before any test (the unit is the instance).
+- **Runs of a randomized method on one instance** are averaged before any test (the unit is the instance),
+  over the runs with a usable cover. The number of these runs is reported with the mean. If none of them has
+  a usable cover, the instance has no value for this method, and the rule "No cover" of the protocol applies.
+  The runs of an exact method on two orders are never averaged: the rule of each question says which order it uses.
+  The run of greedy on the file order is never averaged with its runs on shuffles 1 to 10: it measures the effect of the order.
