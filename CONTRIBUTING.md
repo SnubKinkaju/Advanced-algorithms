@@ -28,6 +28,12 @@
 - Never read `data/reference.csv`.
 - Do not print inside `solve`.
 
+## Data format
+
+- The format of every file written by the campaign and read by the analysis is fixed in `doc/data-contract.md`.
+- Every campaign or analysis script follows it.
+- Do not change it without telling everyone.
+
 ## Workflow
 
 - One branch per issue (`feat/<short-name>`), then a pull request into `main`, reviewed by another member.

@@ -1,0 +1,216 @@
+# Data contract
+
+This file fixes the exact format of the files that go from the campaign to the analysis scripts.
+It follows the protocol (`doc/protocol/m3-protocol.tex`) and does not change without telling everyone.
+
+Why it matters: each of us writes an analysis script on the trial CSV, before the real data exist.
+If the format is fixed now, the same script runs on the real data without any change.
+
+## Choices
+
+1. **Column names.** We keep the names already used by the code (`time_limit`, `setup_time`, `lower_bound`...).
+   The report says "budget" for `time_limit` and "preparation time" for `setup_time`.
+2. **One CSV per experiment** (`results/raw/q1a.csv`, `results/raw/q2.csv`...) rather than one large file.
+   A restart after a crash only touches one file, and the `experiment` column lets us concatenate them.
+3. **Selected subsets and trajectories in a JSON Lines file**, one line per run, since their length varies.
+
+## General rules
+
+- **One row per run, one column per variable, one file per kind of object** (Wickham, *Tidy Data*, 2014).
+- **The key of an instance is its name, as given by `read_instance`**, and it is written the same way in every file:
+  `scpe1`, `scpclr10`, `scpcyc06`, `sts27`, and `rand_n40_m80_p0.1_s1234` for a generated instance.
+  A generated instance is written to `<name>.txt`, so that reading it back gives the same name.
+- **No value is stored if it can be computed from other values** (success, gap, overrun...).
+  These are computed by the analysis, with the definitions given at the end of this file.
+- **A run that did not finish still has a row**, with the reason in `run_status`.
+  Its time is still filled, so that censored times can be used.
+- CSV files: UTF-8, comma separator, dot as decimal mark, header on the first line.
+- An empty cell is allowed only in the cases listed in the tables below.
+- Units: seconds for times, megabytes for memory. Booleans are written `1` or `0`.
+
+## Order of the subsets
+
+Shuffle `k` of an instance with `m` subsets uses
+
+```python
+perm = numpy.random.default_rng(k).permutation(m)
+```
+
+so that subset `j` of the shuffled instance is subset `perm[j]` of the file. Shuffle `0` is the order of the file.
+The random generator of the method is seeded with `1000 + k`.
+
+## Files
+
+| File | One row per | Written by | Read by |
+|---|---|---|---|
+| `results/raw/<experiment>.csv` | run | campaign script | all analysis scripts |
+| `results/raw/<experiment>-solutions.jsonl` | run | campaign script | checks, Q5 figure, time to reach the reference, Q4 selector |
+| `results/raw/features.csv` | instance | campaign script (Q4) | `analysis/learning.py` |
+| `results/raw/folds.csv` | instance | step 0, once | `analysis/learning.py` |
+| `results/raw/environment.json` | campaign | campaign script, once | report (machine, versions) |
+| `data/instances/manifest.csv` | instance | step 0, once | all analysis scripts |
+| `data/reference.csv` | instance and type of value | step 0, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
+
+Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they are not used in the report.
+
+## 1. Runs: `results/raw/<experiment>.csv`
+
+| Column | Type, unit | Empty when | Source |
+|---|---|---|---|
+| `run_id` | text, unique, for example `q1a-00042` | never | campaign script |
+| `experiment` | `Q1-A`, `Q1-B`, `Q1-C`, `Q2`, `Q3-B`, `Q3-C`, `Q4`, `Q5`, `reference`, `calibration` | never | plan file |
+| `method` | a key of `METHODS` in `registry.py` | never | plan file |
+| `instance` | instance name | never | code |
+| `family` | `e`, `clr`, `cyc`, `sts`, `generated`, `camera` | never | manifest |
+| `n`, `m` | integers | never | code |
+| `p` | real | not a generated instance | manifest |
+| `density` | real, measured | never | manifest |
+| `shuffle` | integer, `0` = order of the file, `k` = shuffle k | never | plan file |
+| `seed` | integer, `1000 + shuffle` | never | plan file |
+| `time_limit` | seconds | never | plan file |
+| `size` | integer | `status` is `none` | code |
+| `status` | `optimal`, `feasible`, `none` | `run_status` is not `ok` | code |
+| `timed_out` | `1` or `0` | `run_status` is not `ok` | code |
+| `stop_reason` | `infeasible`, `memory_limit`, `too_large` (copied from `extra["reason"]`) | the method gives none | code |
+| `run_status` | `ok`, `killed`, `crash`, `not_run` | never | campaign script |
+| `lower_bound` | integer | the method proves none | code |
+| `nodes` | integer | the method does not count nodes | code: `Result.nodes`, or `extra["nodes"]` for brute force |
+| `best_time` | seconds, time at which the returned cover was found | the method does not record it | `extra["best_time"]` |
+| `time` | seconds, time of the method only | `run_status` is `not_run` | code |
+| `setup_time` | seconds, reading the file and building the masks | `run_status` is `not_run` | code |
+| `base_memory_mb` | megabytes, resident memory of the run process just before the method starts | `run_status` is `not_run` | campaign script |
+| `peak_memory_mb` | megabytes, maximum resident memory of the run process | `run_status` is `not_run` or `killed` | campaign script |
+| `valid` | `1` or `0`, result of `verify` | `run_status` is not `ok` | code |
+| `error` | text | the run is valid | code or campaign script |
+| `commit` | short hash of the commit | never | campaign script |
+
+Values of `run_status`:
+
+- `ok`: the process ended normally (the method may have reached its time limit, see `timed_out`);
+- `killed`: the process was still running 60 s after the end of its time limit, and the campaign script stopped it;
+- `crash`: the process raised an error, written in `error`;
+- `not_run`: the run was skipped by the rule for skipping larger sizes. The row exists, the result columns are empty.
+
+These values are inspired by the `runstatus` of ASlib (Bischl et al., 2016), with three differences:
+`killed` plays the role of `timeout`, running out of memory is written in `stop_reason` (`memory_limit`)
+instead of a `memout` status, and `not_run` is our rule for skipping larger sizes.
+
+Experiment `reference`: the runs made only to get reference values, that is HiGHS with 300 s
+and RWLS with 60 s for $z_{best}$. They go to `results/raw/reference.csv` and are never compared with the other runs.
+
+Notes:
+
+- The code returns `size = 0` when `status` is `none`. The campaign script writes an empty cell instead,
+  so that nobody computes a gap with a size of 0.
+- Names inside `extra` that the campaign script reads. Use exactly these names.
+  - `best_time`: every method that records it, including both branch-and-bound versions.
+  - `trajectory`: RWLS, simulated annealing and branch and bound v2.
+  - `reason`: copied to `stop_reason`.
+  - `nodes`: brute force, which keeps its nodes there instead of in `Result.nodes`.
+- The memory used by a method is `peak_memory_mb - base_memory_mb`. `base_memory_mb` includes the instance and its masks,
+  which are the same for every method on one instance.
+
+## 2. Solutions: `results/raw/<experiment>-solutions.jsonl`
+
+One JSON object per line:
+
+```json
+{"run_id": "q2-00007", "selected": [3, 17, 42], "trajectory": [[0.01, 61], [0.35, 58], [2.10, 57]]}
+```
+
+- `selected`: indices of the chosen subsets, starting at 0, **always in the order of the file**.
+  For a shuffled run, the campaign script converts each index `j` returned by the method to `perm[j]`.
+  A cover can then be checked without knowing the shuffle.
+- `trajectory`: each improvement of the best cover, as `[time in seconds, size]`, the first point being the first cover found.
+  Only for RWLS, simulated annealing and branch and bound v2.
+
+## 3. Instances: `data/instances/manifest.csv`
+
+| Column | Type | Empty when |
+|---|---|---|
+| `instance` | instance name | never |
+| `file` | path from the root of the repository | never |
+| `family` | as in the runs | never |
+| `group` | `q1a`, `q1b`, `q3c`, `q4-extra`, `benchmark`, `camera` | never |
+| `block` | identifier of the block, for grouped cross-validation in Q4 | never |
+| `n`, `m` | integers | never |
+| `p` | real | not a generated instance |
+| `seed` | generator seed | not a generated instance |
+| `density` | real, measured on the instance | never |
+
+`block`:
+
+- for Q1-A and Q1-B, the setting $(n, m/n, p)$, for example `q1_n40_r2_p0.1`.
+  The settings that exist in both experiments ($n \in \{10, 20\}$, $m = 2n$, $p = 0.2$) give one block each,
+  with the instances of both experiments, so that similar instances are never split between training and test;
+- for the 300 additional instances of Q4, the block number, for example `q4_b07`;
+- for Q3-C, the setting, for example `q3c_n500_r2_p0.02`;
+- the family for the benchmarks, and `camera` for Q5.
+
+## 4. Folds for Q4: `results/raw/folds.csv`
+
+| Column | Type | Empty when |
+|---|---|---|
+| `instance` | instance name | never |
+| `fold` | integer from 1 to 5 | never |
+
+- One row per generated instance of Q4 (groups `q1a`, `q1b` and `q4-extra`).
+- All the instances of one block have the same fold.
+- Written once at step 0, with a fixed seed, before any run. Every model of Q4 is evaluated on these folds,
+  as ASlib does with its cross-validation file, so that all selectors are compared on the same splits.
+
+## 5. Reference values: `data/reference.csv`
+
+| Column | Type | Empty when |
+|---|---|---|
+| `instance` | instance name | never |
+| `type` | `optimal`, `best_known`, `lp_bound` | never |
+| `value` | integer | never |
+| `source` | text: `highs`, a `run_id`, a reference key such as `gao2015`, `regular_lp_value`, `z_best` | never |
+
+- At most one row per instance and type. An instance never has both `optimal` and `best_known`.
+- `lp_bound` is $\lceil z_{LP} \rceil$, computed with a tolerance of $10^{-6}$, and exists for every instance.
+- Written at step 0 for the benchmarks and the camera halls, then completed after Q1, Q3-C and Q4
+  for the generated instances, before the analysis of each question starts.
+- The methods never read this file (rule already in `CONTRIBUTING.md`).
+
+## 6. Features for Q4: `results/raw/features.csv`
+
+Computed on the campaign machine, since the probe depends on the speed of the machine.
+
+| Column | Meaning |
+|---|---|
+| `instance` | instance name |
+| `n`, `m`, `m_over_n`, `density` | size and density |
+| `size_min`, `size_mean`, `size_max`, `size_std` | sizes of the subsets |
+| `freq_min`, `freq_mean`, `freq_max`, `freq_std` | number of subsets covering each element |
+| `unique_elements` | number of elements covered by a single subset |
+| `counting_bound` | $\lceil n / \max_j \lvert S_j \rvert \rceil$ |
+| `greedy_size`, `greedy_ratio` | greedy size, and greedy size divided by the counting bound |
+| `probe_nodes` | nodes explored by branch and bound v2 in its first 0.1 s |
+| `probe_status` | `ok`, or `presolved` if the probe already proves the optimum (as in ASlib) |
+| `feature_time` | seconds needed to compute all the features, counted in the budget of the selector |
+| `commit` | short hash of the commit |
+
+The features script runs greedy itself, instead of reading the greedy run of Q1, because the time of greedy
+is part of `feature_time`.
+
+## 7. Values computed by the analysis, never stored
+
+Everyone uses these definitions, so that all sections give the same numbers.
+
+- **Reference** $z_{ref}$: the `optimal` value if it exists, otherwise the `best_known` value. The LP bound is never used as $z_{ref}$.
+- **Gap**: $g = (\text{size} - z_{ref}) / z_{ref}$. **Gap to the LP bound**: $g_{LB} = (\text{size} - LB) / LB$.
+- **Overrun**: `time > time_limit + 1`.
+- **Success** (exact methods): `run_status = ok`, `status = optimal` and no overrun.
+- **Failure**: any run with `run_status` in `ok`, `killed`, `crash` that is not a success.
+  A `not_run` row is neither a success nor a failure: it is left out of the success rates.
+- **Runs of a heuristic with an overrun**: their cover is not used. They do not reach the reference,
+  and they are left out of the sizes, the gaps and the mean time. Their number is reported.
+- **Time to reach the reference**: the time of the first point of `trajectory` whose size is at most $z_{ref}$.
+  For greedy, which has no trajectory, it is `time`.
+- **Memory used by a method**: `peak_memory_mb - base_memory_mb`.
+- **Selector of Q4** (simulated from the runs of 10 s): with $t_f$ = `feature_time`, the chosen method has the budget $10 - t_f$.
+  If `probe_status` is `presolved`, the instance counts as proved. Otherwise, a proof counts if `status = optimal`
+  and `time` $\le 10 - t_f$, and if there is no proof, the cover is the last point of `trajectory` at a time $\le 10 - t_f$.
+- **Runs of a randomized method on one instance** are averaged before any test (the unit is the instance).
