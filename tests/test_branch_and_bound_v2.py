@@ -8,7 +8,7 @@ from setcover.bounds import counting_bound
 from setcover.generator import generate
 from setcover.instance import make_instance
 from setcover.io import read_instance
-from setcover.methods import branch_and_bound, branch_and_bound_v2, highs_ref
+from setcover.methods import branch_and_bound, branch_and_bound_v2, greedy, highs_ref
 from setcover.registry import METHODS
 from setcover.result import verify
 
@@ -249,3 +249,52 @@ def test_no_best_time_without_cover():
     inst = make_instance("bad", 3, [[0, 1]])
     res = run(inst)
     assert "best_time" not in res.extra
+    assert res.extra["trajectory"] == []
+
+
+def _check_trajectory(res):
+    times = [t for t, _ in res.extra["trajectory"]]
+    sizes = [s for _, s in res.extra["trajectory"]]
+    assert times == sorted(times)
+    assert all(s2 < s1 for s1, s2 in zip(sizes, sizes[1:]))
+    assert res.extra["trajectory"][-1] == [res.extra["best_time"], res.size]
+    return sizes
+
+
+def test_trajectory_records_each_improvement():
+    # Root (greedy optimal at once), trap (the search improves greedy) and CLR10
+    # (stopped by the time limit): the trajectory starts with the greedy cover and
+    # ends with the returned cover, found at best_time.
+    cases = [
+        (make_instance("toy", 5, [[0, 1, 2], [2, 3], [3, 4], [0, 4], [1]]), {}),
+        (make_instance("trap", 6, [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5]]), {"use_lp": False}),
+        (read_instance(BENCHMARKS / "clr" / "scpclr10.txt"), {"time_limit": 1.0}),
+    ]
+    for inst, params in cases:
+        res = run(inst, **params)
+        verify(inst, res)
+        sizes = _check_trajectory(res)
+        greedy_size = greedy.solve(inst, 10.0, np.random.default_rng(0)).size
+        assert sizes[0] == greedy_size
+
+
+def test_trajectory_on_the_trap():
+    # Greedy takes 3 subsets, the search finds 2: two points.
+    inst = make_instance("trap", 6, [[0, 1, 2, 3], [0, 1, 4], [2, 3, 5]])
+    res = run(inst)
+    assert [s for _, s in res.extra["trajectory"]] == [3, 2]
+
+
+def test_trajectory_does_not_change_the_search():
+    # Recording the trajectory must not change the explored tree: the result is
+    # the same with or without a list given to the search.
+    inst = generate(30, 60, 0.15, seed=4)
+    res = run(inst, time_limit=30.0)
+    assert not res.timed_out
+    assert res.nodes > 0
+    start = greedy.solve(inst, 10.0, np.random.default_rng(0))
+    root_lb = max(counting_bound(inst), res.extra["lp_bound"] or 0)
+    search = branch_and_bound_v2._Search(inst, float("inf"), list(start.selected), root_lb, time.perf_counter(), 0.0)
+    search.run()
+    assert sorted(search.best) == res.selected
+    assert search.nodes == res.nodes

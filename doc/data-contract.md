@@ -76,6 +76,7 @@ Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they ar
 | `lower_bound` | integer | the method proves none | code |
 | `nodes` | integer | the method does not count nodes | code: `Result.nodes`, or `extra["nodes"]` for brute force |
 | `best_time` | seconds, time at which the returned cover was found | the method does not record it | `extra["best_time"]` |
+| `lp_time` | seconds, time spent on the LP relaxation inside the method | the method does not compute it | `extra["lp_time"]` |
 | `time` | seconds, time of the method only | `run_status` is `not_run` | code |
 | `setup_time` | seconds, reading the file and building the masks | `run_status` is `not_run` | code |
 | `base_memory_mb` | megabytes, resident memory of the run process just before the method starts | `run_status` is `not_run` | campaign script |
@@ -107,6 +108,7 @@ Notes:
   - `trajectory`: RWLS, simulated annealing and branch and bound v2.
   - `reason`: copied to `stop_reason`.
   - `nodes`: brute force, which keeps its nodes there instead of in `Result.nodes`.
+  - `lp_time`: branch and bound v2.
 - The memory used by a method is `peak_memory_mb - base_memory_mb`. `base_memory_mb` includes the instance and its masks,
   which are the same for every method on one instance.
 
@@ -213,4 +215,7 @@ Everyone uses these definitions, so that all sections give the same numbers.
 - **Selector of Q4** (simulated from the runs of 10 s): with $t_f$ = `feature_time`, the chosen method has the budget $10 - t_f$.
   If `probe_status` is `presolved`, the instance counts as proved. Otherwise, a proof counts if `status = optimal`
   and `time` $\le 10 - t_f$, and if there is no proof, the cover is the last point of `trajectory` at a time $\le 10 - t_f$.
+  This reading of a run of 10 s is exact for branch and bound v2 only if its LP relaxation ended before
+  $0.2\,(10 - t_f)$, the share of the budget it would have had with a budget of $10 - t_f$. The analysis checks
+  `lp_time` $< 0.2\,(10 - t_f)$ on every instance and reports the instances where it does not hold.
 - **Runs of a randomized method on one instance** are averaged before any test (the unit is the instance).

@@ -58,6 +58,11 @@ found so far is returned with status "feasible".
 
 extra["best_time"]: seconds from the start of solve to the moment the returned
 cover was found.
+extra["trajectory"]: each improvement of the best cover, as [seconds from the
+start of solve, size], starting with the greedy cover. Its last point is
+(best_time, size of the returned cover). It is empty when no cover is recorded.
+Recording it does not change the search: a point is added only where best_time
+is already updated, and nothing reads the list during the search.
 """
 
 import heapq
@@ -79,12 +84,13 @@ class _Search:
     """Depth-first search on one shared state, updated going down and restored going up."""
 
     def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int,
-                 t0: float, best_time: float):
+                 t0: float, best_time: float, trajectory: list | None = None):
         self.inst = inst
         self.deadline = deadline
         self.best = best                     # best cover found so far
         self.t0 = t0                         # start of solve
         self.best_time = best_time           # when best was found, from t0
+        self.trajectory = trajectory if trajectory is not None else []  # [time, size] of each best cover
         self.lower_bound = lower_bound       # root lower bound (counting or LP bound)
         self.proved = False                  # True when best reaches lower_bound
 
@@ -203,6 +209,7 @@ class _Search:
             if depth < len(self.best):
                 self.best = list(self.chosen)
                 self.best_time = time.perf_counter() - self.t0
+                self.trajectory.append([self.best_time, len(self.best)])
                 if len(self.best) <= self.lower_bound:
                     self.proved = True
             return None
@@ -268,18 +275,21 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
 
     # An element covered by no subset makes the instance infeasible.
     if any(not c for c in inst.covering):
-        return Result(selected=[], size=0, status="none", extra={"reason": "infeasible"})
+        return Result(selected=[], size=0, status="none", extra={"reason": "infeasible", "trajectory": []})
     if inst.n == 0:
-        return Result(selected=[], size=0, status="optimal", lower_bound=0, nodes=0)
+        return Result(selected=[], size=0, status="optimal", lower_bound=0, nodes=0,
+                      extra={"trajectory": []})
 
     # Initial upper bound: the shared greedy algorithm, within the remaining time.
     start = greedy.solve(inst, deadline - time.perf_counter(), rng)
     if start.status == "none":
-        return Result(selected=[], size=0, status="none", timed_out=True, nodes=0)
+        return Result(selected=[], size=0, status="none", timed_out=True, nodes=0,
+                      extra={"trajectory": []})
     best = list(start.selected)
     # best_time: seconds from the start of solve to the moment the returned
     # cover was found (here the greedy cover, then each new best cover).
     best_time = time.perf_counter() - t0
+    trajectory = [[best_time, len(best)]]
 
     # Root lower bound: the counting bound, raised to the LP bound if it is
     # computed within lp_fraction of the time limit.
@@ -294,12 +304,12 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
             if lp is not None:
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
-    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
+    extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time, "trajectory": trajectory}
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
 
-    search = _Search(inst, deadline, best, root_lb, t0, best_time)
+    search = _Search(inst, deadline, best, root_lb, t0, best_time, trajectory)
     try:
         search.run()
         timed_out = False
@@ -308,6 +318,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
 
     best = search.best
     extra["best_time"] = search.best_time
+    extra["trajectory"] = search.trajectory
     if timed_out and not search.proved:
         return Result(selected=sorted(best), size=len(best), status="feasible",
                       timed_out=True, lower_bound=root_lb, nodes=search.nodes, extra=extra)

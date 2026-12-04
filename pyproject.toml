@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "setcover"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy"]
+dependencies = ["numpy", "scipy>=1.13"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
