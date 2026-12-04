@@ -24,23 +24,14 @@ Functions
 - bootstrap_by_size: bootstrap for scaling models, instances resampled within
   each size and the model refitted on each sample [Hoos 2009].
 
-SciPy is used for every test it provides (friedmanchisquare, wilcoxon,
-mannwhitneyu, binomtest, bootstrap). Only the Iman-Davenport correction, the
-Holm adjustment and the bootstrap within sizes are written here, because SciPy
-does not provide them.
+SciPy is used for every test it provides (friedmanchisquare, mannwhitneyu,
+binomtest, bootstrap). The Iman-Davenport correction, the Holm adjustment and
+the bootstrap within sizes are written here, because SciPy does not provide
+them. The exact distribution of the Wilcoxon signed-rank test is also written
+here: as soon as a pair has a zero difference, scipy.stats.wilcoxon switches
+to the normal approximation for more than 13 pairs, which can be far from the
+exact p-value when few pairs have a non-zero difference.
 
-References
-----------
-J. Demsar. Statistical comparisons of classifiers over multiple data sets.
-JMLR 7:1-30, 2006.
-S. Garcia, F. Herrera. An extension on "Statistical comparisons of classifiers
-over multiple data sets" for all pairwise comparisons. JMLR 9:2677-2694, 2008.
-S. Holm. A simple sequentially rejective multiple test procedure.
-Scandinavian Journal of Statistics 6(2):65-70, 1979.
-A. Benavoli, G. Corani, F. Mangili. Should we really use post-hoc tests based
-on mean-ranks? JMLR 17(5):1-10, 2016.
-H. H. Hoos. A bootstrap approach to analysing the scaling of empirical run-time
-data with problem size. Technical report TR-2009-16, UBC, 2009.
 """
 
 import inspect
@@ -215,6 +206,58 @@ class WilcoxonResult:
     p_value: float
     n_used: int        # pairs with a non-zero difference, those used by the test
     wtl: WinTieLoss
+    p_value_pratt: float = 1.0   # same test with Pratt's rule for the zero differences
+
+
+def _signed_rank_exact(d: np.ndarray, alternative: str, zero_method: str) -> tuple[float, float]:
+    """Statistic and exact p-value of the signed-rank test on the differences d.
+
+    Under the null hypothesis, each non-zero difference is as likely to be
+    positive as negative, so the 2^k sign patterns of the k non-zero
+    differences are equally likely, the ranks being fixed. The distribution of
+    the sum of the positive ranks is built one rank at a time instead of
+    listing the 2^k patterns. Tied absolute values receive their mean rank, so
+    the ranks are multiples of 1/2 and are doubled to work with integers. The
+    p-value is the exact one, given the observed ranks.
+
+    zero_method:
+    - "wilcox": the zero differences are removed, then the others are ranked;
+    - "pratt": all differences are ranked, then the ranks of the zeros are
+      removed [Pratt 1959].
+    The statistic follows SciPy: the sum of the positive ranks for a one-sided
+    test, the smaller of the two sums for a two-sided test.
+    """
+    if zero_method == "wilcox":
+        nonzero = d[d != 0]
+        ranks = stats.rankdata(np.abs(nonzero))
+    elif zero_method == "pratt":
+        all_ranks = stats.rankdata(np.abs(d))
+        nonzero = d[d != 0]
+        ranks = all_ranks[d != 0]
+    else:
+        raise ValueError("zero_method must be 'wilcox' or 'pratt'")
+    if len(nonzero) == 0:
+        return 0.0, 1.0
+    weights = np.rint(2 * ranks).astype(np.int64)
+    observed = int(weights[nonzero > 0].sum())
+    total = int(weights.sum())
+    # probabilities of each value of 2 * (sum of the positive ranks)
+    dist = np.zeros(total + 1)
+    dist[0] = 1.0
+    reach = 0
+    for w in weights:
+        dist[w:reach + w + 1] += dist[:reach + 1].copy()
+        dist[:reach + w + 1] *= 0.5
+        reach += w
+    p_le = float(dist[:observed + 1].sum())       # few positive ranks: d tends to be negative
+    p_ge = float(dist[observed:].sum())
+    r_plus = observed / 2
+    r_minus = (total - observed) / 2
+    if alternative == "less":
+        return r_plus, min(1.0, p_le)
+    if alternative == "greater":
+        return r_plus, min(1.0, p_ge)
+    return min(r_plus, r_minus), min(1.0, 2 * min(p_le, p_ge))
 
 
 def wilcoxon(a, b, alternative: str = "two-sided", lower_is_better: bool = True) -> WilcoxonResult:
@@ -223,19 +266,23 @@ def wilcoxon(a, b, alternative: str = "two-sided", lower_is_better: bool = True)
     alternative is stated on a - b, as in SciPy:
     - "less": a tends to be smaller than b (with lower_is_better, a is better);
     - "greater": a tends to be larger than b.
-    Pairs with a zero difference (ties) are dropped (zero_method="wilcox"),
-    so many ties lower the power; they appear in the counts wtl.
-    The exact distribution is used when SciPy can (small samples without ties).
-    If every pair is a tie, there is nothing to test and p_value = 1.
+    Pairs with a zero difference (ties) are left out of the test, as in
+    Wilcoxon's original test, and appear in the counts wtl. The p-value is
+    exact on the remaining pairs: with k of them, the smallest one-sided
+    p-value is 2^-k. p_value_pratt is the exact p-value with Pratt's rule,
+    given as a check [Pratt 1959; Conover 1973].
+    If every pair is a tie, there is nothing to test and both p-values are 1.
     """
     _check_alternative(alternative)
     x, y = _paired(a, b)
     wtl = win_tie_loss(x, y, lower_is_better)
-    n_used = int((x != y).sum())
+    d = x - y
+    n_used = int((d != 0).sum())
     if n_used == 0:
-        return WilcoxonResult(0.0, 1.0, 0, wtl)
-    res = stats.wilcoxon(x, y, zero_method="wilcox", alternative=alternative)
-    return WilcoxonResult(float(res.statistic), float(res.pvalue), n_used, wtl)
+        return WilcoxonResult(0.0, 1.0, 0, wtl, 1.0)
+    statistic, p_value = _signed_rank_exact(d, alternative, "wilcox")
+    _, p_pratt = _signed_rank_exact(d, alternative, "pratt")
+    return WilcoxonResult(statistic, p_value, n_used, wtl, p_pratt)
 
 
 @dataclass
@@ -246,6 +293,8 @@ class ControlComparison:
     p_adjusted: np.ndarray         # after Holm's procedure over the k - 1 comparisons
     rejected: np.ndarray           # True: method i differs significantly from the control
     wtl: list[WinTieLoss]          # wins, ties and losses of method i against the control
+    p_values_pratt: np.ndarray | None = None     # same tests with Pratt's rule, before adjustment
+    p_adjusted_pratt: np.ndarray | None = None   # after Holm's procedure
 
 
 def wilcoxon_vs_control(scores, control: int, lower_is_better: bool = True,
@@ -266,7 +315,10 @@ def wilcoxon_vs_control(scores, control: int, lower_is_better: bool = True,
     results = [wilcoxon(matrix[:, i], matrix[:, control], "two-sided", lower_is_better) for i in others]
     p_values = np.array([r.p_value for r in results])
     p_adjusted, rejected = holm(p_values, alpha)
-    return ControlComparison(control, others, p_values, p_adjusted, rejected, [r.wtl for r in results])
+    p_pratt = np.array([r.p_value_pratt for r in results])
+    p_adjusted_pratt, _ = holm(p_pratt, alpha)
+    return ControlComparison(control, others, p_values, p_adjusted, rejected, [r.wtl for r in results],
+                             p_pratt, p_adjusted_pratt)
 
 
 @dataclass

@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import numpy as np
@@ -146,8 +147,68 @@ def test_wilcoxon_drops_ties_and_reports_them():
 def test_wilcoxon_all_ties():
     res = stats.wilcoxon([3, 4, 5], [3, 4, 5])
     assert res.p_value == 1.0
+    assert res.p_value_pratt == 1.0
     assert res.n_used == 0
     assert res.wtl.ties == 3
+
+
+def test_wilcoxon_is_exact_with_many_ties():
+    # 4 wins and 22 ties: the exact one-sided p-value is 1 / 2^4, which is not
+    # significant. The normal approximation used by SciPy gives about 0.034.
+    a = np.concatenate([[1.0, 2.0, 3.0, 4.0], np.full(22, 10.0)])
+    b = np.concatenate([[1.01, 2.02, 3.03, 4.04], np.full(22, 10.0)])
+    res = stats.wilcoxon(a, b, alternative="less")
+    assert res.n_used == 4
+    assert res.p_value == pytest.approx(1 / 2**4)
+    assert res.p_value_pratt == pytest.approx(1 / 2**4)
+
+
+def test_wilcoxon_matches_scipy_exact_without_zeros_or_ties():
+    rng = np.random.default_rng(11)
+    for n in (5, 12, 25):
+        d = rng.normal(size=n) + 0.3
+        for alternative in ("two-sided", "less", "greater"):
+            res = stats.wilcoxon(d, np.zeros(n), alternative=alternative)
+            ref = sps.wilcoxon(d, alternative=alternative, method="exact")
+            assert res.p_value == pytest.approx(ref.pvalue, abs=1e-12)
+            assert res.statistic == pytest.approx(ref.statistic)
+
+
+def _signed_rank_by_enumeration(d, alternative, zero_method):
+    # Definition of the exact test: every sign pattern of the non-zero
+    # differences is equally likely.
+    d = np.asarray(d, dtype=float)
+    if zero_method == "wilcox":
+        nonzero = d[d != 0]
+        ranks = sps.rankdata(np.abs(nonzero))
+    else:
+        ranks = sps.rankdata(np.abs(d))[d != 0]
+        nonzero = d[d != 0]
+    observed = ranks[nonzero > 0].sum()
+    sums = np.array([sum(r for r, s in zip(ranks, signs) if s)
+                     for signs in itertools.product((0, 1), repeat=len(ranks))])
+    le, ge = np.mean(sums <= observed + 1e-9), np.mean(sums >= observed - 1e-9)
+    return {"less": le, "greater": ge, "two-sided": min(1.0, 2 * min(le, ge))}[alternative]
+
+
+@pytest.mark.parametrize("d", [
+    [0, 0, 1, -1, 2, -2, -2, 0, -3],
+    [-1, -1, -1, 0, 0, 0, 0, 2],
+    [3, -1, 0, -2, -2, 1, 0, -3, -3, 0, 1],
+])
+def test_wilcoxon_matches_enumeration_with_zeros_and_tied_ranks(d):
+    for alternative in ("two-sided", "less", "greater"):
+        res = stats.wilcoxon(d, np.zeros(len(d)), alternative=alternative)
+        assert res.p_value == pytest.approx(_signed_rank_by_enumeration(d, alternative, "wilcox"), abs=1e-12)
+        assert res.p_value_pratt == pytest.approx(_signed_rank_by_enumeration(d, alternative, "pratt"), abs=1e-12)
+
+
+def test_wilcoxon_published_value():
+    # Lower-tailed test with n = 9 and a sum of positive ranks of 5: p = 0.01953
+    # (C. Geyer, Stat 5601 course notes, University of Minnesota).
+    res = stats.wilcoxon([-1, -2, -3, -4, 5, -6, -7, -8, -9], np.zeros(9), alternative="less")
+    assert res.statistic == 5
+    assert res.p_value == pytest.approx(0.01953, abs=5e-6)
 
 
 def test_wilcoxon_input_checks():
@@ -268,6 +329,9 @@ def test_wilcoxon_vs_control_is_one_wilcoxon_per_method_then_holm():
     expected = [stats.wilcoxon(scores[:, i], scores[:, 1]).p_value for i in (0, 2)]
     assert res.p_values == pytest.approx(expected)
     assert res.p_adjusted == pytest.approx(stats.holm(expected)[0])
+    expected_pratt = [stats.wilcoxon(scores[:, i], scores[:, 1]).p_value_pratt for i in (0, 2)]
+    assert res.p_values_pratt == pytest.approx(expected_pratt)
+    assert res.p_adjusted_pratt == pytest.approx(stats.holm(expected_pratt)[0])
     assert res.rejected[0]
     assert res.wtl[0].losses == 25                 # method 0 is worse on every instance
 
