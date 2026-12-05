@@ -1,0 +1,16 @@
+{
+  "exact_generated": 30,
+  "brute_force_sts": 600,
+  "exact_benchmarks": 60,
+  "heuristics_benchmarks": 10,
+  "heuristics_benchmarks_large": 60,
+  "heuristics_small_generated": 5,
+  "heuristics_large_generated": 10,
+  "q4": 10,
+  "heuristics_halls": 10,
+  "bnb_halls": 60,
+  "exact_small_hall": 30,
+  "calibration": 60,
+  "rwls_z_best": 60,
+  "highs_reference": 300
+}

@@ -113,4 +113,4 @@ def write_orlib(inst: Instance, path: str | Path) -> None:
     lines = [f"{inst.n} {inst.m}", " ".join(["1"] * inst.m)]
     for c in inst.covering:
         lines.append(" ".join([str(len(c))] + [str(j + 1) for j in c]))
-    Path(path).write_text("\n".join(lines) + "\n")
+    Path(path).write_text("\n".join(lines) + "\n", newline="\n")

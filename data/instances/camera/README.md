@@ -95,7 +95,7 @@ IEC 62676-4:2014. Video surveillance systems for use in security applications, P
 
 The TXT files use the repository's unweighted OR-Library format. Each point lists the cameras that cover it. Layout IDs start at P1 and C1 in every hall. In original file order, solver index 0 is C1, index 1 is C2, and so on. If a run shuffles the subsets, map selected indices back to the original file order before plotting: for a permutation defined by `shuffled[j] = original[perm[j]]`, the mount label of selected index `j` is `C{perm[j] + 1}`. Apply this conversion only once.
 
-Use the filename stems of the five halls as instance keys. In the draft manifest, family, group and block are all `camera`. Leave generator probability empty. Leave the seed empty for the two hand-made halls, and use the `seed` of `<name>-spec.json` for the generated ones. The solver files are fixed inputs for the pilot and main campaign.
+Use the filename stems of the five halls as instance keys. In the manifest, family, group and block are all `camera`. Leave the generator probability and the seed empty for all five halls, as the data contract does for every instance outside the family `generated`. The seed of a generated hall stays in its `<name>-spec.json`. The solver files are fixed inputs for the pilot and main campaign.
 
 From the repository root, run these local checks:
 

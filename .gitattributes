@@ -1,0 +1,3 @@
+data/benchmarks/** -text
+data/instances/** -text
+campaign/plans/*.csv -text

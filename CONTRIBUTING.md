@@ -34,6 +34,13 @@
 - Every campaign or analysis script follows it.
 - Do not change it without telling everyone.
 
+## Campaign
+
+- The scripts that produce the inputs of the campaign are in `campaign/`. Run them from the root of the repository, for example `python -m campaign.make_instances --check`.
+- `make_instances.py` writes the generated instances and `data/instances/manifest.csv`. The instances are written once and committed. Never regenerate them: use `--check` to verify them.
+- `make_references.py` writes `data/reference.csv` from `data/benchmarks/literature.csv`, `data/benchmarks/certificates.jsonl` and the runs of the experiment `reference`.
+- `make_plan.py` writes the plans in `campaign/plans/` from `campaign/budgets.json`. Budgets are changed in that file, never in the code.
+
 ## Workflow
 
 - One branch per issue (`feat/<short-name>`), then a pull request into `main`, reviewed by another member.

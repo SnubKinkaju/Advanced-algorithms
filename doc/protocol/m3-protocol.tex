@@ -70,7 +70,7 @@
       };
 
     \node[inner sep=0pt,font=\normalsize]
-      at ([yshift=1cm]current page.south) {04/12/2026};
+      at ([yshift=1cm]current page.south) {05/12/2026};
   \end{tikzpicture}
 \end{titlepage}
 \hypersetup{pageanchor=true}
@@ -141,7 +141,7 @@ The questions build on each other. Q3 reuses the instances of Q1, Q4 learns from
   \item HiGHS is compiled code, while all our methods are written in Python. We never compare the running time of HiGHS with that of our methods.
 \end{itemize}
 
-\paragraph{Calibration.} A short fixed run (greedy on CYC11 and branch and bound v2 on E1, in file order) is timed at the start of the campaign, after every 100 runs, and at the end. If a calibration takes more than 10\% longer than the first one, we stop, check the machine, and repeat every run made since the last good calibration.
+\paragraph{Calibration.} A short fixed run (greedy on CYC11 and branch and bound v2 on E1, in file order) is timed at the start of the campaign, after every 100 runs of the campaign, counted across all plans, and at the end. If a calibration takes more than 10\% longer than the first one, we stop, check the machine, and repeat every run made since the last good calibration.
 
 \subsection{Instances}
 
@@ -161,7 +161,7 @@ On CYC9, greedy finds 816 subsets in the order of the file and 917 to 936 on shu
   \]
   so that subset $j$ of the shuffled instance is subset \texttt{perm[j]} of the file. It is the same for every method.
   \item The selected subsets of a run are always written with their indices in the file, after converting the indices of the shuffled instance with \texttt{perm}. A cover can then be checked without knowing the shuffle.
-  \item The random generator of the method is seeded separately, with seed $1000 + k$.
+  \item The random generator of the method is seeded separately, with seed $1000 + k$, where $k = 0$ stands for the file order. Runs on generated instances, which are not shuffled, therefore use the seed 1000. The RWLS runs that give $z_{\text{best}}$ use shuffle 11 and the seed 1011, which no experiment uses: with the same order and the same seed, a run of 10\,s would be the first 10\,s of the run of 60\,s, and the reference would not be independent of the runs it is compared with.
   \item Heuristics run on shuffles $k = 1, \dots, 10$ of each benchmark. Greedy also runs on the file order, to measure the effect of the order.
   \item Exact methods run on the file order and on shuffle 1 of each benchmark, because their running time can depend on the order, even if their optimum does not.
   \item Generated instances need no shuffle: their subsets are drawn independently, so their order carries no structure.
@@ -184,7 +184,7 @@ Brute force on STS9 to STS45 (Q1) & 600\,s \\
 \hline
 Branch and bound v1 and v2 on benchmarks (Q1) & 60\,s \\
 \hline
-Bottom-up dynamic programming on STS9 (Q1) & 60\,s \\
+Bottom-up dynamic programming on STS9 and STS27 (Q1) & 60\,s \\
 \hline
 Heuristics on benchmarks (Q2) & 10\,s; 60\,s for CYC9 to CYC11 and STS405 to STS2187 \\
 \hline
@@ -214,15 +214,15 @@ The two budgets of Q2 follow the practice of Gao et al., who also use different 
 \subsection{Reference values}
 \label{sec:reference}
 
-All reference values are stored in one file, \texttt{data/reference.csv}. It is written before the campaign for the benchmarks and the camera halls, and completed after Q1, Q3-C and Q4 for the generated instances, before the analysis of each question starts. Each line gives the instance, the value, its type and its source. There are three types.
+All reference values are stored in one file, \texttt{data/reference.csv}. For the benchmarks and the camera halls, it is written at the start of the campaign, from the literature and from the runs of the experiment \emph{reference} on these instances (HiGHS and RWLS, see below), which are made before any other run. It is completed after Q1, Q3-C and Q4 for the generated instances, before the analysis of each question starts. Each line gives the instance, the value, its type and its source. There are three types.
 
 \begin{itemize}
-  \item \textbf{Optimal.} The value is proved: HiGHS or one of our exact methods returned the status \emph{optimal}, a cover reached the bound $\lceil z_{LP} \rceil$, or the literature gives a proof. Only these values are called optima.
-  \item \textbf{Best known.} No proof is available. For benchmarks, the value comes from the literature \cite{gao2015,pinard2020}. For generated instances without a proof (large instances, and instances that HiGHS does not solve), we write $z_{\text{best}}$: the best value found by a separate RWLS run of 60\,s on the instance, or by any run of the campaign.
+  \item \textbf{Optimal.} The value is proved: HiGHS or one of our exact methods returned the status \emph{optimal}, a cover reached the bound $\lceil z_{LP} \rceil$, or the literature gives a proof (STS9, STS15 and STS27 \cite{fulkerson1974}, STS81 \cite{mannino1995}, STS135 and STS243 \cite{ostrowski2011}). Only these values are called optima.
+  \item \textbf{Best known.} No proof is available. For benchmarks, the value comes from the literature \cite{wang2021,pinard2020}, and a cover of this size, taken from the published results of Pinard et al., is checked on our own file, so that no value is taken on trust. For the camera halls and the generated instances without a proof (large instances, and instances that HiGHS does not solve), we write $z_{\text{best}}$: the best value found by a separate RWLS run of 60\,s on shuffle 11 of the instance, or by any run of the campaign.
   \item \textbf{LP bound.} $LB = \lceil z_{LP} \rceil$, where $z_{LP}$ is the optimum of the linear relaxation. It is stored for every instance.
 \end{itemize}
 
-HiGHS is run with a budget of 300\,s only on the generated instances of Q1 that none of our exact methods solved, and on the additional instances of Q4 that branch and bound v2 does not solve within 10\,s. It can exceed its time limit; this does not matter here, since HiGHS only provides reference values.
+HiGHS is run with a budget of 300\,s only on the benchmarks of moderate size whose optimum is not proved in the literature (E1 to E5, CLR10, CYC6 and STS45; in our first checks it proved E1 to E5, CLR10 and STS45), on the five camera halls, on the generated instances of Q1 that none of our exact methods solved, and on the additional instances of Q4 that branch and bound v2 does not solve within 10\,s. It can exceed its time limit; this does not matter here, since HiGHS only provides reference values.
 
 For a cover of size $z$, we report two gaps:
 \[
@@ -233,7 +233,7 @@ The reference value $z_{\text{ref}}$ is the optimal value when it is known, and 
 
 \subsection{What is recorded}
 
-Each run produces one line in a CSV file with the following columns: run identifier, experiment, method, instance, family, $n$, $m$, $p$, measured density, shuffle or file order, seed, budget, size of the cover, status, reason for stopping, \texttt{timed\_out}, lower bound, nodes, \texttt{best\_time}, time, preparation time, memory of the process just before the method starts, peak memory, validity, and commit. The memory before the method includes the instance and its bit masks, which are the same for every method on an instance, so the memory used by a method is read as the difference between the two values. The selected subsets are stored in a separate file, under the same run identifier. For RWLS, simulated annealing and branch and bound v2, this file also stores each improvement of the best cover, with its time.
+Each run produces one line in a CSV file with the following columns: run identifier, experiment, method, instance, family, $n$, $m$, $p$, measured density, shuffle or file order, seed, budget, size of the cover, status, reason for stopping, \texttt{timed\_out}, status of the run (finished, killed, crashed or not run), lower bound, nodes, \texttt{best\_time}, time given to the LP relaxation by branch and bound, time, preparation time, memory of the process just before the method starts, peak memory, validity, error message, and commit. The memory before the method includes the instance and its bit masks, which are the same for every method on an instance, so the memory used by a method is read as the difference between the two values. The selected subsets are stored in a separate file, under the same run identifier. For RWLS, simulated annealing and branch and bound v2, this file also stores each improvement of the best cover, with its time.
 
 A run still running 60\,s after the end of its budget is stopped by the campaign script and recorded as \emph{killed}.
 
@@ -261,11 +261,11 @@ Each question is described with the same fields: question, hypothesis, instances
 \begin{itemize}
   \item \textbf{Q1-A, scaling.} Generated, $n \in \{10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 100\}$, $m = 2n$, $p \in \{0.1, 0.2, 0.3\}$, 10 instances per setting (330 instances).
   \item \textbf{Q1-B, few elements and many subsets.} Generated, $n \in \{10, 12, 14, 16, 18, 20\}$, $m/n \in \{2, 4, 8\}$, $p = 0.2$, 10 instances per setting (180 instances).
-  \item \textbf{Q1-C, benchmarks.} Brute force on STS9, STS15, STS27 and STS45. Both branch-and-bound versions on E1 to E5, CLR10 to CLR13, CYC6 to CYC8 and STS9 to STS243. Dynamic programming on the only benchmark with $n \le 20$, STS9.
+  \item \textbf{Q1-C, benchmarks.} Brute force on STS9, STS15, STS27 and STS45. Both branch-and-bound versions on E1 to E5, CLR10 to CLR13, CYC6 to CYC8 and STS9 to STS243. Bottom-up dynamic programming on STS9, the only benchmark with $n \le 20$, and on STS27, to record that it refuses it (H1b).
 \end{itemize}
 We use 10 instances per size and a single run per instance, because more instances per size give more statistical power than more runs per instance \cite{pushak2020}. The same authors recommend around 11 sizes to fit a scaling model, in addition to the larger sizes used to challenge it. Q1-A has 11 sizes in total, so we fit on fewer sizes than recommended: we fit on the 7 smallest sizes and challenge on the 4 largest. A method that keeps fewer than 5 sizes for fitting, because of the rule for skipping larger sizes, gets no scaling model, only its success rates.
 
-\field{Methods and budget} Brute force, bottom-up dynamic programming ($n \le 20$), memoized dynamic programming, branch and bound v1 and v2. 30\,s per run on generated instances, 600\,s for brute force on STS, 60\,s for branch and bound and for bottom-up dynamic programming on benchmarks. Greedy also runs once on every generated instance of Q1. This single run is used in Q3; greedy is not run again on these instances.
+\field{Methods and budget} Brute force, bottom-up dynamic programming ($n \le 20$), memoized dynamic programming, branch and bound v1 and v2. 30\,s per run on generated instances, 600\,s for brute force on STS, 60\,s for branch and bound and for bottom-up dynamic programming on benchmarks. Greedy also runs once on every generated instance of Q1, with the budget of the small instances of Q3 (5\,s). This single run is used in Q3; greedy is not run again on these instances.
 
 \field{Measures} Status, time, nodes, peak memory, and for branch and bound the time at which the final cover was found (\texttt{best\_time}).
 
@@ -280,8 +280,8 @@ We use 10 instances per size and a single run per instance, because more instanc
 
 \field{Decision}
 \begin{itemize}
-  \item H1a concerns bottom-up dynamic programming, which is the version written for $n \le 20$. Memoized dynamic programming is reported in the same way, without a test. On the 120 instances of Q1-B with $m/n \in \{4, 8\}$, every instance is kept: a run that does not prove the optimum within its budget counts with a time equal to the budget (30\,s). H1a is confirmed if bottom-up dynamic programming is faster than each of the three other exact methods on more than half of these instances. Against branch and bound v2, the fastest of them in our first trials, we also require a significant one-sided Wilcoxon test (5\%) on the times. Against brute force and branch and bound v1, we report the counts of wins, ties and losses.
-  \item H1b is confirmed if brute force proves the optimum of STS27 within 600\,s, both on the file order and on shuffle 1. We report the time on each order. We also report STS45, whose optimum is 30: before reaching it, brute force must rule out every collection of fewer than 30 subsets, that is more than $3.4 \times 10^{13}$ collections, so we expect it to fail.
+  \item H1a concerns bottom-up dynamic programming, which is the version written for $n \le 20$. Memoized dynamic programming is reported in the same way, without a test. On the 120 instances of Q1-B with $m/n \in \{4, 8\}$, every instance is kept: a run that does not prove the optimum within its budget counts with a time equal to the budget (30\,s). A run that was not made because of the rule for skipping larger sizes counts in the same way, since the rule only skips a size after most instances of a smaller size failed. H1a is confirmed if bottom-up dynamic programming is faster than each of the three other exact methods on more than half of these instances. Against branch and bound v2, the fastest of them in our first trials, we also require a significant one-sided Wilcoxon test (5\%) on the times. Against brute force and branch and bound v1, we report the counts of wins, ties and losses.
+  \item H1b is confirmed if brute force proves the optimum of STS27 within 600\,s, both on the file order and on shuffle 1. We report the time on each order. We also report STS45, whose best known value is 30: before reaching it, brute force must rule out every collection of fewer than 30 subsets, that is more than $3.4 \times 10^{13}$ collections, so we expect it to fail.
 \end{itemize}
 
 %----------------------------------------------------------------------
@@ -349,7 +349,7 @@ Size $n$, with $p = 10/n$ & 200, 500, 1000, 2000 \\
 \end{tabularx}
 \end{table}
 
-The central setting appears in the three rows but is run only once, which gives 10 settings and 100 instances. The smallest density is 0.01, because at $p = 0.005$ and $n = 500$ about 8\% of the subsets would be empty before the repair step of the generator.
+The central setting appears in the three rows but is run only once, which gives 10 settings and 100 instances. The smallest density of the row of $p$ is 0.01, because at $p = 0.005$ and $n = 500$ about 8\% of the subsets would be empty before the repair step of the generator. On the row of $n$, $p = 0.005$ only appears with $n = 2000$, where a subset is empty with probability $0.995^{2000} \approx 4 \times 10^{-5}$.
 
 \field{Methods and budget} Q3-B: greedy with random tie-breaking, greedy with removal of redundant subsets, RWLS and simulated annealing, one run per instance, 5\,s. The runs are not stopped at the optimum: each improvement of the best cover is recorded with its time, and the time to reach the optimum is read from this record \cite{hoos1999}. Q3-C: the three greedy versions, RWLS and simulated annealing, one run per instance, 10\,s.
 
@@ -357,7 +357,7 @@ The central setting appears in the three rows but is run only once, which gives 
 
 \field{Analysis} For each factor, the median gap and its interquartile range over the 10 instances, one curve per method. Q3-A gives the same curves for the success rate of the exact methods. The result is a short table stating, for each method, the instances on which it performs well and those on which it does not.
 
-\field{Decision} Q3 is descriptive. With 10 instances per setting, tests per setting have little power, so we only test the pairs fixed in Section~\ref{sec:stats}.
+\field{Decision} Q3 is descriptive. With 10 instances per setting, tests per setting have little power, so Q3 has no test: the comparison of RWLS and simulated annealing with $g_{LB}$ is descriptive.
 
 %----------------------------------------------------------------------
 \subsection{Q4. Learning the difficulty of an instance}
@@ -376,7 +376,7 @@ The central setting appears in the three rows but is run only once, which gives 
   \item The benchmarks, for a test on unseen instance types.
 \end{itemize}
 
-\field{Runs} Branch and bound v2 and RWLS run with a budget of 10\,s on every instance of Q4, including all the instances of Q1-A and Q1-B. The runs of Q1 are not reused: their budget is 30\,s, and branch and bound v2 gives a share of its budget to the LP relaxation, so a run of 30\,s is not a run of 10\,s that continues. Every instance therefore has a label, including the instances of Q1 that were not run because of the rule for skipping larger sizes. Removing them would drop the hardest instances from the training data \cite{hutter2014}.
+\field{Runs} Branch and bound v2 and RWLS run with a budget of 10\,s on every instance of Q4, including all the instances of Q1-A and Q1-B; the benchmarks run on the file order. The runs of Q1 are not reused: their budget is 30\,s, and branch and bound v2 gives a share of its budget to the LP relaxation, so a run of 30\,s is not a run of 10\,s that continues. Every instance therefore has a label, including the instances of Q1 that were not run because of the rule for skipping larger sizes. Removing them would drop the hardest instances from the training data \cite{hutter2014}.
 
 \field{Labels}
 \begin{itemize}
@@ -451,7 +451,10 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
     \item Scaling models: 95\% bootstrap intervals.
     \item Generated settings (Q3): median and interquartile range over the instances.
     \item Running times with failures: cumulative plots of the number of instances solved as a function of time, because a mean over the solved instances alone is biased.
+    \item Time to reach the reference value (heuristics in Q2, Q3-B and Q5): for each method, the share of all its runs that have reached the reference value as a function of time \cite{hoos1999}. A run that never reaches it stays in the denominator, so the curve stays below 1 instead of hiding the failures.
+    \item Paired running times (H1a, branch and bound v1 against v2 in Q1, RWLS against simulated annealing in Q3-B): one method against the other on logarithmic axes, one point per instance, with the diagonals $1\times$ and $10\times$. A run that fails is placed at its budget, never left out.
   \end{itemize}
+  The last three kinds of figures are descriptive. They are produced for every comparison listed above and shown in the report or in its appendix.
 \end{itemize}
 
 %======================================================================
@@ -459,7 +462,7 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
 \label{sec:rules}
 
 \begin{itemize}
-  \item \textbf{Skipping larger sizes.} For one method, one value of $p$ and one ratio $m/n$, if more than half of the instances of a size fail, the larger sizes are not run. They are recorded as \emph{not run}, not as failures. This rule is our choice: the median of a size is only known when more than half of its instances are solved, so larger sizes would add nothing to the scaling analysis.
+  \item \textbf{Skipping larger sizes.} For one exact method, one value of $p$ and one ratio $m/n$, if more than half of the instances of a size fail, the larger sizes are not run. They are recorded as \emph{not run}, not as failures. This rule is our choice: the median of a size is only known when more than half of its instances are solved, so larger sizes would add nothing to the scaling analysis. Greedy, which runs once on every instance of Q1 for Q3, never proves an optimum and is not concerned.
   \item \textbf{Overrun.} A run that ends more than 1\,s after its budget counts as a failure. For an exact method, it does not count as solved, even if it proves the optimum. For a heuristic, its cover is not used: it does not count as reaching the reference value, and it is left out of the sizes, the gaps and the mean time, since it had more time than the other runs. The number of overruns is reported for each method. If every run of a heuristic on an instance overruns, the rule for no cover below applies. HiGHS is not concerned, since it only gives reference values.
   \item \textbf{Better than the reference.} A cover smaller than a best known value gives a negative gap, which we report as it is. It is checked again with the checker and stated in the report. The reference file is not changed during the analysis.
   \item \textbf{No cover.} When a method returns no cover on an instance, this instance is left out of the tests that involve this method and listed with the results. It stays in the performance profiles, which count it as a failure. If there is at least one such instance, we also give the tests with the worst rank given to the failures, to check that leaving them out does not change the conclusion.
@@ -488,6 +491,8 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
 \bibitem{demsar2006} J.~Demšar. Statistical comparisons of classifiers over multiple data sets. \emph{Journal of Machine Learning Research}, 7:1-30, 2006.
 
 \bibitem{dolan2002} E.~D. Dolan, J.~J. Moré. Benchmarking optimization software with performance profiles. \emph{Mathematical Programming}, 91(2):201-213, 2002.
+
+\bibitem{fulkerson1974} D.~R. Fulkerson, G.~L. Nemhauser, L.~E. Trotter. Two computationally difficult set covering problems that arise in computing the 1-width of incidence matrices of Steiner triple systems. \emph{Mathematical Programming Study}, 2:72-81, 1974. doi:10.1007/BFb0120689.
 
 \bibitem{gao2015} C.~Gao, X.~Yao, T.~Weise, J.~Li. An efficient local search heuristic with row weighting for the unicost set covering problem. \emph{European Journal of Operational Research}, 246(3):750-761, 2015.
 
@@ -519,15 +524,21 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
 
 \bibitem{leytonbrown2009} K.~Leyton-Brown, E.~Nudelman, Y.~Shoham. Empirical hardness models: methodology and a case study on combinatorial auctions. \emph{Journal of the ACM}, 56(4), 2009.
 
+\bibitem{mannino1995} C.~Mannino, A.~Sassano. Solving hard set covering problems. \emph{Operations Research Letters}, 18(1):1-5, 1995.
+
 \bibitem{mu2018} Z.~Mu, J.~Dubois-Lacoste, H.~H. Hoos, T.~Stützle. On the empirical scaling of running time for finding optimal solutions to the TSP. \emph{Journal of Heuristics}, 24(6), 2018.
+
+\bibitem{ostrowski2011} J.~Ostrowski, J.~Linderoth, F.~Rossi, S.~Smriglio. Solving large Steiner triple covering problems. \emph{Operations Research Letters}, 39(2):127-131, 2011.
 
 \bibitem{petelin2025} G.~Petelin, G.~Cenikj. The pitfalls of benchmarking in algorithm selection: what we are getting wrong. arXiv:2505.07750, 2025.
 
-\bibitem{pinard2020} M.~Pinard, L.~Moalic, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. A memetic approach for the unicost set covering problem. In \emph{Learning and Intelligent Optimization (LION 14)}, LNCS, pages 233-248. Springer, 2020.
+\bibitem{pinard2020} M.~Pinard, L.~Moalic, M.~Brévilliers, J.~Lepagnot, L.~Idoumghar. A memetic approach for the unicost set covering problem. In \emph{Learning and Intelligent Optimization (LION 14)}, LNCS 12096, pages 233-248. Springer, 2020. doi:10.1007/978-3-030-53552-0\_23.
 
 \bibitem{pushak2020} Y.~Pushak, Z.~Mu, H.~H. Hoos. Empirical scaling analyzer: an automated system for empirical analysis of performance scaling. \emph{AI Communications}, 33:93-111, 2020.
 
 \bibitem{ruxton2010} G.~D. Ruxton, M.~Neuhäuser. When should we use one-tailed hypothesis testing? \emph{Methods in Ecology and Evolution}, 1(2):114-117, 2010.
+
+\bibitem{wang2021} Y.~Wang, S.~Pan, S.~Al-Shihabi, J.~Zhou, N.~Yang, M.~Yin. An improved configuration checking-based algorithm for the unicost set covering problem. \emph{European Journal of Operational Research}, 294(2):476-491, 2021. doi:10.1016/j.ejor.2021.02.015.
 
 \bibitem{xu2008} L.~Xu, F.~Hutter, H.~H. Hoos, K.~Leyton-Brown. SATzilla: portfolio-based algorithm selection for SAT. \emph{Journal of Artificial Intelligence Research}, 32:565-606, 2008.
 
