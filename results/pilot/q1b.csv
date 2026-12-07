@@ -1,0 +1,4 @@
+run_id,experiment,method,instance,family,n,m,p,density,shuffle,seed,time_limit,size,status,timed_out,stop_reason,run_status,lower_bound,nodes,best_time,lp_time,time,setup_time,base_memory_mb,peak_memory_mb,valid,error,commit
+q1b-00001,Q1-B,dp_bottom_up,rand_n20_m160_p0.2_s200173,generated,20,160,0.2,0.1975,0,1000,30.0,4,optimal,0,,ok,4,,,,2.9560137079679407,0.0012810000334866345,68.28125,95.6875,1,,ccb55b8
+q1b-00002,Q1-B,dp_memoized,rand_n20_m80_p0.2_s200170,generated,20,80,0.2,0.22,0,1000,30.0,4,optimal,0,,ok,4,,,,1.8213286249665543,0.0003393749939277768,68.71875,115.203125,1,,ccb55b8
+q1b-00003,Q1-B,dp_memoized,rand_n20_m160_p0.2_s200172,generated,20,160,0.2,0.2059375,0,1000,30.0,4,optimal,0,,ok,4,,,,9.40496949997032,0.0011107500176876783,68.3125,176.109375,1,,ccb55b8

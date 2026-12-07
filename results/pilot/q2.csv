@@ -1,0 +1,4 @@
+run_id,experiment,method,instance,family,n,m,p,density,shuffle,seed,time_limit,size,status,timed_out,stop_reason,run_status,lower_bound,nodes,best_time,lp_time,time,setup_time,base_memory_mb,peak_memory_mb,valid,error,commit
+q2-00001,Q2,rwls,scpcyc11,cyc,28160,11264,,0.0003551136364,1,1001,60.0,4446,feasible,1,,ok,,,59.4398650410003,,60.000742417003494,0.08827370801009238,107.921875,108.171875,1,,ccb55b8
+q2-00002,Q2,simulated_annealing,scpcyc11,cyc,28160,11264,,0.0003551136364,1,1001,60.0,4284,feasible,1,,ok,,,59.557715750008356,,60.00022937502945,0.08791841700440273,107.890625,107.984375,1,,ccb55b8
+q2-00003,Q2,greedy,sts2187,sts,796797,2187,,0.001371742112,1,1001,60.0,2059,feasible,0,,ok,,,,,0.2064481659908779,1.7470644160057418,561.53125,561.5625,1,,ccb55b8
