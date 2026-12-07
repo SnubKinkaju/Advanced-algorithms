@@ -4,6 +4,8 @@ Usage, from the root of the repository:
     python -m campaign.make_references                  needs the reference runs of the campaign
     python -m campaign.make_references --benchmarks-only --output PATH
                                                         benchmarks only, to check them before the runs
+    python -m campaign.make_references --runs DIR --output PATH
+                                                        reference runs of another folder (trial, pilot)
 
 Inputs:
 - data/benchmarks/literature.csv: the published value of each benchmark, its type and its source;
@@ -36,8 +38,7 @@ MANIFEST = ROOT / "data/instances/manifest.csv"
 LITERATURE = ROOT / "data/benchmarks/literature.csv"
 CERTIFICATES = ROOT / "data/benchmarks/certificates.jsonl"
 PROTOCOL = ROOT / "doc/protocol/m3-protocol.tex"
-RUNS = ROOT / "results/raw/reference.csv"
-SOLUTIONS = ROOT / "results/raw/reference-solutions.jsonl"
+RAW = ROOT / "results/raw"
 OUTPUT = ROOT / "data/reference.csv"
 TARGET_GROUPS = ("benchmark", "camera")
 
@@ -104,12 +105,13 @@ def lp_row(inst) -> dict:
     return {"instance": inst.name, "type": "lp_bound", "value": value, "source": source}
 
 
-def reference_runs(manifest: dict) -> dict[str, list[dict]]:
+def reference_runs(manifest: dict, folder: Path = RAW) -> dict[str, list[dict]]:
     """Valid runs of the experiment reference with a cover, by instance."""
-    if not RUNS.exists():
+    path = folder / "reference.csv"
+    if not path.exists():
         return {}
-    runs = [r for r in read_runs([RUNS]) if r["experiment"] == "reference"]
-    solutions = read_solutions([SOLUTIONS])
+    runs = [r for r in read_runs([path]) if r["experiment"] == "reference"]
+    solutions = read_solutions([folder / "reference-solutions.jsonl"])
     check_solutions(runs, solutions)
     check_covers(runs, solutions, {n: ROOT / e["file"] for n, e in manifest.items()})
     by_instance = {}
@@ -135,14 +137,17 @@ def value_row(name: str, published: dict | None, runs: list[dict], lp: int) -> d
     return {"instance": name, "type": kind, "value": best["size"], "source": best["run_id"]}
 
 
-def main() -> None:
+def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--benchmarks-only", action="store_true",
                         help="write the benchmarks only, without the reference runs")
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    args = parser.parse_args()
+    parser.add_argument("--runs", type=Path, default=RAW, help="folder of reference.csv (default results/raw)")
+    args = parser.parse_args(argv)
     if args.benchmarks_only and args.output.resolve() == OUTPUT.resolve():
         fail("--benchmarks-only must not write data/reference.csv, which needs the camera halls")
+    if args.runs.resolve() != RAW.resolve() and args.output.resolve() == OUTPUT.resolve():
+        fail("data/reference.csv is written from the runs of the campaign only, in results/raw")
 
     manifest = read_manifest(MANIFEST)
     targets = [n for n, e in manifest.items() if e["group"] in TARGET_GROUPS]
@@ -152,7 +157,7 @@ def main() -> None:
     benchmarks = {n for n in targets if manifest[n]["group"] == "benchmark"}
     literature = read_literature(benchmarks)
     check_certificates(literature, instances)
-    runs = {} if args.benchmarks_only else reference_runs(manifest)
+    runs = {} if args.benchmarks_only else reference_runs(manifest, args.runs)
 
     rows, missing = [], []
     for name in targets:

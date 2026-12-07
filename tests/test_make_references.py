@@ -97,3 +97,12 @@ def test_committed_benchmark_values_are_reached_by_their_certificates(tmp_path, 
     assert lines[0] == "instance,type,value,source"
     assert "scpcyc10,best_known,1792,pinard2020" in lines
     assert "sts2187,best_known,1963,pinard2020" in lines
+
+
+def test_runs_of_another_folder_never_write_data_reference(tmp_path):
+    with pytest.raises(SystemExit, match="results/raw"):
+        mr.main(["--runs", str(tmp_path)])
+
+
+def test_reference_runs_are_read_from_the_folder_given(tmp_path):
+    assert mr.reference_runs({}, tmp_path) == {}

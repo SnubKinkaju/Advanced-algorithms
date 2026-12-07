@@ -58,6 +58,8 @@ which no experiment uses, so that they are independent of the runs they are comp
 | `campaign/plans/<experiment>.csv` | run to make | `campaign/make_plan.py` | campaign script |
 
 Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they are not used in the report.
+Read the run files by their name: `results/raw/` also holds `features.csv` and `folds.csv`, which are not runs,
+so `results/raw/*.csv` must never be read as a whole.
 
 Runs to make again (a calibration too slow, a bug found by an invalid result) are moved with their solution lines
 to `results/raw/invalidated/`, with a column `invalidated_reason`. A `not_run` row decided from a moved run is moved too.
