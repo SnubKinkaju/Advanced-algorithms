@@ -133,7 +133,7 @@ The questions build on each other. Q3 reuses the instances of Q1, Q4 learns from
 \subsection{Code and machine}
 
 \begin{itemize}
-  \item All runs use one frozen commit of the repository, tagged before the campaign.
+  \item All runs use one frozen commit of the repository, tagged before the campaign. The code that runs during a run (the package, the campaign script and the list of dependencies) must not differ from this tag; the tools that write plans, instances and reference values may be added after it, since what they write is data, checked by its hashes.
   \item All timed runs use one machine, on mains power, with sleep disabled and no other heavy program running. We record the processor, the operating system and the versions of Python, NumPy and SciPy. The versions of NumPy and SciPy are pinned in the project file.
   \item Runs are executed one at a time, each in a new Python process, so that one run cannot affect the memory or the speed of the next one.
   \item Within each experiment, the order of the runs is shuffled once with a fixed seed. A slow period of the machine then affects all methods in the same way, instead of a single method. In Q1-A and Q1-B, where the rule for skipping larger sizes applies (Section~\ref{sec:rules}), the sizes are run in increasing order and the shuffle is done within each size, so that the rule can be applied before a size starts.

@@ -696,6 +696,11 @@ def test_frozen_commit(tmp_path):
     (tmp_path / "src/new.py").unlink()
     (tmp_path / "campaign/plans/q1a.csv").write_text("changed\n")
     assert campaign.frozen_commit(tmp_path, pilot=False) == tagged
+    (tmp_path / "campaign/make_extra.py").write_text("tool = 1\n")
+    assert campaign.frozen_commit(tmp_path, pilot=False) == tagged, "a tool of phase 2 may come after the tag"
+    (tmp_path / "campaign/run.py").write_text("y = 2\n")
+    with pytest.raises(CampaignStop, match="campaign/run.py"):
+        campaign.frozen_commit(tmp_path, pilot=False)
 
 
 def test_environment_is_written_once_then_compared(tmp_path):
