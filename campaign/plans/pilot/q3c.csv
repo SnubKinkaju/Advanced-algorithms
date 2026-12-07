@@ -1,0 +1,6 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q3-C,greedy,rand_n500_m500_p0.02_s300045,0,1000,10
+Q3-C,greedy_clean,rand_n2000_m4000_p0.005_s300098,0,1000,10
+Q3-C,greedy_random,rand_n500_m1000_p0.05_s300026,0,1000,10
+Q3-C,rwls,rand_n200_m400_p0.05_s300075,0,1000,10
+Q3-C,simulated_annealing,rand_n500_m1000_p0.05_s300025,0,1000,10

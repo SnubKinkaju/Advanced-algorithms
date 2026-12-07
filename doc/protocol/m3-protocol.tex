@@ -242,7 +242,7 @@ Every cover is checked by our checker. An invalid result stops the campaign: the
 \subsection{Pilot run, then freezing}
 \label{sec:pilot}
 
-Following Johnson \cite{johnson2002}, we start with a short exploratory run of the real campaign script on a small subset of every experiment. It is used only to fix the budgets and the grids, and to test the analysis scripts. Its results are not used in the report. After the pilot, this protocol is frozen. Any later change is written in a change log at the end of this document, with its reason.
+Following Johnson \cite{johnson2002}, we start with a short exploratory run of the real campaign script on a small subset of every experiment. It is used only to fix the budgets and the grids, and to test the analysis scripts. Its results are not used in the report. It runs for about one hour on the campaign machine, with the real budgets: a few runs of every experiment, the longest single run of the campaign (brute force on STS27, 600\,s), and runs of RWLS for $z_{\text{best}}$, so that the calibration also shows whether the machine keeps its speed under a long load. It also repeats runs of the exact methods of Q1 that were timed in an exploratory sample on another machine, to estimate the duration of the campaign. The pilot checks that the campaign can be run: a budget is never changed to make a hypothesis hold. After the pilot, this protocol is frozen. Any later change is written in a change log at the end of this document, with its reason.
 
 %======================================================================
 \section{The five questions}

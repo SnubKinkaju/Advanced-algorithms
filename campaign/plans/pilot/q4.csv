@@ -1,0 +1,7 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q4,branch_and_bound_v2,rand_n30_m60_p0.3_s100148,0,1000,10
+Q4,branch_and_bound_v2,rand_n15_m30_p0.3_s100053,0,1000,10
+Q4,rwls,rand_n15_m30_p0.2_s100047,0,1000,10
+Q4,rwls,rand_n15_m30_p0.3_s100053,0,1000,10
+Q4,rwls,rand_n30_m60_p0.3_s100148,0,1000,10
+Q4,branch_and_bound_v2,rand_n15_m30_p0.2_s100047,0,1000,10

@@ -718,7 +718,7 @@ def test_pins(tmp_path):
     campaign.check_pins({"numpy": "2.5.4", "scipy": None}, {"numpy": "2.5.4", "scipy": "1.18.1"}, pilot=True)
     with pytest.raises(CampaignStop, match="numpy 2.5.3 is installed"):
         campaign.check_pins({"numpy": "2.5.4", "scipy": None}, {"numpy": "2.5.3", "scipy": "1.18.1"}, pilot=True)
-    assert campaign.pinned_versions(ROOT / "pyproject.toml") == {"numpy": None, "scipy": None}
+    assert campaign.pinned_versions(ROOT / "pyproject.toml") == {"numpy": "2.5.4", "scipy": "1.18.1"}
 
 
 def test_the_command_line_refuses_the_test_variable_and_misplaced_plans(monkeypatch):
