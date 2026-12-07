@@ -1,30 +1,80 @@
-import csv
+"""Tests of analysis/heuristics.py on small batches written in the format of the data contract.
+
+Every expected value is computed by hand from the rules of the contract and of the protocol.
+"""
+
 import json
 
 import pytest
 
 from analysis.heuristics import METHODS, analyze, export
 from setcover import stats
+from test_results import base_run, write_csv, write_jsonl
 
-HEADER = ["run_id", "experiment", "method", "instance", "family", "shuffle", "time_limit", "size",
-          "status", "run_status", "best_time", "time", "valid"]
+RECORDED = ("rwls", "simulated_annealing")     # the methods of Q2 that record a trajectory
+RESULT_CELLS = ("size", "status", "timed_out", "stop_reason", "lower_bound", "nodes", "best_time",
+                "lp_time", "valid")
 
 
-def run(method, instance, family, size, **fields):
-    return dict(method=method, instance=instance, family=family, size=size, **fields)
+def run(method, instance, family, size, shuffle=1, trajectory=None, **cells):
+    """A valid row of Q2, as the campaign script writes it. size None: the run returns no cover.
+
+    RWLS and simulated annealing run until their budget of 10 s and find their cover at 0.5 s;
+    the greedy methods end after 0.01 s and record no best_time.
+    """
+    recorded = method in RECORDED
+    row = base_run(method=method, instance=instance, family=family, n="1000", m="5000",
+                   shuffle=str(shuffle), seed=str(1000 + shuffle),
+                   size="" if size is None else str(size), status="none" if size is None else "feasible",
+                   timed_out="1" if recorded else "0", time="10.0" if recorded else "0.01",
+                   best_time="0.5" if recorded and size is not None else "")
+    row.update({name: str(value) for name, value in cells.items()})
+    if trajectory is not None:
+        row["trajectory"] = trajectory
+    return row
+
+
+def stopped(method, instance, family, run_status, shuffle=1, time="12.5"):
+    """A row of a run that was killed, crashed or not run: no result, no solution line."""
+    row = run(method, instance, family, None, shuffle)
+    for name in RESULT_CELLS:
+        row[name] = ""
+    row["run_status"] = run_status
+    if run_status == "not_run":
+        for name in ("time", "setup_time", "base_memory_mb", "peak_memory_mb"):
+            row[name] = ""
+    else:
+        row.update(time=time, error="stopped by the campaign script")
+        if run_status == "killed":
+            row["peak_memory_mb"] = ""
+    return row
 
 
 def write_batch(tmp_path, runs, references):
-    """Write q2.csv and reference.csv; a run is a valid feasible run on shuffle 1 unless stated."""
-    with (tmp_path / "q2.csv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=HEADER)
-        writer.writeheader()
-        for k, fields in enumerate(runs):
-            writer.writerow(dict(run_id=f"r{k}", experiment="Q2", shuffle=1, time_limit=10, status="feasible",
-                                 run_status="ok", best_time="", time=0.5, valid=1) | fields)
+    """Write q2.csv, q2-solutions.jsonl and the reference file; return the path of the latter.
+
+    references: (instance, type, value, LP bound). The trajectory of a run of RWLS or of
+    simulated annealing is the single point (best_time, size), unless the run gives one.
+    """
+    rows, lines = [], []
+    for number, row in enumerate(runs, start=1):
+        row = dict(row, run_id=f"q2-{number:05d}")
+        trajectory = row.pop("trajectory", None)
+        rows.append(row)
+        if row["run_status"] != "ok":
+            continue
+        size = int(row["size"]) if row["size"] else None
+        line = {"run_id": row["run_id"], "selected": list(range(size or 0))}
+        if row["method"] in RECORDED:
+            single = [[float(row["best_time"]), size]] if size is not None else []
+            line["trajectory"] = trajectory if trajectory is not None else single
+        lines.append(line)
+    write_csv(tmp_path / "q2.csv", rows)
+    write_jsonl(tmp_path / "q2-solutions.jsonl", lines)
     refs = tmp_path / "reference.csv"
-    refs.write_text("instance,type,value,source\n"
-                    + "".join(f"{i},{t},{v},test\n" for i, t, v in references), encoding="utf-8")
+    refs.write_text("instance,type,value,source\n" + "".join(
+        f"{instance},{kind},{value},test\n{instance},lp_bound,{bound},test\n"
+        for instance, kind, value, bound in references), encoding="utf-8")
     return refs
 
 
@@ -34,38 +84,99 @@ def row_of(result, instance, method):
 
 def test_sizes_hits_and_gaps_of_one_instance(tmp_path):
     runs = [run("greedy", "scpclr10", "clr", size, shuffle=k) for k, size in enumerate([30, 32, 34], 1)]
-    runs += [run("rwls", "scpclr10", "clr", size, shuffle=k, best_time=t, time=10.0)
+    runs += [run("rwls", "scpclr10", "clr", size, shuffle=k, best_time=t)
              for k, (size, t) in enumerate([(25, 0.1), (25, 0.3), (26, 0.9)], 1)]
-    refs = write_batch(tmp_path, runs, [("scpclr10", "best_known", 25), ("scpclr10", "lp_bound", 21)])
-    result = analyze(tmp_path, refs)
+    result = analyze(tmp_path, write_batch(tmp_path, runs, [("scpclr10", "best_known", 25, 21)]))
 
     greedy = row_of(result, "scpclr10", "greedy")
     assert (greedy["runs"], greedy["covers"], greedy["best_size"], greedy["mean_size"]) == (3, 3, 30, 32)
+    assert (greedy["median_size"], greedy["worst_size"]) == (32, 34)
     assert greedy["hits"] == 0 and greedy["mean_hit_time_s"] is None
     assert greedy["gap_pct"] == pytest.approx(100 * 7 / 25)
     assert greedy["lp_gap_pct"] == pytest.approx(100 * 11 / 21)
 
     rwls = row_of(result, "scpclr10", "rwls")
     assert rwls["hits"] == 2
-    # RWLS runs until its budget: the time of a hit is best_time, not time.
+    # RWLS runs until its budget: the time of a hit comes from its trajectory, not from time.
     assert rwls["mean_hit_time_s"] == pytest.approx(0.2)
-    assert rwls["reference_type"] == "best_known"
+    assert (rwls["reference"], rwls["reference_type"], rwls["lp_bound"]) == (25, "best_known", 21)
 
 
-def test_time_of_a_hit_is_the_run_time_when_best_time_is_not_recorded(tmp_path):
+def test_time_of_a_greedy_hit_is_its_running_time(tmp_path):
     runs = [run("greedy", "scpe1", "e", 5, time=0.002), run("greedy", "scpe1", "e", 5, shuffle=2, time=0.004)]
-    refs = write_batch(tmp_path, runs, [("scpe1", "optimal", 5)])
-    greedy = row_of(analyze(tmp_path, refs), "scpe1", "greedy")
+    greedy = row_of(analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4)])), "scpe1", "greedy")
     assert greedy["hits"] == 2
     assert greedy["mean_hit_time_s"] == pytest.approx(0.003)
-    assert greedy["lp_gap_pct"] is None   # no LP bound given for this instance
+    assert greedy["reference_type"] == "optimal"
+    assert (greedy["gap_pct"], greedy["lp_gap_pct"]) == (0, pytest.approx(25))
+
+
+def test_time_to_reach_the_reference_comes_from_the_trajectory(tmp_path):
+    # The cover goes through 7 at 0.1 s, 5 at 1.0 s and 4 at 3.0 s. The reference value is 5:
+    # it is reached at 1.0 s, although the best cover is only found at 3.0 s.
+    runs = [run("rwls", "scpe1", "e", 4, best_time=3.0, trajectory=[[0.1, 7], [1.0, 5], [3.0, 4]])]
+    rwls = row_of(analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "best_known", 5, 3)])), "scpe1", "rwls")
+    assert rwls["hits"] == 1
+    assert rwls["mean_hit_time_s"] == pytest.approx(1.0)
+    assert rwls["below_reference"] == 1
+
+
+def test_the_cover_of_an_overrun_is_not_used(tmp_path):
+    # Budget 10 s. The first run gives 6 subsets in 5 s. The second gives 5, the reference value,
+    # but in 12 s: it is an overrun, so it counts neither in the sizes nor as reaching the reference.
+    runs = [run("rwls", "scpe1", "e", 6, shuffle=1, time=5.0),
+            run("rwls", "scpe1", "e", 5, shuffle=2, time=12.0)]
+    rwls = row_of(analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4)])), "scpe1", "rwls")
+    assert (rwls["runs"], rwls["covers"], rwls["overruns"]) == (2, 1, 1)
+    assert (rwls["best_size"], rwls["mean_size"], rwls["median_size"], rwls["worst_size"]) == (6, 6, 6, 6)
+    assert rwls["gap_pct"] == pytest.approx(20)        # 10 % if the overrun cover were averaged in
+    assert rwls["lp_gap_pct"] == pytest.approx(50)
+    assert rwls["hits"] == 0 and rwls["mean_hit_time_s"] is None
+
+
+def test_overrun_covers_are_left_out_of_every_output(tmp_path):
+    # Greedy on scpcyc06, reference 60: 60 on the file order, 66 on shuffle 1, and 50 on shuffle 2
+    # in 11.5 s, an overrun. RWLS: 60 found at 2 s, and 58 found at 9.5 s by a run of 11.5 s.
+    runs = [run("greedy", "scpcyc06", "cyc", 60, shuffle=0),
+            run("greedy", "scpcyc06", "cyc", 66, shuffle=1),
+            run("greedy", "scpcyc06", "cyc", 50, shuffle=2, time=11.5),
+            run("rwls", "scpcyc06", "cyc", 60, shuffle=1, best_time=2.0),
+            run("rwls", "scpcyc06", "cyc", 58, shuffle=2, best_time=9.5, time=11.5)]
+    result = analyze(tmp_path, write_batch(tmp_path, runs, [("scpcyc06", "best_known", 60, 48)]))
+
+    greedy = row_of(result, "scpcyc06", "greedy")
+    assert (greedy["runs"], greedy["covers"], greedy["best_size"], greedy["mean_size"]) == (2, 1, 66, 66)
+    assert greedy["gap_pct"] == pytest.approx(10)
+    # The cover of 50 is below the reference value, but it is not used: nothing to report.
+    assert greedy["below_reference"] == 0 and result["runs"]["below_reference"] == []
+    assert result["runs"]["without_usable_cover"] == 2 and result["runs"]["overruns"] == 2
+
+    effect = result["order_effect"]["greedy"]["instances"][0]
+    assert (effect["shuffled_mean"], effect["shuffled_min"], effect["shuffled_max"]) == (66, 66, 66)
+    assert effect["change_pct"] == pytest.approx(10)
+
+    position = result["best_time"]["rwls"]
+    assert position["runs"] == 1 and position["ratios"] == [pytest.approx(0.2)]
+
+
+def test_an_instance_where_every_run_overruns_has_no_value(tmp_path):
+    runs = []
+    for instance in ("scpcyc10", "scpcyc11"):
+        runs += [run(method, instance, "cyc", 100) for method in METHODS]
+    runs = [r | {"time": "11.5"} if (r["method"], r["instance"]) == ("rwls", "scpcyc11") else r for r in runs]
+    references = [("scpcyc10", "best_known", 100, 90), ("scpcyc11", "best_known", 100, 90)]
+    result = analyze(tmp_path, write_batch(tmp_path, runs, references))
+    rwls = row_of(result, "scpcyc11", "rwls")
+    assert (rwls["covers"], rwls["overruns"], rwls["mean_size"], rwls["gap_pct"]) == (0, 1, None, None)
+    # The rule "No cover" applies: the instance leaves the tests and stays in the profiles.
+    assert result["comparison"]["instances_left_out"] == ["scpcyc11"]
+    assert result["profiles"]["ratios"]["rwls"] == [1.0] and result["profiles"]["instances"] == 2
 
 
 def test_file_order_is_only_used_for_the_order_effect(tmp_path):
     runs = [run("greedy", "scpcyc06", "cyc", 60, shuffle=0),
             run("greedy", "scpcyc06", "cyc", 66, shuffle=1), run("greedy", "scpcyc06", "cyc", 68, shuffle=2)]
-    refs = write_batch(tmp_path, runs, [("scpcyc06", "best_known", 60)])
-    result = analyze(tmp_path, refs)
+    result = analyze(tmp_path, write_batch(tmp_path, runs, [("scpcyc06", "best_known", 60, 48)]))
     greedy = row_of(result, "scpcyc06", "greedy")
     assert (greedy["runs"], greedy["mean_size"], greedy["hits"]) == (2, 67, 0)
 
@@ -78,20 +189,19 @@ def test_file_order_is_only_used_for_the_order_effect(tmp_path):
 def test_runs_without_a_cover_are_counted_and_left_out_of_the_tests(tmp_path):
     runs = []
     for instance in ("scpcyc10", "scpcyc11"):
-        for method in METHODS:
-            runs.append(run(method, instance, "cyc", 100))
+        runs += [run(method, instance, "cyc", 100) for method in METHODS]
     # On scpcyc11, RWLS never returns a cover: one status none, one killed after its budget, one not run.
-    runs = [r for r in runs if not (r["instance"] == "scpcyc11" and r["method"] == "rwls")]
-    runs += [run("rwls", "scpcyc11", "cyc", "", status="none"),
-             run("rwls", "scpcyc11", "cyc", "", shuffle=2, run_status="killed", status="", valid="", time=12.5),
-             run("rwls", "scpcyc11", "cyc", "", shuffle=3, run_status="not_run", status="", valid="", time="")]
-    refs = write_batch(tmp_path, runs, [("scpcyc10", "best_known", 100), ("scpcyc11", "best_known", 100)])
-    result = analyze(tmp_path, refs)
+    runs = [r for r in runs if (r["method"], r["instance"]) != ("rwls", "scpcyc11")]
+    runs += [run("rwls", "scpcyc11", "cyc", None),
+             stopped("rwls", "scpcyc11", "cyc", "killed", shuffle=2, time="12.5"),
+             stopped("rwls", "scpcyc11", "cyc", "not_run", shuffle=3)]
+    references = [("scpcyc10", "best_known", 100, 90), ("scpcyc11", "best_known", 100, 90)]
+    result = analyze(tmp_path, write_batch(tmp_path, runs, references))
 
     rwls = row_of(result, "scpcyc11", "rwls")
     assert (rwls["runs"], rwls["covers"], rwls["killed"], rwls["not_run"], rwls["overruns"]) == (3, 0, 1, 1, 1)
-    assert rwls["mean_size"] is None and rwls["gap_pct"] is None
-    assert result["runs"]["without_cover"] == 3
+    assert rwls["mean_size"] is None and rwls["gap_pct"] is None and rwls["lp_gap_pct"] is None
+    assert result["runs"]["without_usable_cover"] == 3
     assert result["comparison"]["instances_left_out"] == ["scpcyc11"]
     # The profile keeps the failure: RWLS has a ratio on one of the two instances only.
     assert result["profiles"]["instances"] == 2
@@ -100,17 +210,44 @@ def test_runs_without_a_cover_are_counted_and_left_out_of_the_tests(tmp_path):
 
 def test_invalid_inputs_are_refused(tmp_path):
     good = [run("greedy", "scpe1", "e", 5)]
+    reference = [("scpe1", "optimal", 5, 4)]
+
+    def refused(runs, references=reference):
+        return analyze(tmp_path, write_batch(tmp_path, runs, references))
+
     with pytest.raises(ValueError, match="invalid result"):
-        analyze(tmp_path, write_batch(tmp_path, [run("greedy", "scpe1", "e", 5, valid=0)], [("scpe1", "optimal", 5)]))
-    with pytest.raises(ValueError, match="no reference"):
-        analyze(tmp_path, write_batch(tmp_path, good, [("scpe2", "optimal", 5)]))
-    with pytest.raises(ValueError, match="both an optimal"):
-        analyze(tmp_path, write_batch(tmp_path, good, [("scpe1", "optimal", 5), ("scpe1", "best_known", 5)]))
+        refused([run("greedy", "scpe1", "e", 5, valid=0, error="2 element(s) not covered")])
+    with pytest.raises(ValueError, match="unknown in the reference values"):
+        refused(good, [("scpe2", "optimal", 5, 4)])
     with pytest.raises(ValueError, match="not a run of Q2"):
-        analyze(tmp_path, write_batch(tmp_path, [run("brute_force", "scpe1", "e", 5)], [("scpe1", "optimal", 5)]))
+        refused([run("brute_force", "scpe1", "e", 5)])
+    with pytest.raises(ValueError, match="not a run of Q2"):
+        refused([run("greedy", "scpe1", "e", 5, experiment="Q5")])
     with pytest.raises(ValueError, match="different budgets"):
-        analyze(tmp_path, write_batch(tmp_path, good + [run("greedy", "scpe1", "e", 5, shuffle=2, time_limit=60)],
-                                      [("scpe1", "optimal", 5)]))
+        refused(good + [run("greedy", "scpe1", "e", 5, shuffle=2, time_limit=60)])
+    with pytest.raises(ValueError, match="seed is 1003"):
+        refused([run("greedy", "scpe1", "e", 5, seed=1003)])
+
+
+def test_incomplete_files_are_refused(tmp_path):
+    runs = [run("rwls", "scpe1", "e", 5)]
+    refs = write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4)])
+
+    # A reference file without the LP bound, which the contract gives for every instance.
+    refs.write_text("instance,type,value,source\nscpe1,optimal,5,test\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="no lp_bound"):
+        analyze(tmp_path, refs)
+
+    refs = write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4)])
+    write_jsonl(tmp_path / "q2-solutions.jsonl", [])
+    with pytest.raises(ValueError, match="no solution line"):
+        analyze(tmp_path, refs)
+    write_jsonl(tmp_path / "q2-solutions.jsonl", [{"run_id": "q2-00001", "selected": [0, 1, 2, 3, 4]}])
+    with pytest.raises(ValueError, match="must give a trajectory"):
+        analyze(tmp_path, refs)
+    (tmp_path / "q2-solutions.jsonl").unlink()
+    with pytest.raises(OSError):
+        analyze(tmp_path, refs)
 
 
 def synthetic_runs():
@@ -121,7 +258,7 @@ def synthetic_runs():
     for family, count in (("clr", 4), ("cyc", 6)):
         for number in range(count):
             instance = f"scp{family}{number:02d}"
-            references.append((instance, "best_known", 100))
+            references.append((instance, "best_known", 100, 90))
             for method, (on_clr, on_cyc) in sizes.items():
                 base = on_clr if family == "clr" else on_cyc
                 for shuffle in (1, 2):
@@ -139,17 +276,18 @@ def test_hypotheses_h2a_and_h2b(tmp_path):
     assert h2a["median_gap_pct_clr"] > h2a["median_gap_pct_cyc"]
     # Complete separation of 4 and 6 values: 1 of the C(10, 4) = 210 splits is as extreme
     # in the direction of the hypothesis, 2 in both directions.
+    assert (h2a["u_statistic"], h2a["pairs"], h2a["u_share"]) == (24, 24, 1)
     assert h2a["p_value"] == pytest.approx(1 / 210)
     assert h2a["p_value_two_sided"] == pytest.approx(2 / 210)
     assert h2a["confirmed"]
 
     h2b = result["h2b"]
-    assert (h2b["instances"], h2b["wins"], h2b["ties"], h2b["losses"]) == (10, 10, 0, 0)
-    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (10, 10)
+    assert (h2b["instances"], h2b["instances_above_reference"]) == (10, 10)
+    assert (h2b["wins"], h2b["ties"], h2b["losses"]) == (10, 0, 0)
     assert h2b["confirmed"]
-    assert "worst_rank" not in h2b and "worst_rank" not in result["comparison"]
     # First CLR instance: greedy 130.5, RWLS 101.5, reference 100.
     assert h2b["share_removed"]["scpclr00"] == pytest.approx(29 / 30.5)
+    assert "worst_rank" not in h2b and "worst_rank" not in result["comparison"]
 
 
 def test_h2a_is_decided_by_the_one_sided_test(tmp_path):
@@ -161,63 +299,76 @@ def test_h2a_is_decided_by_the_one_sided_test(tmp_path):
     for family, values in gaps.items():
         for number, gap in enumerate(values):
             instance = f"scp{family}{number:02d}"
-            references.append((instance, "best_known", 200))
-            runs += [run("greedy", instance, family, 200 + 2 * gap, shuffle=k) for k in (1, 2)]
-    h2a = analyze(tmp_path, write_batch(tmp_path, [r | {"size": int(r["size"])} for r in runs], references))["h2a"]
+            references.append((instance, "best_known", 200, 150))
+            runs += [run("greedy", instance, family, int(200 + 2 * gap), shuffle=k) for k in (1, 2)]
+    h2a = analyze(tmp_path, write_batch(tmp_path, runs, references))["h2a"]
     assert h2a["median_gap_pct_clr"] == pytest.approx(7.5) and h2a["median_gap_pct_cyc"] == pytest.approx(3.5)
+    assert (h2a["u_statistic"], h2a["u_share"]) == (21, pytest.approx(21 / 24))
     assert h2a["p_value"] == pytest.approx(7 / 210)
     assert h2a["p_value_two_sided"] == pytest.approx(14 / 210)
     assert h2a["confirmed"]
 
 
-def test_h2b_counts_the_instances_where_greedy_is_above_the_reference(tmp_path):
-    # Reference 100 everywhere. On 6 instances greedy is already at the reference and RWLS ties.
-    # On 6 others greedy is above it: RWLS wins on 5 and ties on 1.
+def h2b_of(tmp_path, pairs):
+    """H2b on instances with a reference of 100, given the sizes (greedy, RWLS) of each instance."""
     runs, references = [], []
-    pairs = [(100, 100)] * 6 + [(110, 105), (120, 110), (130, 115), (140, 120), (150, 125), (160, 160)]
     for number, (greedy, rwls) in enumerate(pairs):
         instance = f"sts{number}"
-        references.append((instance, "best_known", 100))
+        references.append((instance, "best_known", 100, 90))
         runs += [run("greedy", instance, "sts", greedy), run("rwls", instance, "sts", rwls)]
-    h2b = analyze(tmp_path, write_batch(tmp_path, runs, references))["h2b"]
+    return analyze(tmp_path, write_batch(tmp_path, runs, references))["h2b"]
 
-    assert (h2b["instances"], h2b["wins"], h2b["ties"], h2b["losses"]) == (12, 5, 7, 0)
-    # 5 wins out of 12 instances would not be "most instances"; out of the 6 counted ones it is.
-    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (6, 5)
-    expected = stats.wilcoxon([g for _, g in pairs], [g for g, _ in pairs], alternative="less")
-    assert h2b["p_value"] == pytest.approx(expected.p_value) and h2b["p_value"] < 0.05
+
+def test_h2b_only_uses_the_instances_where_greedy_is_above_the_reference(tmp_path):
+    # On 6 instances greedy is already at the reference and RWLS ties. On 6 others greedy is
+    # above it: RWLS wins on 5 and ties on 1.
+    pairs = [(100, 100)] * 6 + [(110, 105), (120, 110), (130, 115), (140, 120), (150, 125), (160, 160)]
+    h2b = h2b_of(tmp_path, pairs)
+
+    assert (h2b["instances"], h2b["instances_above_reference"]) == (12, 6)
+    assert h2b["instances_at_reference"] == [f"sts{k}" for k in range(6)]
+    # The count and the test are made on the 6 instances above the reference value.
+    assert (h2b["wins"], h2b["ties"], h2b["losses"]) == (5, 1, 0)
+    # 5 differences of the same sign, the tie is left out of the test: p = 1 / 2^5.
+    assert h2b["p_value"] == pytest.approx(1 / 32)
     assert h2b["confirmed"]
     assert set(h2b["share_removed"]) == {f"sts{k}" for k in range(6, 12)}
     assert h2b["share_removed"]["sts11"] == 0          # the tie above the reference removes nothing
 
 
+def test_h2b_test_leaves_out_the_instances_where_greedy_is_at_the_reference(tmp_path):
+    # RWLS beats the reference value on an instance where greedy is at it. This instance is not
+    # in the test: 4 differences of the same sign give p = 1/16, above 5 %. With it, p = 1/32.
+    h2b = h2b_of(tmp_path, [(110, 105), (120, 110), (130, 115), (140, 120), (100, 99)])
+    assert (h2b["instances_above_reference"], h2b["wins"]) == (4, 4)
+    assert h2b["p_value"] == pytest.approx(1 / 16)
+    assert not h2b["confirmed"]
+
+    # RWLS is far above the reference value on an instance where greedy is at it. This loss is
+    # not in the test either: 5 differences of the same sign give p = 1/32.
+    h2b = h2b_of(tmp_path, [(110, 105), (120, 110), (130, 115), (140, 120), (150, 125), (100, 140)])
+    assert (h2b["instances_above_reference"], h2b["wins"], h2b["losses"]) == (5, 5, 0)
+    assert h2b["p_value"] == pytest.approx(1 / 32)
+    assert h2b["confirmed"]
+
+
 def test_a_tie_above_the_reference_counts_against_rwls(tmp_path):
     # Greedy is above the reference on 4 instances: RWLS wins on 2 and ties on 2, not more than half.
-    runs, references = [], []
-    for number, (greedy, rwls) in enumerate([(110, 105), (120, 110), (130, 130), (140, 140)]):
-        instance = f"sts{number}"
-        references.append((instance, "best_known", 100))
-        runs += [run("greedy", instance, "sts", greedy), run("rwls", instance, "sts", rwls)]
-    h2b = analyze(tmp_path, write_batch(tmp_path, runs, references))["h2b"]
-    assert (h2b["instances_above_reference"], h2b["wins_above_reference"]) == (4, 2)
+    h2b = h2b_of(tmp_path, [(110, 105), (120, 110), (130, 130), (140, 140)])
+    assert (h2b["instances_above_reference"], h2b["wins"], h2b["ties"]) == (4, 2, 2)
     assert not h2b["confirmed"]
 
 
-def test_an_overrun_does_not_reach_the_reference(tmp_path):
-    # Both runs find a cover of the reference size, but the second one ends 1.5 s after its budget.
-    runs = [run("rwls", "scpe1", "e", 5, shuffle=1, time=10.2, best_time=0.4),
-            run("rwls", "scpe1", "e", 5, shuffle=2, time=11.5, best_time=0.1)]
-    rwls = row_of(analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "optimal", 5)])), "scpe1", "rwls")
-    assert (rwls["covers"], rwls["overruns"], rwls["hits"]) == (2, 1, 1)
-    assert rwls["mean_hit_time_s"] == pytest.approx(0.4)
-    assert rwls["mean_size"] == 5                      # the cover of the overrun is still a cover
+def test_h2b_is_skipped_when_greedy_is_never_above_the_reference(tmp_path):
+    h2b = h2b_of(tmp_path, [(100, 100), (100, 99)])
+    assert h2b["instances_above_reference"] == 0 and "skipped" in h2b
 
 
 def test_failures_get_the_worst_rank_in_a_second_set_of_tests(tmp_path):
     runs, references = synthetic_runs()
     # RWLS returns no cover on the last CYC instance.
-    runs = [r | {"size": "", "status": "none"} if (r["method"], r["instance"]) == ("rwls", "scpcyc05") else r
-            for r in runs]
+    runs = [run("rwls", "scpcyc05", "cyc", None, shuffle=int(r["shuffle"]))
+            if (r["method"], r["instance"]) == ("rwls", "scpcyc05") else r for r in runs]
     result = analyze(tmp_path, write_batch(tmp_path, runs, references))
     comparison = result["comparison"]
     assert comparison["instances_left_out"] == ["scpcyc05"] and comparison["instances_used"] == 9
@@ -242,7 +393,7 @@ def test_comparison_uses_the_shared_statistical_tools(tmp_path):
     methods = comparison["methods"]
     assert methods == list(METHODS) and comparison["instances_used"] == 10
 
-    gaps = [[row_of(result, i, m)["gap_pct"] for m in methods] for i, _, _ in references]
+    gaps = [[row_of(result, i, m)["gap_pct"] for m in methods] for i, *_ in references]
     expected = stats.friedman(gaps)
     assert comparison["friedman"]["p_value"] == pytest.approx(expected.p_value)
     ranks = comparison["friedman"]["average_ranks"]
@@ -256,7 +407,7 @@ def test_family_overview_and_best_time(tmp_path):
     runs, references = synthetic_runs()
     for r in runs:
         if r["method"] == "rwls":
-            r["best_time"] = 9.5 if r["shuffle"] == 1 else 2.0
+            r["best_time"] = "9.5" if r["shuffle"] == "1" else "2.0"
     result = analyze(tmp_path, write_batch(tmp_path, runs, references))
     clr_greedy = next(f for f in result["families"] if f["family"] == "clr" and f["method"] == "greedy")
     assert (clr_greedy["instances"], clr_greedy["runs"], clr_greedy["hits"]) == (4, 8, 0)
@@ -272,9 +423,6 @@ def test_export_writes_the_tables_and_the_figures(tmp_path):
     pytest.importorskip("matplotlib")
     runs, references = synthetic_runs()
     runs += [run("greedy", "scpclr00", "clr", 125, shuffle=0)]
-    for r in runs:
-        if r["method"] in ("rwls", "simulated_annealing"):
-            r["best_time"] = 1.0 + r["shuffle"]
     output = export(tmp_path, write_batch(tmp_path, runs, references))
 
     # A batch that is not results/raw keeps its outputs next to it.

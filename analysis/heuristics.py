@@ -3,32 +3,35 @@
 Reads the runs of experiment Q2 and the reference values, and writes the tables, the figures
 and the test results used by the section "Heuristics on the benchmarks" of the report.
 
-Input (data contract)
+Input (data contract, doc/data-contract.md), read and checked by setcover.results
 - <batch>/q2.csv: one row per run;
+- <batch>/q2-solutions.jsonl: the cover of each run, and the trajectory of RWLS and of
+  simulated annealing;
 - <references>: instance, type (optimal, best_known or lp_bound), value, source.
 
-Definitions
+Definitions (contract, section 7; every one comes from setcover.results)
 - Compared runs: the runs on the shuffles k >= 1. The runs on the file order (shuffle 0) are
-  only used to measure the effect of the order of the subsets.
-- Value of a run: the size of its cover. A run without a cover (run_status other than ok, or
-  status none) has no value. It is counted in "runs", not in "covers".
-- Unit: the instance. For each instance and method, the sizes of the runs are averaged first;
-  every test receives one value per instance and per method.
+  only used to measure the effect of the order of the subsets, and are never averaged with
+  the others.
+- Usable cover: run_status ok, a cover, valid, and no overrun (time > time_limit + 1). The
+  cover of a heuristic with an overrun is not used: it had more time than the other runs.
+- Unit: the instance. For each instance and method, the sizes of the usable covers are
+  averaged first; every test receives one value per instance and per method.
 - Reference z_ref: the optimal value if there is one, otherwise the best known value.
   Gap g = (z - z_ref) / z_ref, and gap to the LP bound g_LB = (z - LB) / LB.
-- Overrun: time > time_limit + 1.
-- Hit: a run whose cover has at most z_ref subsets and that is not an overrun.
-- Time of a run: best_time when the method records it, otherwise time. RWLS and simulated
-  annealing always run until the budget, so only best_time says when they found their cover.
+- Hit: a run with a usable cover of at most z_ref subsets. Its time is the first point of its
+  trajectory with at most z_ref subsets, or its running time for the greedy methods, which
+  record no trajectory.
 
 Rules of the protocol (Q2, statistical plan and rules decided in advance)
 - One-sided tests for the hypotheses: H2a tests that the greedy gap is larger on CLR than on
   CYC, H2b that RWLS has smaller gaps than greedy. The comparisons with RWLS stay two-sided.
-- H2b, "most instances": the instances counted are those where the mean greedy cover is above
-  the reference value. RWLS must win on more than half of them; a tie counts against RWLS.
-- No cover: an instance where a method has no cover is left out of the tests that involve this
-  method and listed in the output. It stays in the performance profiles. If there is such an
-  instance, the tests are also given with the worst rank for the failures.
+- H2b only uses the instances where the mean greedy cover is above the reference value, for
+  the count and for the test. RWLS must win on more than half of them; a tie counts against
+  RWLS.
+- No cover: an instance where a method has no usable cover is left out of the tests that
+  involve this method and listed in the output. It stays in the performance profiles. If
+  there is such an instance, the tests are also given with the worst rank for the failures.
 
 Output, in results/figures/heuristics/ for the main batch, in <batch>/figures/heuristics/
 otherwise (trial and pilot batches):
@@ -44,7 +47,6 @@ Usage: python analysis/heuristics.py [--batch DIR] [--references FILE]
 import argparse
 import csv
 import json
-import math
 import re
 import sys
 from collections import defaultdict
@@ -56,82 +58,36 @@ if str(ROOT) not in sys.path:  # so that "python analysis/heuristics.py" finds t
     sys.path.insert(0, str(ROOT))
 
 from setcover import stats  # noqa: E402
+from setcover.results import (HEURISTIC, check_solutions, gap, gap_lb, per_instance,  # noqa: E402
+                              reaches_reference, read_references, read_runs, read_solutions,
+                              time_to_reference, usable_cover, z_ref)
 
 RAW = ROOT / "results/raw"
 QUESTION = "heuristics"
+EXPERIMENT = "Q2"
 
-METHODS = ("greedy", "greedy_random", "greedy_clean", "rwls", "simulated_annealing")
+METHODS = HEURISTIC                   # the five methods of Q2, in the order of the contract
 CONTROL = "rwls"                      # reference method of the comparisons, chosen in the protocol
 FAMILIES = ("e", "clr", "cyc", "sts")
-RUN_STATES = ("ok", "killed", "crash", "not_run")
-STATUSES = ("optimal", "feasible", "none")
 ALPHA = 0.05
 LATE = 0.9                            # a cover found after 90% of the budget is "late"
 TABLE_LABELS = {"greedy": "Greedy", "greedy_random": "Greedy, random ties",
                 "greedy_clean": "Greedy (clean)", "rwls": "RWLS", "simulated_annealing": "SA"}
 
 
-# ----------------------------------------------------------------------------
 # Reading
-# ----------------------------------------------------------------------------
 
-def read_csv(path: Path) -> list[dict]:
-    with path.open(encoding="utf-8", newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
-def read_references(path: Path) -> dict[str, dict]:
-    """{instance: {"value": z_ref, "type": optimal or best_known, "lp_bound": LB or None}}."""
-    found = defaultdict(dict)
-    for row in read_csv(path):
-        instance, kind, value = row["instance"], row["type"], int(row["value"])
-        if kind not in ("optimal", "best_known", "lp_bound") or kind in found[instance] or value <= 0:
-            raise ValueError(f"{instance}: invalid or duplicate reference {kind}={value}")
-        found[instance][kind] = value
-    refs = {}
-    for instance, values in found.items():
-        if "optimal" in values and "best_known" in values:
-            raise ValueError(f"{instance}: both an optimal and a best known value")
-        kind = "optimal" if "optimal" in values else "best_known"
-        if kind in values:
-            refs[instance] = {"value": values[kind], "type": kind, "lp_bound": values.get("lp_bound")}
-    return refs
-
-
-def read_runs(path: Path) -> list[dict]:
-    """The runs of Q2, checked. size is None when the run returned no cover."""
-    runs, seen = [], set()
-    for row in read_csv(path):
-        key = row["run_id"]
-        if key in seen:
-            raise ValueError(f"{key}: duplicate run")
-        seen.add(key)
-        if row["experiment"] != "Q2" or row["method"] not in METHODS:
-            raise ValueError(f"{key}: not a run of Q2 ({row['experiment']}, {row['method']})")
-        state = row["run_status"]
-        if state not in RUN_STATES:
-            raise ValueError(f"{key}: unknown run status {state!r}")
-        budget = float(row["time_limit"])
-        if not math.isfinite(budget) or budget <= 0:
-            raise ValueError(f"{key}: invalid budget")
-        size = elapsed = best_time = None
-        if state != "not_run":
-            elapsed = float(row["time"])
-        if state == "ok":
-            # The protocol stops the campaign on an invalid result: it must never reach the analysis.
-            if row["valid"] != "1" or row["status"] not in STATUSES:
-                raise ValueError(f"{key}: invalid result")
-            if row["status"] != "none":
-                size = int(row["size"])
-                best_time = float(row["best_time"]) if row.get("best_time") else None
-            elif row["size"]:
-                raise ValueError(f"{key}: a size with status 'none'")
-        runs.append({"run_id": key, "method": row["method"], "instance": row["instance"],
-                     "family": row["family"], "shuffle": int(row["shuffle"]), "budget": budget,
-                     "state": state, "size": size, "time": elapsed, "best_time": best_time})
+def read_batch(batch: Path) -> tuple[list[dict], dict[str, dict]]:
+    """The runs of Q2 and their solution lines, checked against the contract."""
+    runs = read_runs([batch / "q2.csv"])
     if not runs:
         raise ValueError("q2.csv contains no run")
-    return runs
+    for run in runs:
+        if run["experiment"] != EXPERIMENT or run["method"] not in METHODS:
+            raise ValueError(f"{run['run_id']}: not a run of Q2 ({run['experiment']}, {run['method']})")
+    solutions = read_solutions([batch / "q2-solutions.jsonl"])
+    check_solutions(runs, solutions)
+    return runs, solutions
 
 
 def instance_order(instance: str, family: str) -> tuple:
@@ -141,49 +97,44 @@ def instance_order(instance: str, family: str) -> tuple:
     return rank, int(digits[-1]) if digits else 0, instance
 
 
-# ----------------------------------------------------------------------------
 # One row per instance and method
-# ----------------------------------------------------------------------------
 
-def run_time(run: dict) -> float:
-    return run["best_time"] if run["best_time"] is not None else run["time"]
+def _percent(value: float | None) -> float | None:
+    return None if value is None else 100 * value
 
 
-def summarize(runs: list[dict], refs: dict[str, dict]) -> list[dict]:
+def summarize(runs: list[dict], solutions: dict[str, dict], refs: dict) -> list[dict]:
     """Aggregate the runs on the shuffles k >= 1, per instance and method."""
+    compared = [r for r in runs if r["shuffle"] >= 1]
     groups = defaultdict(list)
-    for run in runs:
-        if run["shuffle"] >= 1:
-            groups[run["instance"], run["method"]].append(run)
+    for run in compared:
+        groups[run["method"], run["instance"]].append(run)
+    # per_instance applies the rules of the contract: only usable covers, one budget per group.
+    values = per_instance(compared, lambda r: r["size"])
     rows = []
-    for (instance, method), group in groups.items():
-        if instance not in refs:
-            raise ValueError(f"{instance}: no reference value")
-        ref = refs[instance]
-        budgets = {r["budget"] for r in group}
-        if len(budgets) != 1:
-            raise ValueError(f"{instance}, {method}: runs with different budgets {sorted(budgets)}")
-        budget = budgets.pop()
-        covers = [r for r in group if r["size"] is not None]
-        sizes = [r["size"] for r in covers]
-        # An overrun does not count as reaching the reference, and its time is not used.
-        hits = [r for r in covers if r["size"] <= ref["value"] and r["time"] <= budget + 1]
-        avg = mean(sizes) if sizes else None
-        bound = ref["lp_bound"]
+    for (experiment, method, instance), value in values.items():
+        group = groups[method, instance]
+        reference = z_ref(refs, instance)
+        bound = refs[instance].lb
+        sizes = [r["size"] for r in group if usable_cover(r)]
+        hits = [r for r in group if reaches_reference(r, reference)]
+        times = [time_to_reference(r, solutions.get(r["run_id"]), reference) for r in hits]
         rows.append({
-            "instance": instance, "family": group[0]["family"], "method": method, "budget_s": budget,
-            "runs": len(group), "covers": len(covers),
-            "not_run": sum(r["state"] == "not_run" for r in group),
-            "crashed": sum(r["state"] == "crash" for r in group),
-            "killed": sum(r["state"] == "killed" for r in group),
-            "overruns": sum(r["time"] is not None and r["time"] > budget + 1 for r in group),
-            "best_size": min(sizes) if sizes else None, "mean_size": avg,
+            "instance": instance, "family": group[0]["family"], "method": method,
+            "budget_s": group[0]["time_limit"],
+            # covers: the runs with a usable cover, the ones the mean is taken over.
+            "runs": value.n_runs, "covers": value.n_used,
+            "not_run": sum(r["run_status"] == "not_run" for r in group),
+            "crashed": sum(r["run_status"] == "crash" for r in group),
+            "killed": sum(r["run_status"] == "killed" for r in group),
+            "overruns": value.n_overruns,
+            "best_size": min(sizes) if sizes else None, "mean_size": value.mean,
             "median_size": median(sizes) if sizes else None, "worst_size": max(sizes) if sizes else None,
-            "hits": len(hits), "mean_hit_time_s": mean(run_time(r) for r in hits) if hits else None,
-            "below_reference": sum(r["size"] < ref["value"] for r in covers),
-            "reference": ref["value"], "reference_type": ref["type"], "lp_bound": bound,
-            "gap_pct": 100 * (avg - ref["value"]) / ref["value"] if sizes else None,
-            "lp_gap_pct": 100 * (avg - bound) / bound if sizes and bound else None,
+            "hits": len(hits), "mean_hit_time_s": mean(times) if times else None,
+            "below_reference": sum(size < reference for size in sizes),
+            "reference": reference, "reference_type": refs[instance].kind, "lp_bound": bound,
+            "gap_pct": _percent(gap(value.mean, reference)),
+            "lp_gap_pct": _percent(gap_lb(value.mean, bound)),
         })
     rows.sort(key=lambda r: (instance_order(r["instance"], r["family"]), METHODS.index(r["method"])))
     return rows
@@ -203,9 +154,7 @@ def complete(table: dict, methods) -> list[str]:
     return [i for i, values in table.items() if all(m in values for m in methods)]
 
 
-# ----------------------------------------------------------------------------
 # Tests of the protocol
-# ----------------------------------------------------------------------------
 
 def _wtl(result) -> dict:
     return {"wins": result.wins, "ties": result.ties, "losses": result.losses}
@@ -271,13 +220,12 @@ def family_overview(rows: list[dict]) -> list[dict]:
             if not group:
                 continue
             valued = [r for r in group if r["gap_pct"] is not None]
-            lp = [r["lp_gap_pct"] for r in valued if r["lp_gap_pct"] is not None]
             pairs = [i for i in (r["instance"] for r in valued) if CONTROL in sizes[i]]
             wtl = stats.win_tie_loss([sizes[i][method] for i in pairs], [sizes[i][CONTROL] for i in pairs])
             out.append({"family": family, "method": method, "instances": len(group),
                         "instances_with_cover": len(valued),
                         "mean_gap_pct": mean(r["gap_pct"] for r in valued) if valued else None,
-                        "mean_lp_gap_pct": mean(lp) if lp else None,
+                        "mean_lp_gap_pct": mean(r["lp_gap_pct"] for r in valued) if valued else None,
                         "hits": sum(r["hits"] for r in group), "runs": sum(r["runs"] for r in group),
                         "wins_vs_rwls": wtl.wins, "ties_vs_rwls": wtl.ties, "losses_vs_rwls": wtl.losses})
     return out
@@ -295,57 +243,65 @@ def hypothesis_h2a(rows: list[dict]) -> dict:
     medians = {f: median(g) for f, g in gaps.items()}
     left_out = [r["instance"] for r in rows if r["method"] == "greedy" and r["family"] in gaps
                 and r["gap_pct"] is None]
+    pairs = len(gaps["clr"]) * len(gaps["cyc"])
     return {"n_clr": len(gaps["clr"]), "n_cyc": len(gaps["cyc"]), "instances_left_out": left_out,
             "median_gap_pct_clr": medians["clr"], "median_gap_pct_cyc": medians["cyc"],
-            "u_statistic": one_sided.statistic, "p_value": one_sided.p_value,
+            # U: number of pairs (CLR instance, CYC instance) where the CLR instance has the larger gap.
+            "u_statistic": one_sided.statistic, "pairs": pairs, "u_share": one_sided.statistic / pairs,
+            "p_value": one_sided.p_value,
             "p_value_two_sided": two_sided.p_value,   # for information only
             "confirmed": bool(medians["clr"] > medians["cyc"] and one_sided.p_value < ALPHA)}
 
 
-def against_greedy(rows: list[dict], refs: dict[str, dict], method: str) -> dict:
+def against_greedy(rows: list[dict], method: str) -> dict:
     """H2b for RWLS (and the same figures for simulated annealing): method against greedy.
 
-    The test is a one-sided Wilcoxon test on the mean gaps: the method has smaller gaps than
-    greedy. The instances counted for "most instances" are those where the mean greedy cover is
-    above the reference value: where greedy is already at the reference, the method cannot do
-    better. On these instances a tie counts against the method. r is the share of the greedy
-    gap that the method removes on the same instances: r = (z_G - z_method) / (z_G - z_ref).
+    Only the instances where the mean greedy cover is above the reference value are used, for
+    the count and for the test: where greedy is already at the reference, the method can
+    rarely do better. The hypothesis holds if the method has a smaller mean gap than greedy on
+    more than half of these instances (a tie counts against the method) and if a one-sided
+    Wilcoxon test on the same instances is significant. r is the share of the greedy gap that
+    the method removes on these instances: r = (z_G - z_method) / (z_G - z_ref).
     """
     sizes = by_instance(rows, "mean_size")
     gaps = by_instance(rows, "gap_pct")
-    pairs = complete(gaps, (method, "greedy"))
-    if not pairs:
-        return {"skipped": f"no instance with a cover for both {method} and greedy"}
-    test = stats.wilcoxon([gaps[i][method] for i in pairs], [gaps[i]["greedy"] for i in pairs],
-                          alternative="less")
-    above = [i for i in pairs if sizes[i]["greedy"] > refs[i]["value"]]
-    wins_above = sum(sizes[i][method] < sizes[i]["greedy"] for i in above)
-    shares = {i: (sizes[i]["greedy"] - sizes[i][method]) / (sizes[i]["greedy"] - refs[i]["value"])
-              for i in above}
-    out = {"instances": len(pairs), **_wtl(test.wtl), "p_value": test.p_value,
-           "pairs_used_by_the_test": test.n_used,
-           "instances_above_reference": len(above), "wins_above_reference": wins_above,
-           "confirmed": bool(wins_above > len(above) / 2 and test.p_value < ALPHA),
-           "share_removed": shares,
-           "median_share_removed": median(shares.values()) if shares else None,
-           "mean_share_removed": mean(shares.values()) if shares else None}
+    reference = {r["instance"]: r["reference"] for r in rows}
     instances = list(dict.fromkeys(r["instance"] for r in rows))
-    out["instances_left_out"] = [i for i in instances if i not in pairs]
+    pairs = complete(gaps, (method, "greedy"))
+    above = [i for i in pairs if sizes[i]["greedy"] > reference[i]]
+    out = {"instances": len(pairs), "instances_left_out": [i for i in instances if i not in pairs],
+           "instances_at_reference": [i for i in pairs if i not in above],
+           "instances_above_reference": len(above)}
+    if not above:
+        out["skipped"] = f"no instance where greedy is above the reference value and {method} has a cover"
+        return out
+    test = stats.wilcoxon([gaps[i][method] for i in above], [gaps[i]["greedy"] for i in above],
+                          alternative="less")
+    shares = {i: (sizes[i]["greedy"] - sizes[i][method]) / (sizes[i]["greedy"] - reference[i])
+              for i in above}
+    out.update(**_wtl(test.wtl), p_value=test.p_value, pairs_used_by_the_test=test.n_used,
+               confirmed=bool(test.wtl.wins > len(above) / 2 and test.p_value < ALPHA),
+               share_removed=shares, median_share_removed=median(shares.values()),
+               mean_share_removed=mean(shares.values()))
     if out["instances_left_out"]:
-        # The same test with the worst rank for the failures.
-        ours, greedy = zip(*_with_worst_rank(gaps, instances, (method, "greedy")))
+        # The same test with the worst rank for the failures. An instance where greedy has no
+        # cover is kept, since greedy is then worse than any cover; one where greedy is at the
+        # reference stays out, whatever the method does there.
+        kept = [i for i in instances
+                if "greedy" not in sizes.get(i, {}) or sizes[i]["greedy"] > reference[i]]
+        ours, greedy = zip(*_with_worst_rank(gaps, kept, (method, "greedy")))
         worst = stats.wilcoxon(ours, greedy, alternative="less")
-        out["worst_rank"] = {"instances": len(instances), **_wtl(worst.wtl), "p_value": worst.p_value}
+        out["worst_rank"] = {"instances": len(kept), **_wtl(worst.wtl), "p_value": worst.p_value}
     return out
 
 
 def order_effect(runs: list[dict]) -> dict:
-    """Covers on the file order (shuffle 0) against the covers on the shuffles, per method."""
+    """Usable covers on the file order (shuffle 0) against those on the shuffles, per method."""
     out = {}
     for method in METHODS:
         file_order, shuffled, family = defaultdict(list), defaultdict(list), {}
         for run in runs:
-            if run["method"] == method and run["size"] is not None:
+            if run["method"] == method and usable_cover(run):
                 (file_order if run["shuffle"] == 0 else shuffled)[run["instance"]].append(run["size"])
                 family[run["instance"]] = run["family"]
         both = sorted((i for i in file_order if i in shuffled), key=lambda i: instance_order(i, family[i]))
@@ -364,11 +320,12 @@ def order_effect(runs: list[dict]) -> dict:
 
 
 def best_time_positions(runs: list[dict]) -> dict:
-    """best_time divided by the budget, for the methods that record best_time."""
+    """best_time divided by the budget, for the usable covers of the methods that record it."""
     out = {}
     for method in METHODS:
-        ratios = sorted(r["best_time"] / r["budget"] for r in runs
-                        if r["method"] == method and r["shuffle"] >= 1 and r["best_time"] is not None)
+        ratios = sorted(r["best_time"] / r["time_limit"] for r in runs
+                        if r["method"] == method and r["shuffle"] >= 1 and usable_cover(r)
+                        and r["best_time"] is not None)
         if ratios:
             out[method] = {"runs": len(ratios), "median": median(ratios),
                            "share_late": sum(x > LATE for x in ratios) / len(ratios), "ratios": ratios}
@@ -393,32 +350,31 @@ def performance_profiles(rows: list[dict]) -> dict:
 
 def analyze(batch: Path, references: Path) -> dict:
     """Everything the report needs, as plain Python values."""
-    runs = read_runs(batch / "q2.csv")
+    runs, solutions = read_batch(batch)
     refs = read_references(references)
-    rows = summarize(runs, refs)
+    rows = summarize(runs, solutions, refs)
     if not rows:
         raise ValueError("q2.csv contains no run on a shuffle k >= 1")
+    compared = [r for r in runs if r["shuffle"] >= 1]
     return {
         "rows": rows,
-        "runs": {"total": len(runs), "compared": sum(r["shuffle"] >= 1 for r in runs),
-                 "without_cover": sum(r["shuffle"] >= 1 and r["size"] is None for r in runs),
+        "runs": {"total": len(runs), "compared": len(compared),
+                 "without_usable_cover": sum(not usable_cover(r) for r in compared),
                  "overruns": sum(r["overruns"] for r in rows),
                  "below_reference": [(r["instance"], r["method"], r["below_reference"])
                                      for r in rows if r["below_reference"]]},
         "comparison": compare_methods(rows),
         "families": family_overview(rows),
         "h2a": hypothesis_h2a(rows),
-        "h2b": against_greedy(rows, refs, "rwls"),
-        "simulated_annealing_vs_greedy": against_greedy(rows, refs, "simulated_annealing"),
+        "h2b": against_greedy(rows, "rwls"),
+        "simulated_annealing_vs_greedy": against_greedy(rows, "simulated_annealing"),
         "order_effect": order_effect(runs),
         "best_time": best_time_positions(runs),
         "profiles": performance_profiles(rows),
     }
 
 
-# ----------------------------------------------------------------------------
 # Tables and text
-# ----------------------------------------------------------------------------
 
 def _fmt(value, spec: str) -> str:
     return "--" if value is None else format(value, spec)
@@ -440,24 +396,24 @@ def write_tables(path: Path, result: dict, per_table: int = 6) -> None:
         for start in range(0, len(instances), per_table):
             part = instances[start:start + per_table]
             lines += [r"\begin{table}[htbp]\centering\small",
-                      r"\begin{tabular}{|l|r|l|r|r|r|r|r|r|}\hline",
-                      r"Instance & $\zref$ & Method & Best & Mean & Hits & Time (s) & $g$ (\%) & $g_{\LB}$ (\%) \\ \hline"]
+                      r"\begin{tabular}{|l|r|l|r|r|r|r|r|r|r|}\hline",
+                      r"Instance & $\zref$ & Method & Runs & Best & Mean & Hits & Time (s) & $g$ (\%) & $g_{\LB}$ (\%) \\ \hline"]
             for instance in part:
                 group = [r for r in rows if r["instance"] == instance]
                 proved = "$^{*}$" if group[0]["reference_type"] == "optimal" else ""
                 for k, row in enumerate(group):
                     head = [instance.replace("_", r"\_"), f"{row['reference']}{proved}"] if k == 0 else ["", ""]
-                    cells = head + [TABLE_LABELS[row["method"]], _fmt(row["best_size"], "d"),
-                                    _fmt(row["mean_size"], ".1f"), f"{row['hits']}/{row['runs']}",
-                                    _fmt(row["mean_hit_time_s"], ".3g"), _fmt(row["gap_pct"], ".1f"),
-                                    _fmt(row["lp_gap_pct"], ".1f")]
-                    end = r" \\ \hline" if k == len(group) - 1 else r" \\ \cline{3-9}"
+                    cells = head + [TABLE_LABELS[row["method"]], f"{row['covers']}/{row['runs']}",
+                                    _fmt(row["best_size"], "d"), _fmt(row["mean_size"], ".1f"),
+                                    str(row["hits"]), _fmt(row["mean_hit_time_s"], ".3g"),
+                                    _fmt(row["gap_pct"], ".1f"), _fmt(row["lp_gap_pct"], ".1f")]
+                    end = r" \\ \hline" if k == len(group) - 1 else r" \\ \cline{3-10}"
                     lines.append(" & ".join(cells) + end)
             more = " (continued)" if start else ""
             lines += [r"\end{tabular}",
-                      rf"\caption{{Family {family.upper()}{more}. Best and mean size over the runs, number of "
-                      r"runs that reach the reference value $\zref$, mean time of these runs, and mean gaps. "
-                      r"A star marks a proved optimum.}",
+                      rf"\caption{{Family {family.upper()}{more}. Runs with a usable cover out of all runs, best and "
+                      r"mean size over these runs, number of runs that reach the reference value $\zref$, mean "
+                      r"time at which they reach it, and mean gaps. A star marks a proved optimum.}",
                       rf"\label{{tab:q2-{family}{'-' + str(start // per_table + 1) if start else ''}}}",
                       r"\end{table}", ""]
     lines += [r"\begin{table}[htbp]\centering\small",
@@ -494,15 +450,16 @@ def _comparison_lines(comparison: dict, prefix: str) -> list[str]:
 
 def write_summary(path: Path, result: dict) -> None:
     """The figures of the tests in plain text, to be quoted in the report."""
-    out = [f"Runs: {result['runs']['compared']} compared, {result['runs']['without_cover']} without a cover, "
-           f"{result['runs']['overruns']} overruns."]
+    out = [f"Runs: {result['runs']['compared']} compared, {result['runs']['without_usable_cover']} without a "
+           f"usable cover, {result['runs']['overruns']} overruns."]
     comparison = result["comparison"]
     if "friedman" in comparison:
         out += _comparison_lines(comparison, "")
     else:
         out.append(f"Friedman test skipped: {comparison['skipped']}.")
     if comparison["instances_left_out"]:
-        out.append(f"Instances left out of the tests (a method has no cover): {', '.join(comparison['instances_left_out'])}.")
+        out.append("Instances left out of the tests (a method has no usable cover): "
+                   f"{', '.join(comparison['instances_left_out'])}.")
     if "worst_rank" in comparison:
         out += _comparison_lines(comparison["worst_rank"], "With the worst rank for the failures: ")
     h2a = result["h2a"]
@@ -510,23 +467,25 @@ def write_summary(path: Path, result: dict) -> None:
         out.append(f"H2a skipped: {h2a['skipped']}.")
     else:
         out.append(f"H2a: median greedy gap {h2a['median_gap_pct_clr']:.2f}% on {h2a['n_clr']} CLR instances, "
-                   f"{h2a['median_gap_pct_cyc']:.2f}% on {h2a['n_cyc']} CYC instances, exact one-sided "
+                   f"{h2a['median_gap_pct_cyc']:.2f}% on {h2a['n_cyc']} CYC instances, U = "
+                   f"{h2a['u_statistic']:g} of {h2a['pairs']} pairs ({h2a['u_share']:.2f}), exact one-sided "
                    f"Mann-Whitney p = {h2a['p_value']:.4g} (two-sided {h2a['p_value_two_sided']:.4g}, for "
                    f"information): {'confirmed' if h2a['confirmed'] else 'not confirmed'}.")
         if h2a["instances_left_out"]:
-            out.append(f"H2a, instances left out (greedy has no cover): {', '.join(h2a['instances_left_out'])}.")
+            out.append(f"H2a, instances left out (greedy has no usable cover): {', '.join(h2a['instances_left_out'])}.")
     for name, key in (("H2b, RWLS", "h2b"), ("Simulated annealing", "simulated_annealing_vs_greedy")):
         row = result[key]
         if "skipped" in row:
             out.append(f"{name} against greedy skipped: {row['skipped']}.")
             continue
-        share = "" if row["median_share_removed"] is None else \
-            f", median share of the greedy gap removed {row['median_share_removed']:.2f}"
         verdict = f": {'confirmed' if row['confirmed'] else 'not confirmed'}" if key == "h2b" else ""
-        out.append(f"{name} against greedy on {row['instances']} instances: {row['wins']} wins, {row['ties']} ties, "
-                   f"{row['losses']} losses, one-sided Wilcoxon p = {row['p_value']:.4g}. Greedy is above the "
-                   f"reference value on {row['instances_above_reference']} instances, with "
-                   f"{row['wins_above_reference']} wins{share}{verdict}.")
+        out.append(f"{name} against greedy, on the {row['instances_above_reference']} instances where greedy is "
+                   f"above the reference value: {row['wins']} wins, {row['ties']} ties, {row['losses']} losses, "
+                   f"one-sided Wilcoxon p = {row['p_value']:.4g}, median share of the greedy gap removed "
+                   f"{row['median_share_removed']:.2f}{verdict}.")
+        if row["instances_at_reference"]:
+            out.append(f"{name} against greedy, instances not counted (greedy is at the reference value): "
+                       f"{', '.join(row['instances_at_reference'])}.")
         if "worst_rank" in row:
             worst = row["worst_rank"]
             out.append(f"{name} against greedy with the worst rank for the failures, on {worst['instances']} "
@@ -545,9 +504,7 @@ def write_summary(path: Path, result: dict) -> None:
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
-# ----------------------------------------------------------------------------
 # Figures
-# ----------------------------------------------------------------------------
 
 def _save(fig, output: Path, name: str) -> None:
     # Same call as plotting.save, which only writes to results/figures: a trial batch must not.
