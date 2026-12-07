@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from analysis import plotting
+
 from setcover.results import (
     read_runs,
     read_references,
@@ -21,7 +23,10 @@ from setcover.results import (
     counts_in_success_rate,
     gap,
     gap_lb,
-    usable_cover
+    usable_cover,
+    read_solutions,
+    time_to_reference,
+    ContractError
 )
 
 RAW = ROOT / "results/raw"
@@ -140,9 +145,9 @@ def plot_success_rates(results, output):
             print(f"No data for factor: {factor}")
             continue
 
-        fig, ax = plt.subplots(figsize=(8, 5))
+        fig, ax = plt.subplots(figsize=plotting.FULL)
 
-        methods = sorted({
+        methods = plotting.ordered({
             row["method"] for row in rows
         })
 
@@ -155,16 +160,16 @@ def plot_success_rates(results, output):
             x = [r["value"] for r in points]
             y = [100 * r["success_rate"] for r in points]
 
-            ax.plot(x, y, marker="o", label=method)
+            plotting.measured(ax, x, y, method)
 
         ax.set_xlabel(label)
         ax.set_ylabel("Success rate (%)")
         ax.set_title(f"Success rate by {label}")
         ax.set_ylim(0, 105)
         ax.grid(alpha=0.3)
-        ax.legend()
+        plotting.legend_above(fig, ax)
 
-        fig.tight_layout()
+
         fig.savefig(output / f"q3a-{factor}.pdf")
         plt.close(fig)
 
@@ -191,19 +196,30 @@ def q3c_factors(run):
 
     return factors
 
-def analyse_q3c(runs, refs):
+def analyse_q3c(runs, refs, allow_missing=False):
     """Compute median gaps and quartiles for Q3-C."""
 
     groups = defaultdict(list)
 
     for run in runs:
+        if method_kind(run["method"]) != "heuristic":
+            continue
+
+        if run["shuffle"] != 0:
+            continue
+
         if not usable_cover(run):
             continue
 
         ref = refs.get(run["instance"])
 
-        if ref is None:
-            continue
+        if ref is None or ref.value is None:
+            if allow_missing:
+                continue
+
+            raise ContractError(
+                f"Missing Q3-C reference: {run['instance']}"
+            )
 
         measures = {
             "gap": gap(run["size"], ref.value),
@@ -289,7 +305,7 @@ def plot_q3c(results, output):
             if not rows:
                 continue
 
-            fig, ax = plt.subplots(figsize=(8, 5))
+            fig, ax = plt.subplots(figsize=plotting.FULL)
 
             methods = sorted({
                 r["method"] for r in rows
@@ -306,23 +322,23 @@ def plot_q3c(results, output):
                 q1 = [100 * r["q1"] for r in points]
                 q3 = [100 * r["q3"] for r in points]
 
-                line, = ax.plot(
-                    x, y, marker="o", label=method
-                )
+                # Interquartile range around the median
+                errors = [
+                    np.array(y) - np.array(q1),
+                    np.array(q3) - np.array(y),
+                ]
 
-                ax.fill_between(
-                    x, q1, q3,
-                    color=line.get_color(),
-                    alpha=0.15,
+                plotting.measured(
+                    ax, x, y, method, yerr=errors
                 )
 
             ax.set_xlabel(label)
             ax.set_ylabel(ylabel)
             ax.set_title(f"{ylabel} by {label}")
             ax.grid(alpha=0.3)
-            ax.legend()
+            plotting.legend_above(fig, ax)
 
-            fig.tight_layout()
+
 
             fig.savefig(
                 output / f"q3c-{factor}-{measure}.pdf"
@@ -331,7 +347,329 @@ def plot_q3c(results, output):
             plt.close(fig)
 
 
+def analyse_q3b(runs, refs, solutions):
+    """Analyse heuristics on instances with a proved optimum."""
+
+    results = []
+    seen = set()
+
+    for run in runs:
+        if method_kind(run["method"]) != "heuristic":
+            continue
+
+        if run["shuffle"] != 0:
+            continue
+
+        optimum = optimal_size(run, refs)
+
+        if optimum is None:
+            continue
+
+        # Check that each method runs once per instance
+        key = (run["instance"], run["method"])
+
+        if key in seen:
+            raise ContractError(f"Duplicate Q3-B run: {key}")
+
+        seen.add(key)
+
+        score = None
+        reaching_time = None
+
+        # Compute the gap only for usable covers
+        if usable_cover(run):
+            score = gap(run["size"], optimum)
+
+        # Read the first time reaching the optimum
+        if run["method"] in ("rwls", "simulated_annealing"):
+            solution = solutions.get(run["run_id"])
+
+            reaching_time = time_to_reference(
+                run, solution, optimum
+            )
+
+        results.append({
+            "instance": run["instance"],
+            "method": run["method"],
+            "n": run["n"],
+            "m": run["m"],
+            "p": run["p"],
+            "optimum": optimum,
+            "size": run["size"],
+            "gap": score,
+            "time_to_optimum": reaching_time,
+            "time_limit": run["time_limit"],
+            "run_status": run["run_status"],
+        })
+
+    return results
+
+def write_q3b_summary(results, output):
+    """Write Q3-B results to a CSV file."""
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    columns = [
+        "instance",
+        "method",
+        "n",
+        "m",
+        "p",
+        "optimum",
+        "size",
+        "gap",
+        "time_to_optimum",
+        "time_limit",
+        "run_status",
+    ]
+
+    with output.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(results)
+
+def plot_q3b_profile(results, output):
+    """Plot the proportion of runs reaching the optimum."""
+
+    methods = ["rwls", "simulated_annealing"]
+
+    fig, ax = plt.subplots(figsize=plotting.FULL)
+
+    times = np.linspace(0, 5, 501)
+
+    for method in methods:
+        rows = [
+            r for r in results
+            if r["method"] == method
+        ]
+
+        if not rows:
+            continue
+
+        percentages = []
+
+        for t in times:
+            reached = sum(
+                r["time_to_optimum"] is not None
+                and r["time_to_optimum"] <= t
+                for r in rows
+            )
+
+            percentages.append(
+                100 * reached / len(rows)
+            )
+
+        plotting.curve(
+            ax,
+            times,
+            percentages,
+            method,
+            drawstyle="steps-post",
+        )
+
+    ax.set_xlabel("Time (s)")
+    ax.set_ylabel("Runs reaching the optimum (%)")
+    ax.set_title("Time to optimum")
+    ax.set_xlim(0, 5)
+    ax.set_ylim(0, 105)
+    ax.grid(alpha=0.3)
+    plotting.legend_above(fig, ax)
+
+    output.mkdir(parents=True, exist_ok=True)
+
+
+    fig.savefig(output / "q3b-profile.pdf")
+    plt.close(fig)
+
+def plot_q3b_comparison(results, output):
+    """Compare RWLS and SA times on the same instances."""
+
+    pairs = defaultdict(dict)
+
+    for row in results:
+        method = row["method"]
+
+        if method not in ("rwls", "simulated_annealing"):
+            continue
+
+        instance = row["instance"]
+
+        if method in pairs[instance]:
+            raise ContractError(
+                f"Duplicate Q3-B run: {instance}, {method}"
+            )
+
+        pairs[instance][method] = row
+
+    fig, ax = plt.subplots(figsize=(7, 7))
+
+    labels_used = set()
+
+    for instance, methods in pairs.items():
+        if len(methods) != 2:
+            raise ContractError(
+                f"Incomplete Q3-B pair: {instance}"
+            )
+
+        rwls = methods["rwls"]
+        sa = methods["simulated_annealing"]
+
+        x = rwls["time_to_optimum"]
+        y = sa["time_to_optimum"]
+
+        if x is None or y is None:
+            marker = "x"
+            label = "Optimum not reached"
+        else:
+            marker = "o"
+            label = "Both reached optimum"
+
+        # Display unsuccessful runs at their time limit
+        if x is None:
+            x = rwls["time_limit"]
+
+        if y is None:
+            y = sa["time_limit"]
+
+        # Avoid zero values on logarithmic axes
+        x = max(x, 0.000001)
+        y = max(y, 0.000001)
+
+        ax.scatter(
+            x,
+            y,
+            marker=marker,
+            label=label if label not in labels_used else None,
+        )
+
+        labels_used.add(label)
+
+    if not pairs:
+        plt.close(fig)
+        return
+
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+
+    limits = [
+        min(ax.get_xlim()[0], ax.get_ylim()[0]),
+        max(ax.get_xlim()[1], ax.get_ylim()[1]),
+    ]
+
+    x = np.geomspace(limits[0], limits[1], 100)
+
+    ax.plot(x, x, "--", color="black", label="Equal time")
+    ax.plot(x, 10 * x, ":", color="gray", label="Factor 10")
+    ax.plot(x, x / 10, ":", color="gray")
+
+    ax.set_xlim(limits)
+    ax.set_ylim(limits)
+
+    ax.set_xlabel("RWLS time (s)")
+    ax.set_ylabel("Simulated annealing time (s)")
+    ax.set_title("RWLS vs simulated annealing")
+    ax.grid(alpha=0.3)
+    plotting.legend_above(fig, ax)
+
+    output.mkdir(parents=True, exist_ok=True)
+
+
+    fig.savefig(output / "q3b-comparison.pdf")
+    plt.close(fig)
+
+
+def plot_q3b_gaps(results, output):
+    """Plot greedy gaps to the proved optimum."""
+
+    methods = [
+        "greedy",
+        "greedy_random",
+        "greedy_clean",
+    ]
+
+    factors = {
+        "n": lambda r: r["n"],
+        "ratio": lambda r: r["m"] / r["n"],
+        "p": lambda r: r["p"],
+        "optimum": lambda r: r["optimum"],
+    }
+
+    labels = {
+        "n": "Number of elements",
+        "ratio": "Ratio m/n",
+        "p": "Density p",
+        "optimum": "Optimal solution size",
+    }
+
+    output.mkdir(parents=True, exist_ok=True)
+
+    for factor, get_value in factors.items():
+
+        fig, ax = plt.subplots(figsize=plotting.FULL)
+
+        has_data = False
+
+        for method in methods:
+            groups = defaultdict(list)
+
+            for row in results:
+                if row["method"] != method:
+                    continue
+
+                if row["gap"] is None:
+                    continue
+
+                value = get_value(row)
+
+                if value is not None:
+                    groups[value].append(100 * row["gap"])
+
+            if not groups:
+                continue
+
+            has_data = True
+
+            x = sorted(groups)
+
+            y = [
+                np.median(groups[v]) for v in x
+            ]
+
+            q1 = [
+                np.percentile(groups[v], 25) for v in x
+            ]
+
+            q3 = [
+                np.percentile(groups[v], 75) for v in x
+            ]
+
+            # Interquartile range around the median
+            errors = [
+                np.array(y) - np.array(q1),
+                np.array(q3) - np.array(y),
+            ]
+
+            plotting.measured(
+                ax, x, y, method, yerr=errors
+            )
+
+        if not has_data:
+            plt.close(fig)
+            continue
+
+        ax.set_xlabel(labels[factor])
+        ax.set_ylabel("Gap to optimum (%)")
+        ax.set_title(f"Greedy gap by {labels[factor]}")
+        ax.grid(alpha=0.3)
+        plotting.legend_above(fig, ax)
+
+
+        fig.savefig(output / f"q3b-gap-{factor}.pdf")
+        plt.close(fig)
+
+
 def main():
+    plotting.use_style()
     parser = argparse.ArgumentParser()
 
     parser.add_argument("--batch", type=Path, default=RAW)
@@ -357,6 +695,14 @@ def main():
     else:
         output = args.batch / "figures" / QUESTION
 
+    # Remove previous Q3 outputs before generating new ones
+    output.mkdir(parents=True, exist_ok=True)
+
+    for prefix in ("q3a", "q3b", "q3c"):
+        for extension in ("pdf", "csv"):
+            for path in output.glob(f"{prefix}-*.{extension}"):
+                path.unlink()
+
     write_summary(results, output / "q3a-summary.csv")
     plot_success_rates(results, output)
 
@@ -365,7 +711,7 @@ def main():
 
     q3c_runs = read_runs([args.batch / "q3c.csv"])
 
-    q3c_results = analyse_q3c(q3c_runs, refs)
+    q3c_results = analyse_q3c(q3c_runs, refs, allow_missing=args.batch.resolve() != RAW.resolve(),)
 
     write_q3c_summary(
         q3c_results,
@@ -374,6 +720,38 @@ def main():
 
     print(f"Q3-C: {len(q3c_results)} rows written")
     plot_q3c(q3c_results, output)
+        # Q3-B: small instances with a proved optimum
+    q3b_path = args.batch / "q3b.csv"
+
+    if q3b_path.exists():
+        greedy_runs = [
+            run for run in runs
+            if run["method"] == "greedy"
+        ]
+
+        q3b_runs = greedy_runs + read_runs([q3b_path])
+
+        solutions = read_solutions([
+            args.batch / "q3b-solutions.jsonl"
+        ])
+
+        q3b_results = analyse_q3b(
+            q3b_runs, refs, solutions
+        )
+
+        write_q3b_summary(
+            q3b_results,
+            output / "q3b-summary.csv",
+        )
+
+        plot_q3b_gaps(q3b_results, output)
+        plot_q3b_profile(q3b_results, output)
+        plot_q3b_comparison(q3b_results, output)
+
+        print(f"Q3-B: {len(q3b_results)} rows written")
+
+    else:
+        print("Q3-B: campaign data not available yet")
 
 
 if __name__ == "__main__":
