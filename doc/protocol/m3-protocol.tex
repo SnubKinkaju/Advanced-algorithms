@@ -141,7 +141,7 @@ The questions build on each other. Q3 reuses the instances of Q1, Q4 learns from
   \item HiGHS is compiled code, while all our methods are written in Python. We never compare the running time of HiGHS with that of our methods.
 \end{itemize}
 
-\paragraph{Calibration.} A short fixed run (greedy on CYC11 and branch and bound v2 on E1, in file order) is timed at the start of the campaign, after every 100 runs of the campaign, counted across all plans, and at the end. If a calibration takes more than 10\% longer than the first one, we stop, check the machine, and repeat every run made since the last good calibration.
+\paragraph{Calibration.} A short fixed run (greedy on CYC11 and branch and bound v2 on E1, in file order) is timed at each start of the campaign script, after every 100 runs of the campaign, counted across all plans, and at the end of each plan. Each calibration makes the two runs three times; its value is the median of the three summed times. If a calibration is more than 10\% above the first one, we stop, check the machine, and make again every run made since the last good calibration. On the campaign machine, this median varied by at most 2.7\% over 15 repetitions.
 
 \subsection{Instances}
 
@@ -384,7 +384,7 @@ The central setting appears in the three rows but is run only once, which gives 
   \item Regression: $\log_{10}$ of the running time of branch and bound v2, with a floor of 0.01\,s. Runs that reached the budget of 10\,s are kept at 10\,s and marked as censored.
 \end{itemize}
 
-\field{Features} $n$, $m$, $m/n$, density; minimum, mean, maximum and standard deviation of the subset sizes and of the number of subsets covering each element; number of elements covered by a single subset; counting bound $\lceil n / \max_j |S_j| \rceil$; greedy size and ratio between the greedy size and the counting bound; and a probe: the number of nodes explored by branch and bound v2 in its first 0.1\,s. The time needed to compute the features is measured and counted in the budget of the selector.
+\field{Features} $n$, $m$, $m/n$, density; minimum, mean, maximum and standard deviation of the subset sizes and of the number of subsets covering each element; number of elements covered by a single subset; counting bound $\lceil n / \max_j |S_j| \rceil$; greedy size and ratio between the greedy size and the counting bound; and a probe: the number of nodes explored by a separate run of branch and bound v2 with a budget of 0.1\,s, a short run with a fixed budget as in~\cite{hutter2014}. The time needed to compute the features is measured and counted in the budget of the selector.
 
 \field{Models} A constant predictor and a simple rule (the instance is easy when the greedy size equals the counting bound) as baselines; a decision tree whose depth is chosen by inner cross-validation; a random forest. The model used by the selector is chosen among the simple rule, the tree and the forest by an inner cross-validation on the training folds only, never on the test folds.
 

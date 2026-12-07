@@ -3,9 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from setcover.instance import make_instance
-from setcover.io import write_orlib
-from setcover.runner import run_one
+from setcover.instance import make_instance, shuffle_instance
+from setcover.io import read_instance, write_orlib
+from setcover.result import Result, verify
+from setcover.runner import run_instance, run_one
 
 E1 = Path(__file__).resolve().parents[1] / "data" / "benchmarks" / "e" / "scpe1.txt"
 
@@ -58,3 +59,41 @@ def test_mask_construction_is_not_timed():
     assert record["timed_out"]
     assert record["time"] < 0.2
     assert record["setup_time"] > record["time"]
+
+
+def test_run_one_keeps_its_keys_and_their_order():
+    record = run_one("trivial", E1, seed=0, time_limit=10.0)
+    assert list(record) == ["method", "instance", "n", "m", "seed", "time_limit", "params", "size",
+                            "status", "timed_out", "lower_bound", "nodes", "extra", "time",
+                            "setup_time", "valid", "error", "selected"]
+
+
+def test_run_instance_gives_the_same_run_as_run_one():
+    inst = read_instance(E1)
+    direct = run_instance("greedy_random", inst, seed=1003, time_limit=10.0)
+    from_file = run_one("greedy_random", E1, seed=1003, time_limit=10.0)
+    assert "setup_time" not in direct
+    for key in ("size", "status", "valid", "selected", "seed"):
+        assert direct[key] == from_file[key]
+
+
+def test_run_instance_verifies_on_the_instance_it_was_given():
+    inst = read_instance(E1)
+    shuffled, perm = shuffle_instance(inst, 1)
+    record = run_instance("greedy", shuffled, seed=1001, time_limit=10.0)
+    assert record["valid"]
+    selected = [perm[j] for j in record["selected"]]
+    verify(inst, Result(selected=selected, size=len(selected), status=record["status"]))
+
+
+def test_run_instance_builds_the_masks_before_the_clock():
+    path = Path(__file__).resolve().parents[1] / "data" / "benchmarks" / "sts" / "data.2187"
+    inst = read_instance(path)
+    record = run_instance("brute_force", inst, seed=0, time_limit=0.05)
+    assert record["timed_out"]
+    assert record["time"] < 0.2
+
+
+def test_run_instance_refuses_an_unknown_method():
+    with pytest.raises(ValueError):
+        run_instance("does_not_exist", read_instance(E1), seed=0, time_limit=10.0)

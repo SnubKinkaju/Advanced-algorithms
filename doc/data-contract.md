@@ -49,12 +49,18 @@ which no experiment uses, so that they are independent of the runs they are comp
 | `results/raw/features.csv` | instance | campaign script (Q4) | `analysis/learning.py` |
 | `results/raw/folds.csv` | instance | once, when all the instances of Q4 exist | `analysis/learning.py` |
 | `results/raw/environment.json` | campaign | campaign script, once | report (machine, versions) |
+| `results/raw/calibration.csv` and `calibration-solutions.jsonl` | calibration run | campaign script | report (stability of the machine) |
+| `results/raw/campaign.log` | event (attempt, row, calibration, stop), as JSON lines | campaign script | checks; the campaign script, to find the runs made since the last good calibration |
+| `results/raw/invalidated/` | run moved aside | campaign script | checks only, never the analysis |
 | `data/instances/manifest.csv` | instance | `campaign/make_instances.py`, once; the 300 additional instances of Q4 are added when they are drawn | all scripts |
 | `data/reference.csv` | instance and type of value | `campaign/make_references.py`, after the reference runs of the benchmarks and halls, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
 | `campaign/budgets.json` | budget | by hand, fixed after the pilot | `campaign/make_plan.py` |
 | `campaign/plans/<experiment>.csv` | run to make | `campaign/make_plan.py` | campaign script |
 
 Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they are not used in the report.
+
+Runs to make again (a calibration too slow, a bug found by an invalid result) are moved with their solution lines
+to `results/raw/invalidated/`, with a column `invalidated_reason`. A `not_run` row decided from a moved run is moved too.
 
 ## 1. Runs: `results/raw/<experiment>.csv`
 
@@ -94,7 +100,7 @@ Empty cells by `run_status` (this table sums up the column "Empty when" above):
 |---|---|---|---|---|---|
 | `ok` | as given by the method (`size` empty only when `status` is `none`) | filled | filled | filled | filled only if `valid` is `0` |
 | `killed` | empty | filled (time until the stop) | filled | empty | filled |
-| `crash` | empty | filled (time until the error) | filled if the method started | filled if measured | filled |
+| `crash` | empty | filled (time until the error, 0 if the error came before the method started) | filled if the method started | filled if measured | filled |
 | `not_run` | empty | empty | empty | empty | empty |
 
 Values of `run_status`:
@@ -123,6 +129,8 @@ Notes:
   - `lp_time`: both branch-and-bound versions.
 - The memory used by a method is `peak_memory_mb - base_memory_mb`. `base_memory_mb` includes the instance and its masks,
   which are the same for every method on one instance.
+- Memory is in MB, 1 MB being $2^{20}$ bytes. Both columns come from `getrusage`: `base_memory_mb` is the peak resident
+  memory of the run process at the end of the setup, `peak_memory_mb` the peak at the end of the method.
 
 ## 2. Solutions: `results/raw/<experiment>-solutions.jsonl`
 
@@ -199,15 +207,15 @@ Computed on the campaign machine, since the probe depends on the speed of the ma
 | Column | Meaning |
 |---|---|
 | `instance` | instance name |
-| `n`, `m`, `m_over_n`, `density` | size and density |
-| `size_min`, `size_mean`, `size_max`, `size_std` | sizes of the subsets |
+| `n`, `m`, `m_over_n`, `density` | size, and density taken from the manifest |
+| `size_min`, `size_mean`, `size_max`, `size_std` | sizes of the subsets; standard deviations are those of the population (divided by the number of values) |
 | `freq_min`, `freq_mean`, `freq_max`, `freq_std` | number of subsets covering each element |
 | `unique_elements` | number of elements covered by a single subset |
 | `counting_bound` | $\lceil n / \max_j \lvert S_j \rvert \rceil$ |
 | `greedy_size`, `greedy_ratio` | greedy size, and greedy size divided by the counting bound |
-| `probe_nodes` | nodes explored by branch and bound v2 in its first 0.1 s |
+| `probe_nodes` | nodes explored by a separate run of branch and bound v2 with a budget of 0.1 s |
 | `probe_status` | `ok`, or `presolved` if the probe already proves the optimum (as in ASlib) |
-| `feature_time` | seconds needed to compute all the features, counted in the budget of the selector |
+| `feature_time` | seconds needed to compute all the features, counted in the budget of the selector; it starts after reading the file and building the masks, like the time of a run |
 | `commit` | short hash of the commit |
 
 The features script runs greedy itself, instead of reading the greedy run of Q1, because the time of greedy

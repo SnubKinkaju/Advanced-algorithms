@@ -9,6 +9,11 @@ __pycache__/
 data/generated/
 results/scratch/
 
+# Working files of the campaign script
+results/*/campaign.lock
+results/*/running.pid
+results/*/running.stderr
+
 # LaTeX build files
 *.aux
 *.log
@@ -24,3 +29,7 @@ results/scratch/
 .DS_Store
 .vscode/
 .idea/
+
+# The log of the campaign script is versioned with the results. This rule comes last,
+# after *.log, since the last matching rule wins.
+!results/*/campaign.log

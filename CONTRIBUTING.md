@@ -40,6 +40,7 @@
 - `make_instances.py` writes the generated instances and `data/instances/manifest.csv`. The instances are written once and committed. Never regenerate them: use `--check` to verify them.
 - `make_references.py` writes `data/reference.csv` from `data/benchmarks/literature.csv`, `data/benchmarks/certificates.jsonl` and the runs of the experiment `reference`.
 - `make_plan.py` writes the plans in `campaign/plans/` from `campaign/budgets.json`. Budgets are changed in that file, never in the code.
+- `run.py` executes the plans, one run at a time, each in a new process: `python -m campaign.run campaign/plans/reference.csv campaign/plans/q1a.csv` writes to `results/raw/`, and `python -m campaign.run --pilot campaign/plans/pilot/q1a.csv` to `results/pilot/`. The same command resumes after an interruption. A change of machine or of system version stops the campaign, so turn off automatic system updates before starting it.
 
 ## Workflow
 

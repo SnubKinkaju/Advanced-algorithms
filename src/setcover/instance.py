@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from functools import cached_property
 
+import numpy as np
+
 
 @dataclass(frozen=True)
 class Instance:
@@ -44,3 +46,29 @@ def make_instance(name: str, n: int, sets: list[list[int]]) -> Instance:
         sets=tuple(clean_sets),
         covering=tuple(tuple(c) for c in covering),
     )
+
+
+def shuffle_order(m: int, k: int) -> tuple[int, ...]:
+    """Order of the subsets in shuffle k, as defined in the data contract.
+
+    Subset j of the shuffled instance is subset perm[j] of the file.
+    Shuffle 0 is the order of the file.
+    """
+    if k < 0:
+        raise ValueError(f"shuffle must be 0 or more, got {k}")
+    if k == 0:
+        return tuple(range(m))
+    return tuple(int(j) for j in np.random.default_rng(k).permutation(m))
+
+
+def shuffle_instance(inst: Instance, k: int) -> tuple[Instance, tuple[int, ...]]:
+    """Return shuffle k of an instance and its order perm.
+
+    A cover found on the shuffled instance is written in the file order with
+    [perm[j] for j in selected]. The masks are not built here: they are built
+    on first use, from the shuffled sets.
+    """
+    perm = shuffle_order(inst.m, k)
+    if k == 0:
+        return inst, perm
+    return make_instance(inst.name, inst.n, [inst.sets[j] for j in perm]), perm
