@@ -2,17 +2,12 @@
 % Protocol question Q5 (grading criterion: a real-world problem modelled as Set Cover and solved)
 % Script: analysis/cameras.py, figures in results/figures/cameras/
 % Checklist questions: 6, 7
-% The tables below are copied from results/figures/cameras/q5-tables.tex and q5-ranks.tex,
-% written by analysis/cameras.py from results/raw/q5.csv, results/raw/q3c.csv and
-% data/reference.csv. Copy them again if the runs change. The numbers in the text come from
-% the same script (summary.csv, ranks.csv, placements.json) and from results/raw/reference.csv
-% for HiGHS (runs reference-00033 and reference-00077). The lower bounds of branch and bound are in the
-% column lower_bound of results/raw/q5.csv.
+% Tables copied from results/figures/cameras/, written by analysis/cameras.py.
 
 \subsection{A real-world case: camera placement}
 \label{sec:results-cameras}
 
-This section answers Q5. Can our methods solve camera placement instances built with a realistic camera model? Do the conclusions of Q2 and Q3 still hold on these instances? Placing cameras is a classic use of Set Cover \cite{kritter2019,kritter2021}. The points of the hall that must be watched are the elements. A candidate camera is a position on a wall or on the ceiling, with one direction. Its subset is the set of points it can see. All cameras cost the same, so a minimum cover is a placement with as few cameras as possible. In this section, a placement is a cover of a hall, and its size is its number of cameras.
+This section answers Q5. Can our methods solve camera placement instances built with a realistic camera model~? Do the conclusions of Q2 and Q3 still hold on these instances~? Placing cameras is a classic use of Set Cover \cite{kritter2019,kritter2021}. The points of the hall that must be watched are the elements. A candidate camera is a position on a wall or on the ceiling, with one direction. Its subset is the set of points it can see. All cameras cost the same, so a minimum cover is a placement with as few cameras as possible. In this section, a placement is a cover of a hall, and its size is its number of cameras.
 
 \paragraph{Setup.}
 We use five halls. The first two are small and made by hand. In them, a camera sees every point within 3\,m. Their optimum is known. They check that each method returns a valid placement. The other three halls are generated with the camera model of Kritter et al.\ \cite[Sec.~3.4]{kritter2021}, reduced to the floor. A camera sees a point when three conditions hold. The point is at most 12\,m away. It is inside the field of view of the camera ($65^\circ$). No exhibit stand hides it. Each position has 8 possible directions. For some candidates, one other candidate alone sees all their points. We remove these candidates, and we keep one copy of identical candidates. This does not change the optimum. The three generated halls have 138, 433 and 911 points, and 428, 991 and 1722 candidates.
@@ -20,7 +15,7 @@ We use five halls. The first two are small and made by hand. In them, a camera s
 We ran the five heuristics on shuffles 1 to 10 of each hall, with a budget of 10\,s. Greedy also ran on the file order. Both versions of branch and bound ran on the file order and on shuffle 1, with 60\,s. Brute force and both versions of dynamic programming ran only on the smallest hand-made hall, with 30\,s. All 281 runs ended normally, and we checked every placement against its hall. Section~\ref{sec:protocol} gives the details.
 
 \paragraph{Hand-made halls.}
-These two halls check that every method returns a valid placement. On the hall with 8 points and 6 candidates, every run of every method finds the optimum, 3 cameras, in less than 0.01\,s. Every exact method also proves it. Simulated annealing then keeps running until the end of its budget of 10\,s, because nothing tells it that 3 is optimal. On the hall with 96 points and 64 candidates, both versions of branch and bound prove the optimum, 19 cameras. Version 2 needs 0.37\,s and version 1 about 8\,s. RWLS and simulated annealing reach 19 in every run, in about 0.01\,s or less. The three versions of greedy need 20 to 23 cameras. This hall therefore separates greedy from the other methods, but neither hand-made hall separates the two local searches.
+These two halls check that every method returns a valid placement. On the hall with 8 points and 6 candidates, every run of every method finds the optimum, 3 cameras, in less than 0.01\,s. Every exact method also proves it. Simulated annealing then keeps running until the end of its budget of 10\,s, because nothing tells it that 3 is optimal. On the hall with 96 points and 64 candidates, both versions of branch and bound prove the optimum, 19 cameras. Version 2 needs 0.37\,s and version 1 about 8\,s. RWLS and simulated annealing reach 19 in every run, in about 0.01\,s or less. The three versions of greedy need 20 to 23 cameras. This hall separates greedy from the other methods, but neither hand-made hall separates the two local searches.
 
 \paragraph{Generated halls.}
 Tables~\ref{tab:q5-fov-small}, \ref{tab:q5-fov-medium} and~\ref{tab:q5-fov-large} give the results on the three generated halls.
@@ -46,7 +41,7 @@ RWLS & 1--10 & 10/10 & 8 (8--8) & 0.0 & 0.0 & 10.00 & 10/10 & 0.03 & -- \\
 SA & 1--10 & 10/10 & 8 (8--8) & 0.0 & 0.0 & 10.00 & 10/10 & 0.04 & -- \\
 \hline
 \end{tabular}
-\caption{Hall \texttt{camera\_fov\_small} ($n = 138$, $m = 428$): reference value $\zref = 8$ (optimal), LP bound $\LB = 8$, budgets 10 and 60\,s. Order: file order, or the shuffles the runs used. Covers: runs with a usable cover, out of the runs made. Cameras: median (minimum--maximum) over the usable covers. Gaps $g$ and $g_{\LB}$: gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach $\zref$, and their mean time to reach it. Proved: runs of an exact method that prove the optimum. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; SA: simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\caption{Hall \texttt{camera\_fov\_small} ($n = 138$, $m = 428$), with reference value $\zref = 8$ (optimal), LP bound $\LB = 8$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
 \label{tab:q5-fov-small}
 \end{table}
 
@@ -71,7 +66,7 @@ RWLS & 1--10 & 10/10 & 14 (14--14) & 0.0 & 7.7 & 10.00 & 10/10 & 1.55 & -- \\
 SA & 1--10 & 10/10 & 14 (14--14) & 0.0 & 7.7 & 10.00 & 10/10 & 1.38 & -- \\
 \hline
 \end{tabular}
-\caption{Hall \texttt{camera\_fov\_medium} ($n = 433$, $m = 991$): reference value $\zref = 14$ (optimal), LP bound $\LB = 13$, budgets 10 and 60\,s. Order: file order, or the shuffles the runs used. Covers: runs with a usable cover, out of the runs made. Cameras: median (minimum--maximum) over the usable covers. Gaps $g$ and $g_{\LB}$: gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach $\zref$, and their mean time to reach it. Proved: runs of an exact method that prove the optimum. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; SA: simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\caption{Hall \texttt{camera\_fov\_medium} ($n = 433$, $m = 991$), with reference value $\zref = 14$ (optimal), LP bound $\LB = 13$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
 \label{tab:q5-fov-medium}
 \end{table}
 
@@ -96,15 +91,15 @@ RWLS & 1--10 & 10/10 & 20 (20--20) & 0.0 & 11.1 & 10.00 & 10/10 & 1.75 & -- \\
 SA & 1--10 & 10/10 & 20 (20--20) & 0.0 & 11.1 & 10.00 & 10/10 & 2.15 & -- \\
 \hline
 \end{tabular}
-\caption{Hall \texttt{camera\_fov\_large} ($n = 911$, $m = 1722$): reference value $\zref = 20$ (best known), LP bound $\LB = 18$, budgets 10 and 60\,s. Order: file order, or the shuffles the runs used. Covers: runs with a usable cover, out of the runs made. Cameras: median (minimum--maximum) over the usable covers. Gaps $g$ and $g_{\LB}$: gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach $\zref$, and their mean time to reach it. Proved: runs of an exact method that prove the optimum. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; SA: simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\caption{Hall \texttt{camera\_fov\_large} ($n = 911$, $m = 1722$), with reference value $\zref = 20$ (best known), LP bound $\LB = 18$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
 \label{tab:q5-fov-large}
 \end{table}
 
-Table~\ref{tab:q5-fov-small} shows that the exact methods can still solve the smallest generated hall. Both versions of branch and bound prove the optimum, 8 cameras. Version 2 needs 1.8 to 2.4\,s and version 1 about 8\,s. RWLS and simulated annealing reach 8 cameras in all their runs. The greedy versions need 9 to 11 cameras: on average, 20 to 26\% more than the optimum.
+Table~\ref{tab:q5-fov-small} shows that the exact methods can still solve the smallest generated hall. Both versions of branch and bound prove the optimum, 8 cameras. Version 2 needs 1.8 to 2.4\,s and version 1 about 8\,s. RWLS and simulated annealing reach 8 cameras in all their runs. The greedy versions need 9 to 11 cameras, which is on average 20 to 26\% more than the optimum.
 
-On the two larger halls, the exact methods fail. Tables~\ref{tab:q5-fov-medium} and~\ref{tab:q5-fov-large} show that neither version of branch and bound proves anything within 60\,s. Both versions return 19 cameras on the medium hall, and 26 or 27 on the large one. These are the greedy covers that branch and bound starts from (Section~\ref{sec:bnb}). On each order, it returns the greedy cover, which it found in the first 2\,ms of the run. In the rest of the minute, it explored between 96\,513 and 430\,267 nodes, but it found no smaller cover. Its lower bound stayed at the LP bound: 13 on the medium hall and 18 on the large one. These bounds are far below the covers it found. In comparison, in its reference run, HiGHS proved in 10\,s that 14 cameras is the optimum of the medium hall. On the large hall, after 300\,s, HiGHS had a cover of 20 cameras and a lower bound of 18. The optimum of this hall is therefore 18, 19 or 20.
+On the two larger halls, the exact methods fail. Tables~\ref{tab:q5-fov-medium} and~\ref{tab:q5-fov-large} show that neither version of branch and bound proves anything within 60\,s. Both versions return 19 cameras on the medium hall, and 26 or 27 on the large one. These are the greedy covers that branch and bound starts from (Section~\ref{sec:bnb}). On each order, it returns the greedy cover, which it found in the first 2\,ms of the run. In the rest of the minute, it explored between 96\,513 and 430\,267 nodes, but it found no smaller cover. Its lower bound stayed at the LP bound, which is 13 on the medium hall and 18 on the large one. These bounds are far below the covers it found. HiGHS, in its reference run, proved in 10\,s that 14 cameras is the optimum of the medium hall. On the large hall, after 300\,s, HiGHS had a cover of 20 cameras and a lower bound of 18. The optimum of this hall is therefore 18, 19 or 20.
 
-The local searches do much better. On the medium hall, RWLS and simulated annealing find the optimum, 14 cameras, in all their runs. The greedy versions need 17 to 20 cameras: on average, 30 to 36\% more. On the large hall, the two local searches find 20 cameras in all their runs, which is the best known value. Greedy needs 25 to 29.
+The local searches find much smaller covers. On the medium hall, RWLS and simulated annealing find the optimum, 14 cameras, in all their runs. The greedy versions need 17 to 20 cameras, which is on average 30 to 36\% more. On the large hall, the two local searches find 20 cameras in all their runs, which is the best known value. Greedy needs 25 to 29.
 
 Figure~\ref{fig:q5-time} shows how fast the local searches reach the reference value. On the smallest generated hall, all their runs reach it within 0.07\,s. On the two larger halls, the first run of each method reaches it after 0.27 to 0.63\,s. The last one reaches it after 2.8 to 4.2\,s, well before the end of the budget of 10\,s. No greedy run reaches it.
 
@@ -115,17 +110,17 @@ Figure~\ref{fig:q5-time} shows how fast the local searches reach the reference v
 \label{fig:q5-time}
 \end{figure}
 
-Figure~\ref{fig:q5-placement} shows the best placement of the medium hall. It has 14 cameras, which is optimal, and simulated annealing found it. Every point of the hall is seen by at least one of these cameras: the script checks each cover against the file of its hall.
+Figure~\ref{fig:q5-placement} shows the best placement of the medium hall. It has 14 cameras, which is optimal, and simulated annealing found it. Every point of the hall is seen by at least one of these cameras. The script checks each cover against the file of its hall.
 
 \begin{figure}[H]
 \centering
 \includegraphics{cameras/camera_fov_medium-best.pdf}
-\caption{Best placement of the medium generated hall (433 points, 991 candidates): 14 cameras, found by simulated annealing on shuffle 7 (run \texttt{q5-00019}). Grey rectangles: exhibit stands. Dots: points to watch. Hollow squares: candidate positions. Blue squares and dashed sectors: the selected cameras and their field of view ($65^\circ$, 12\,m). A sector is drawn in full, even where a stand hides a part of it.}
+\caption{Best placement of the medium generated hall (433 points, 991 candidates), with 14 cameras found by simulated annealing on shuffle 7 (run \texttt{q5-00019}). Grey rectangles are exhibit stands, dots are the points to watch, and hollow squares are candidate positions. Blue squares and dashed sectors show the selected cameras and their field of view ($65^\circ$, 12\,m). A sector is drawn in full, even where a stand hides a part of it.}
 \label{fig:q5-placement}
 \end{figure}
 
 \paragraph{Comparison with Q2 and Q3.}
-The protocol also asks whether the methods rank in the same order on the halls as on similar instances of Q3. To answer it, we rank the five heuristics on each instance by their mean size, from 1 for the smallest. On Q3-C, each heuristic has a single run per instance, on the file order, so its rank uses the size of this run. The generated halls have $m/n$ between 1.9 and 3.1 and a density between 0.06 and 0.14. On Q3-C, we therefore take as similar the settings with $m/n = 2$ and $p \ge 0.05$. Table~\ref{tab:q5-ranks} gives the mean ranks.
+The protocol also asks whether the methods rank in the same order on the halls as on similar instances of Q3. To answer it, we rank the five heuristics on each instance by their mean size, from 1 for the smallest. On Q3-C, each heuristic has a single run per instance, on the file order, so its rank uses the size of this run. The generated halls have $m/n$ between 1.9 and 3.1 and a density between 0.06 and 0.14, so on Q3-C we take as similar the settings with $m/n = 2$ and $p \ge 0.05$. Table~\ref{tab:q5-ranks} gives the mean ranks.
 
 % Written by analysis/cameras.py, do not edit by hand.
 \begin{table}[H]
@@ -144,13 +139,13 @@ Q3-C, $m/n = 2$ and $p \ge 0.05$ & 30 & 3.73 & 3.58 & 3.73 & 1.30 & 2.65 \\
 Generated halls & 3 & 4.67 & 4.00 & 3.33 & 1.50 & 1.50 \\
 \hline
 \end{tabular}
-\caption{Mean rank of the five heuristics (1 = smallest mean cover, average ranks for ties), on the instances of Q3-C and on the three generated halls (shuffles 1 to 10). Number: instances where every heuristic has a usable cover. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; SA: simulated annealing.}
+\caption{Mean rank of the five heuristics (1 = smallest mean cover, average ranks for ties), on the instances of Q3-C and on the three generated halls (shuffles 1 to 10). Number counts the instances where every heuristic has a usable cover. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing.}
 \label{tab:q5-ranks}
 \end{table}
 
-The main point of the ranking holds. The two local searches come first and the three greedy versions after, on every generated hall. This is also true on average over Q3-C. The ranking differs on one point. On the similar settings of Q3-C, RWLS gives smaller covers than simulated annealing (mean ranks 1.30 and 2.65). On the halls, the two methods tie, because both reach the reference value in every run. Within 10\,s, the halls therefore do not separate the two local searches. The order of the three greedy versions changes from one hall to the next. This is expected, since their mean ranks on Q3-C are close, between 3.58 and 3.92.
+The main point of the ranking holds. The two local searches come first and the three greedy versions after, on every generated hall. This is also true on average over Q3-C. The ranking differs on one point. On the similar settings of Q3-C, RWLS gives smaller covers than simulated annealing (mean ranks 1.30 and 2.65). On the halls, the two methods tie, because both reach the reference value in every run. Within 10\,s, the halls do not separate the two local searches. The order of the three greedy versions changes from one hall to the next. This is expected, since their mean ranks on Q3-C are close, between 3.58 and 3.92.
 
-The halls also show the effect that hypothesis H2b states for the benchmarks (Section~\ref{sec:results-heuristics}): RWLS reduces the gap of greedy. Here, simulated annealing does too. Both bring the gap from 20 to 38\% down to 0\%.
+The halls also show the effect that hypothesis H2b states for the benchmarks (Section~\ref{sec:results-heuristics}), namely that RWLS reduces the gap of greedy. Here, simulated annealing does too. Both bring the gap from 20 to 38\% down to 0\%.
 
 \paragraph{Conclusion.}
-Our methods return a valid placement on all five halls, and the two local searches reach the reference value on all of them. On a hall with a few hundred points, our exact methods are not usable. After 60\,s, branch and bound still has the greedy placement of 19 cameras on the medium hall. In a few seconds, RWLS and simulated annealing find 14 cameras, the optimum. This is 4 to 5 cameras fewer than greedy on average. For a real project, we would run one of the two local searches for a few seconds. If a proof of optimality is needed, an integer programming solver such as HiGHS can give it: it proved the optimum of the medium hall in 10\,s.
+Our methods return a valid placement on all five halls, and the two local searches reach the reference value on all of them. On a hall with a few hundred points, our exact methods are not usable. After 60\,s, branch and bound still has the greedy placement of 19 cameras on the medium hall. In a few seconds, RWLS and simulated annealing find 14 cameras, the optimum. This is 4 to 5 cameras fewer than greedy on average. For a real project, we would run one of the two local searches for a few seconds. If a proof of optimality is needed, an integer programming solver such as HiGHS can give it. HiGHS proved the optimum of the medium hall in 10\,s.

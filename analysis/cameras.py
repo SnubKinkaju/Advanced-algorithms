@@ -1,49 +1,7 @@
-"""Q5: camera placement (protocol, Section "Q5").
+"""Q5: tables and figures of the camera placement results for the report.
 
-Reads the runs of experiment Q5 and the reference values, and writes the tables and the
-figures used by the section "A real-world case: camera placement" of the report.
-
-Input (data contract, doc/data-contract.md), read and checked by setcover.results
-- <batch>/q5.csv: one row per run;
-- <batch>/q5-solutions.jsonl: the cover of each run, always in the order of the file, and the
-  trajectory of RWLS, simulated annealing and branch and bound v2;
-- <references>: instance, type (optimal, best_known or lp_bound), value, source;
-- data/instances/manifest.csv: the file of each hall, used to check every cover.
-
-Definitions (contract, section 7; every one comes from setcover.results)
-- Two orders, never averaged together: the file order (shuffle 0) and the shuffles (k >= 1).
-  The plan runs the exact methods on the file order and on shuffle 1, greedy on the file order
-  and on shuffles 1 to 10, and the other heuristics on shuffles 1 to 10. Each order gives its
-  own row.
-- Usable cover: run_status ok, a cover, valid, and for a heuristic no overrun
-  (time > time_limit + 1). Sizes, gaps and mean times only use the usable covers.
-- Reference z_ref: the optimal value if there is one, otherwise the best known value.
-  Gap g = (z - z_ref) / z_ref, and gap to the LP bound g_LB = (z - LB) / LB.
-- Hit: a run with a usable cover of at most z_ref subsets. Its time is the first point of its
-  trajectory with at most z_ref subsets, or its running time for the methods without trajectory.
-- Proof: a run of an exact method with run_status ok, status optimal and no overrun.
-
-Measures of the protocol: number of cameras (median, minimum and maximum over the runs), time,
-gaps g and g_LB, and for each hall a figure of the best placement. The best placement is the
-smallest usable cover over all runs (ties: the smallest run_id), so that a heuristic with an
-overrun never gives it.
-
-Decision of the protocol: does the ranking of the methods match the ranking observed in Q3 on
-instances with similar properties? The five heuristics are ranked by their mean size on each
-instance (1 = smallest cover, average ranks for ties), on the three generated halls (shuffles
-1 to 10) and on the instances of Q3-C, read from <batch>/q3c.csv when it exists. Similar
-instances: the settings of Q3-C with m/n = 2 and p >= 0.05, since the generated halls have
-m/n between 1.9 and 3.1 and a density between 0.06 and 0.14. No reference value is needed:
-a rank only compares the sizes on one instance.
-
-Output, in results/figures/cameras/ for the main batch, in <batch>/figures/cameras/ otherwise
-(trial and pilot batches):
-- summary.csv: one row per hall, method and order;
-- q5-tables.tex: one table per hall;
-- <hall>-best.pdf and placements.json: the best placement of each hall and its run;
-- time-to-reference.pdf: for each generated hall and heuristic, the share of all its runs that
-  have reached z_ref as a function of time (statistical plan of the protocol);
-- ranks.csv and q5-ranks.tex: the mean ranks of the heuristics, if q3c.csv exists.
+Reads the Q5 runs, checks every placement against its hall, then writes the summary tables,
+the best placement of each hall, the time-to-reference curves and the ranks compared with Q3.
 
 Usage: python analysis/cameras.py [--batch DIR] [--references FILE]
 """
@@ -409,14 +367,15 @@ def write_tables(path: Path, rows: list[dict]) -> None:
             *(" & ".join(table_cells(row)) + r" \\" for row in group),
             r"\hline",
             r"\end{tabular}",
-            rf"\caption{{Hall \texttt{{{name}}} ($n = {info['n']}$, $m = {info['m']}$): reference value "
-            rf"$\zref = {info['reference']}$ ({kind}), LP bound $\LB = {info['lp_bound']}$, budgets {budgets}\,s. "
-            r"Order: file order, or the shuffles the runs used. Covers: runs with a usable cover, out of "
-            r"the runs made. Cameras: median (minimum--maximum) over the usable covers. Gaps $g$ and "
-            r"$g_{\LB}$: gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach "
-            r"$\zref$, and their mean time to reach it. Proved: runs of an exact method that prove the "
-            r"optimum. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; "
-            rf"SA: simulated annealing. {stopped_runs(group)}}}",
+            rf"\caption{{Hall \texttt{{{name}}} ($n = {info['n']}$, $m = {info['m']}$), with reference value "
+            rf"$\zref = {info['reference']}$ ({kind}), LP bound $\LB = {info['lp_bound']}$ and budgets {budgets}\,s. "
+            r"Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, "
+            r"out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps "
+            r"$g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. "
+            r"Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. "
+            r"Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at "
+            r"random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. "
+            rf"{stopped_runs(group)}}}",
             rf"\label{{tab:q5-{hall.removeprefix('camera_').replace('_', '-')}}}",
             r"\end{table}",
             "",
@@ -488,8 +447,8 @@ def write_rank_table(path: Path, ranks: list[dict]) -> None:
         r"\end{tabular}",
         r"\caption{Mean rank of the five heuristics (1 = smallest mean cover, average ranks for ties), "
         r"on the instances of Q3-C and on the three generated halls (shuffles 1 to 10). "
-        r"Number: instances where every heuristic has a usable cover. Greedy (random): random "
-        r"tie-breaking; Greedy (clean): redundant subsets removed; SA: simulated annealing.}",
+        r"Number counts the instances where every heuristic has a usable cover. Greedy (random) breaks "
+        r"ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing.}",
         r"\label{tab:q5-ranks}",
         r"\end{table}",
         "",
