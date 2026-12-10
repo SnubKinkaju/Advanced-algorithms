@@ -1,0 +1,7 @@
+group,instances,left_out,greedy,greedy_random,greedy_clean,rwls,simulated_annealing
+"Q3-C, all settings",100,0,3.87,3.92,3.73,1.095,2.385
+"Q3-C, m/n = 2 and p >= 0.05",30,0,3.7333333333333334,3.5833333333333335,3.7333333333333334,1.3,2.65
+camera_fov_small,1,0,4.0,5.0,3.0,1.5,1.5
+camera_fov_medium,1,0,5.0,4.0,3.0,1.5,1.5
+camera_fov_large,1,0,5.0,3.0,4.0,1.5,1.5
+Generated halls,3,0,4.666666666666667,4.0,3.3333333333333335,1.5,1.5
