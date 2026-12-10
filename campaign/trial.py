@@ -192,12 +192,10 @@ def check_files(raw: Path, reference: Path, manifest: dict, summary: Summary) ->
     summary.step("reference values of both types", {"optimal", "best_known"} <= set(kinds), str(kinds))
 
 
-# How each analysis script runs today. cameras.py imports data.instances.camera, so it runs as a
-# module from the root, and it asks how the selected indices of shuffled runs are written: run.py
-# writes them in the file order, as the contract says.
+# How each analysis script runs: as a file, with the folder of the runs and the reference values.
 ANALYSIS = {
     "heuristics": ["analysis/heuristics.py"],
-    "cameras": ["-m", "analysis.cameras", "--indices", "original"],
+    "cameras": ["analysis/cameras.py"],
 }
 
 
