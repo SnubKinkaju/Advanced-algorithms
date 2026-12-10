@@ -14,7 +14,8 @@ def run(method, instance, n, m, time, status="optimal", experiment="Q1-B", run_s
     """The fields of a parsed run that the analysis reads."""
     out = dict(experiment=experiment, method=method, instance=instance, n=n, m=m, p=0.2, time=time,
                time_limit=30.0, status=status if run_status == "ok" else None, run_status=run_status,
-               size=5, best_time=None, nodes=None, shuffle=0, stop_reason=None, lower_bound=None)
+               size=5, best_time=None, nodes=None, shuffle=0, stop_reason=None, lower_bound=None,
+               valid=run_status == "ok")
     return out | fields
 
 
@@ -33,10 +34,10 @@ def test_fit_recovers_both_models():
 
 
 def test_verdict_uses_the_categories_of_esa():
-    assert q1._verdict(5, 6, 1, 2) == "underestimates"
-    assert q1._verdict(0.1, 0.5, 1, 2) == "overestimates"
-    assert q1._verdict(1.2, 1.8, 1, 2) == "strongly consistent"
-    assert q1._verdict(1.5, math.inf, 1, 2) == "weakly consistent"
+    assert q1._verdict(5, 6, 1, 2, budget=30) == "underestimates"
+    assert q1._verdict(0.1, 0.5, 1, 2, budget=30) == "overestimates"
+    assert q1._verdict(1.2, 1.8, 1, 2, budget=30) == "strongly consistent"
+    assert q1._verdict(1.5, math.inf, 1, 2, budget=30) == "weakly consistent"
 
 
 def test_a_failed_median_is_only_known_to_be_above_the_budget():
@@ -148,3 +149,31 @@ def test_a_proved_optimum_must_match_the_reference(tmp_path):
     refs.write_text("instance,type,value,source\nscpe1,optimal,6,test\nscpe1,lp_bound,4,test\n", encoding="utf-8")
     with pytest.raises(ValueError, match="proved optimum 5"):
         q1.analyze(tmp_path, refs)
+
+
+def test_the_budget_is_read_from_the_runs():
+    runs = [run("brute_force", "a", 10, 20, 0.5, experiment="Q1-A"),
+            run("branch_and_bound_v2", "a", 10, 20, 0.2, experiment="Q1-A")]
+    assert q1.budget_of(runs, "Q1-A") == 30.0 and q1.budget_of(runs, "Q1-B") is None
+    runs.append(run("dp_memoized", "a", 10, 20, 0.1, experiment="Q1-A", time_limit=60.0))
+    assert q1.budget_of(runs, "Q1-A") == 60.0          # several budgets (trial): the largest, for the figures
+
+
+def test_a_failed_median_is_judged_against_the_budget_of_its_own_runs():
+    # Times that double every 5 elements up to n = 30, then all five runs fail at n = 60. The
+    # exponential model predicts about 1 s at n = 60, and the failed median is only known to be
+    # above the budget of these runs: with 2 s the model underestimates, with 0.5 s it may not.
+    def runs_with(budget_at_60):
+        runs = []
+        for n, t in ((10, 0.001), (15, 0.002), (20, 0.004), (25, 0.008), (30, 0.016), (60, 3.0)):
+            for k in range(5):
+                limit = budget_at_60 if n == 60 else 2.0
+                runs.append(run("branch_and_bound_v2", f"i{n}_{k}", n, 2 * n, t, experiment="Q1-A",
+                                time_limit=limit, status="optimal" if n < 60 else "feasible"))
+        return runs
+    (challenge,) = q1.scaling(runs_with(2.0), "branch_and_bound_v2", 0.2)["challenge"]
+    assert challenge["observed"] is None and challenge["observed_low"] == math.inf
+    assert challenge["exponential"]["predicted"] == pytest.approx(1.024)
+    assert challenge["exponential"]["verdict"] == "underestimates"
+    (challenge,) = q1.scaling(runs_with(0.5), "branch_and_bound_v2", 0.2)["challenge"]
+    assert challenge["exponential"]["verdict"] == "weakly consistent"

@@ -1731,6 +1731,10 @@
    "0.3": 100
   }
  },
+ "budgets": {
+  "Q1-A": 30.0,
+  "Q1-B": 30.0
+ },
  "scaling": [
   {
    "method": "brute_force",

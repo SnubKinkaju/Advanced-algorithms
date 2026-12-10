@@ -59,7 +59,7 @@ if str(ROOT) not in sys.path:  # so that "python analysis/exact_methods.py" find
 
 from setcover import stats  # noqa: E402
 from setcover.results import (counts_in_success_rate, is_failure, is_overrun, is_success,  # noqa: E402
-                               memory_used, read_references, read_runs, z_ref)
+                               memory_used, read_references, read_runs, usable_cover, z_ref)
 
 RAW = ROOT / "results/raw"
 QUESTION = "exact-methods"
@@ -72,7 +72,6 @@ MIN_FIT_SIZES = 5
 PROBABILITIES = (0.1, 0.2, 0.3)
 RATIOS = (2, 4, 8)                                     # m / n in Q1-B
 H1A_RATIOS = (4, 8)
-BUDGET = 30.0                                          # generated instances
 ALPHA = 0.05
 N_RESAMPLES = 1000
 LABELS = {"brute_force": "Brute force", "dp_bottom_up": "DP, bottom-up", "dp_memoized": "DP, memoized",
@@ -88,6 +87,15 @@ def load(batch: Path) -> list[dict]:
 def ratio(run: dict) -> int:
     """m / n of a generated instance of Q1-B (an integer by construction)."""
     return round(run["m"] / run["n"])
+
+
+def budget_of(runs: list[dict], experiment: str) -> float | None:
+    """The largest budget of the exact runs of an experiment, read from the runs themselves
+    (budgets are set in campaign/budgets.json, never in the code). It only places the budget line
+    and the limits of the figures; every run keeps its own budget in the analysis. In the
+    campaign, all exact runs of Q1-A and Q1-B have the same budget."""
+    budgets = {r["time_limit"] for r in runs if r["experiment"] == experiment and r["method"] in EXACT}
+    return max(budgets) if budgets else None
 
 
 def time_or_inf(run: dict) -> float:
@@ -179,9 +187,11 @@ def scaling(runs: list[dict], method: str, p: float, seed: int = 0) -> dict:
     """Medians per size, both models, their bootstrap intervals at the challenge sizes, and the
     verdict of each model on each challenge size."""
     by_size = defaultdict(list)
+    budget = {}          # smallest budget of the runs of each size: a failed median is above it
     for r in runs:
         if r["experiment"] == "Q1-A" and r["method"] == method and r["p"] == p and counts_in_success_rate(r):
             by_size[r["n"]].append(time_or_inf(r))
+            budget[r["n"]] = min(budget.get(r["n"], math.inf), r["time_limit"])
     medians = {n: median_or_none(v) for n, v in sorted(by_size.items())}
     fit_sizes = [n for n in FIT_SIZES if medians.get(n) is not None]
     result = {"method": method, "p": p, "medians": {str(n): m for n, m in medians.items()},
@@ -226,7 +236,7 @@ def scaling(runs: list[dict], method: str, p: float, seed: int = 0) -> dict:
             pred = float(predict(models, name, [n])[0])
             pl, ph = float(low[j * len(challenge) + k]), float(high[j * len(challenge) + k])
             entry[name] = {"predicted": pred, "low": pl, "high": ph,
-                           "verdict": _verdict(obs_low, obs_high, pl, ph)}
+                           "verdict": _verdict(obs_low, obs_high, pl, ph, budget[n])}
         result["challenge"].append(entry)
     return result
 
@@ -260,7 +270,7 @@ def _median_interval(values, seed: int) -> tuple[float, float]:
     return float(meds[int(0.025 * (N_RESAMPLES - 1))]), float(meds[int(np.ceil(0.975 * (N_RESAMPLES - 1)))])
 
 
-def _verdict(obs_low, obs_high, pred_low, pred_high, budget: float = BUDGET) -> str:
+def _verdict(obs_low, obs_high, pred_low, pred_high, budget: float) -> str:
     """Compare the 95% interval of the observed median with the 95% interval of the prediction,
     with the categories of ESA [Pushak et al. 2020]: strongly consistent when the prediction
     interval contains the observed one, weakly consistent when they overlap, otherwise the model
@@ -283,7 +293,7 @@ def find_vs_prove(runs: list[dict], method: str = "branch_and_bound_v2") -> dict
     """best_time / time over the successful runs of the method, and how often the greedy cover
     was already optimal (generated instances, where greedy ran on the same instance)."""
     greedy = {(r["experiment"], r["instance"]): r["size"] for r in runs
-              if r["method"] == "greedy" and r["run_status"] == "ok" and r["size"] is not None}
+              if r["method"] == "greedy" and usable_cover(r)}
     done = [r for r in runs if r["method"] == method and is_success(r) and r["best_time"] is not None]
     ratios = sorted(r["best_time"] / r["time"] for r in done if r["time"] > 0)
     generated = [r for r in done if (r["experiment"], r["instance"]) in greedy]
@@ -449,6 +459,7 @@ def analyze(batch: Path, references: Path | None = None) -> dict:
                  "overruns": sum(is_overrun(r) for r in runs)},
         "success_rates": rates,
         "largest_solved_size": largest_solved_size(rates),
+        "budgets": {e: budget_of(runs, e) for e in ("Q1-A", "Q1-B")},   # for the figures only
         "scaling": [scaling(runs, m, p) for m in EXACT for p in PROBABILITIES
                     if any(r["method"] == m and r["p"] == p and r["experiment"] == "Q1-A" for r in runs)],
         "find_vs_prove": {m: find_vs_prove(runs, m) for m in ("branch_and_bound", "branch_and_bound_v2")},
@@ -639,7 +650,7 @@ def draw_scaling(result: dict, output: Path) -> None:
                 color = plotting.METHODS[s["method"]][0]
                 ax.plot(grid, predict(s["models"], "exponential", grid), color=color, lw=0.7, ls="--")
                 ax.plot(grid, predict(s["models"], "polynomial", grid), color=color, lw=0.7, ls=":")
-        ax.axhline(BUDGET, color="black", lw=0.5)
+        ax.axhline(result["budgets"]["Q1-A"], color="black", lw=0.5)
         ax.axvline(55, color="#999999", lw=0.5)
         ax.set_yscale("log")
         ax.set_ylim(1e-5, 1e3)
@@ -707,7 +718,7 @@ def draw_solved_over_time(result: dict, output: Path) -> None:
             times = by_method[m]["times"]
             if times:
                 shown.add(m)
-                plotting.curve(ax, [times[0]] + times + [BUDGET], [0] + list(range(1, len(times) + 1)) + [len(times)],
+                plotting.curve(ax, [times[0]] + times + [result["budgets"][experiment]], [0] + list(range(1, len(times) + 1)) + [len(times)],
                                m, drawstyle="steps-post")
         ax.set_xscale("log")
         ax.set_xlabel("Time (s)")
@@ -772,13 +783,14 @@ def draw_paired(result: dict, runs_h1a: dict, output: Path) -> None:
     from analysis import plotting
     if runs_h1a["dp"]:
         fig, ax = plt.subplots(figsize=plotting.HALF)
-        _paired_axes(ax, runs_h1a["v2"], runs_h1a["dp"], BUDGET, "B&B v2 time (s)", "DP, bottom-up time (s)")
+        _paired_axes(ax, runs_h1a["v2"], runs_h1a["dp"], result["budgets"]["Q1-B"], "B&B v2 time (s)",
+                     "DP, bottom-up time (s)")
         _save(fig, output, "h1a-paired")
     pair = result["paired_v1_v2"]
     if pair:
         fig, axes = plt.subplots(1, len(pair), figsize=plotting.FULL)
         for ax, (e, v) in zip(np.atleast_1d(axes), pair.items()):
-            _paired_axes(ax, v["v1"], v["v2"], BUDGET, "B&B v1 time (s)", "B&B v2 time (s)")
+            _paired_axes(ax, v["v1"], v["v2"], result["budgets"][e], "B&B v1 time (s)", "B&B v2 time (s)")
             ax.set_title(e)
         _save(fig, output, "v1-v2-paired")
 
