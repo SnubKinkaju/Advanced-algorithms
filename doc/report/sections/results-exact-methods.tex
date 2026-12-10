@@ -1,22 +1,109 @@
 % Author: Badis
 % Protocol question Q1, hypotheses H1a and H1b
-% Script: analysis/exact_methods.py, figures in results/figures/exact-methods/
+% Script: analysis/exact_methods.py, figures and tables in results/figures/exact-methods/
 % Checklist questions: 6, 7
-% Structure (same for every results section):
-%   1. First sentence: the question and its label ("This section answers Q1: ...").
-%   2. Setup in two or three sentences (instances, methods, budget). Details stay in Section 4.
-%   3. Each figure or table, followed by what it shows, with numbers.
-%   4. The decision on each hypothesis, stated plainly, even when it is refuted.
-% Numbers come only from the main runs, never from the trial CSV or a personal machine.
-% Content from the protocol:
-%   - success rate as a function of n, per method and per p, with 95% Wilson intervals;
-%   - scaling of the median time: exponential and polynomial fits, challenged on larger sizes;
-%   - branch and bound v2: time to find the optimum against time to prove it;
-%   - effect of m/n (Q1-B);
-%   - peak memory of dynamic programming;
-%   - decisions on H1a (Wilcoxon against branch and bound v2, wins, ties, losses) and H1b.
+% Every number below comes from results/figures/exact-methods/summary.txt (main runs).
 
 \subsection{Limits of the exact methods}
 \label{sec:results-exact-methods}
 
-\towrite{Badis}
+This section answers Q1: up to which size does each exact method prove the optimum within its budget, and how does its running time grow with the size? We ran brute force, both dynamic programmings and both branch-and-bound versions on the 330 generated instances of Q1-A ($m = 2n$) and the 180 instances of Q1-B ($n \le 20$, $m/n \in \{2, 4, 8\}$), with 30\,s per run, and on the benchmarks of Q1-C (Section~\ref{sec:protocol}). The three experiments contain 2\,908 runs, of which 510 are the single greedy run per generated instance used in Q3. Of the exact runs, 280 were not made because of the rule for skipping larger sizes; no run overran its budget and no run crashed.
+
+\paragraph{Success rates.}
+Table~\ref{tab:q1-success} and Figure~\ref{fig:q1-success} show that, for $p \le 0.2$, the two branch-and-bound versions reach larger sizes than the other exact methods. Branch and bound v2 solves more than half of the instances up to $n = 80$ for $p = 0.1$ and up to $n = 100$, the largest size, for $p = 0.2$ and $p = 0.3$. Branch and bound v1 stops one size earlier for $p = 0.1$ (70) and $p = 0.2$ (80). Brute force depends strongly on the density: it reaches $n = 25$ for $p = 0.1$, $n = 50$ for $p = 0.2$ and $n = 100$ for $p = 0.3$, since a denser instance has a smaller optimum and brute force only explores collections smaller than the optimum. Memoized dynamic programming stops between $n = 20$ and $n = 30$: all its 29 failures come from its memo reaching its limit of $2^{20}$ states. Bottom-up dynamic programming only runs for $n \le 20$, since it refuses instances that need more than $2^{20}$ states, and it solves all of them. The density therefore decides which method reaches which size, and for every density no exact method goes further than branch and bound v2.
+
+\begin{table}[H]
+\centering
+\caption{Instances solved within 30\,s over instances run, Q1-A. A dash: not run, because more than half of the instances of a smaller size failed. Bottom-up dynamic programming only runs for $n \le 20$.}
+\label{tab:q1-success}
+\small
+\resizebox{\textwidth}{!}{\input{../../results/figures/exact-methods/q1-success.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/success-rate.pdf}
+\caption{Success rate on Q1-A as a function of $n$, one panel per $p$, 10 instances per point, with 95\% Wilson intervals. Sizes that were not run have no point.}
+\label{fig:q1-success}
+\end{figure}
+
+\paragraph{Growth of the running time.}
+Following the protocol, we fitted an exponential model $a \cdot b^n$ and a polynomial model $a \cdot n^b$ to the median running times of the 7 sizes $n \le 50$ of Q1-A, by least squares on the running times with the Levenberg-Marquardt algorithm, as in \cite{hoos2009,pushak2020}. We then compared their predictions at $n \in \{60, 70, 80, 100\}$ with the observed medians. Both have a 95\% bootstrap interval, in which the instances are resampled within each size \cite{hoos2009}, and we use the categories of the Empirical Scaling Analyzer \cite{pushak2020}: a prediction is strongly consistent when its interval contains the interval of the observed median, weakly consistent when the two intervals overlap, and otherwise it under- or overestimates. Table~\ref{tab:q1-models} gives the models and Figure~\ref{fig:q1-scaling} the medians. Six settings get no model, because fewer than 5 of their fitting sizes have a median: brute force with $p = 0.1$, bottom-up dynamic programming for every $p$, and memoized dynamic programming with $p \le 0.2$.
+
+For branch and bound v2, the exponential model is consistent with all 12 challenge medians (9 strongly), and the polynomial model with 11 of them; it underestimates $n = 80$ for $p = 0.2$. For branch and bound v1, each model is consistent with 9 of its 11 challenge medians, and both underestimate $n = 60$ and $n = 70$ for $p = 0.3$. For brute force, both models are consistent with all 5 challenge medians. These agreements are weak evidence, however, because the prediction intervals are wide: for branch and bound v2 with $p = 0.3$, the exponential model predicts between 0.05\,s and $1.9 \times 10^4$\,s at $n = 100$. The intervals of the growth rates are wide for the same reason, and those of brute force (from 1.10 to 1.34 for the base $b$ of the exponential model) overlap those of branch and bound v2 (from 1.03 to 1.28), so we do not claim that one grows faster than the other. Two causes explain this uncertainty. Q1-A fits on 7 sizes, fewer than the 11 recommended \cite{pushak2020}, as the protocol states. And up to $n = 20$, the median time of both branch-and-bound versions stays between 1.3 and 1.6\,ms on Q1-A for every $p$, almost all of it in the call to HiGHS (median \texttt{lp\_time} 1.4\,ms), so the smallest sizes show this fixed cost instead of the growth of the search. Our data therefore show that the running time of every exact method grows quickly with $n$, but they cannot tell an exponential growth from a polynomial one of high degree.
+
+\begin{table}[H]
+\centering
+\caption{Models of the median running time (s) fitted on the sizes $n \le 50$ of Q1-A.}
+\label{tab:q1-models}
+\small
+\input{../../results/figures/exact-methods/q1-models.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/scaling.pdf}
+\caption{Median running time on Q1-A, one panel per $p$, 10 instances per size; a median is drawn only when more than half of the instances succeed. Dashed lines: exponential models; dotted lines: polynomial models, both fitted on $n \le 50$ (left of the grey line). Black line: budget of 30\,s.}
+\label{fig:q1-scaling}
+\end{figure}
+
+\paragraph{Time to find the optimum and time to prove it.}
+For the exact TSP solver Concorde, Mu et al.\ compared the time until an optimal tour is first found with the total running time \cite{mu2018}, and an earlier study found that the first one is 77 to 97\% of the second on random uniform instances \cite{hoos2015}. Branch and bound shows the opposite. Over the 517 successful runs of branch and bound v2, the median ratio of \texttt{best\_time} to the running time is 0.012, and 74\% of the runs find their final cover in the first 10\% of their time (Figure~\ref{fig:q1-find-prove}). On the generated instances, the greedy cover is already optimal on 335 of the 499 successful runs, and 205 runs prove it at the root, without any node. At $n = 100$, the median time to find the optimum is 0.11\,ms, against 5.8\,s to prove it. Almost all the running time of branch and bound is therefore spent on the proof, which suggests that a stronger lower bound would help it more than a better first cover.
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/find-vs-prove.pdf}
+\caption{Left: median of the time to find the optimum (\texttt{best\_time}) and of the time to prove it (running time) of branch and bound v2 over its successful runs of Q1-A, per $n$. Right: share of the successful runs of Q1 (all experiments) whose ratio \texttt{best\_time}\,/\,time is below a given value.}
+\label{fig:q1-find-prove}
+\end{figure}
+
+\paragraph{Effect of $m/n$ and memory.}
+On Q1-B, all 900 runs of the exact methods prove the optimum, so the effect of $m$ shows only in the running times (Figure~\ref{fig:q1-ratio}). At $n = 20$, going from $m/n = 2$ to $m/n = 8$ multiplies the median time of bottom-up dynamic programming by 22 (0.13\,s to 2.8\,s), of memoized dynamic programming by 49 (0.21\,s to 10.1\,s), and of brute force by 6 (0.011\,s to 0.071\,s), while branch and bound v2 goes from 1.5\,ms to 6.7\,ms. Dynamic programming also pays in memory: bottom-up dynamic programming uses a median of 23.7\,MB at $n = 20$, and memoized dynamic programming 95.6\,MB at $n = 25$, where 9 of its 30 runs reach its limit of states.
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/ratio-m-n.pdf}
+\caption{Median running time on Q1-B, one panel per $m/n$, 10 instances per point. Every run succeeds.}
+\label{fig:q1-ratio}
+\end{figure}
+
+\paragraph{Hypothesis H1a.}
+H1a is refuted. On the 120 instances of Q1-B with $m/n \in \{4, 8\}$, bottom-up dynamic programming is faster than branch and bound v2 on 10 instances and slower on 110, and its median time is 26 times larger. The one-sided Wilcoxon test that it is faster gives $p = 1.0$, with both rules for the ties (there is no tie). It is also slower than branch and bound v1 on 110 instances and than brute force on 116. Bottom-up dynamic programming is faster only than memoized dynamic programming, on all 120 instances. Memoized dynamic programming, reported without a test, is slower than branch and bound v1 and v2 on all 120 instances and than brute force on 119. Figure~\ref{fig:q1-h1a} shows the size of the gap: on these instances branch and bound v2 needs a few milliseconds, while dynamic programming fills up to $2^{20}$ states. A small $n$ is therefore not enough to make dynamic programming the fastest exact method on our instances.
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/h1a-paired.pdf}
+\caption{Running times of bottom-up dynamic programming against branch and bound v2 on the 120 instances of H1a, one point per instance. Solid line: same time; dashed lines: 10 times faster or slower.}
+\label{fig:q1-h1a}
+\end{figure}
+
+\paragraph{Hypothesis H1b and benchmarks.}
+H1b is confirmed. Brute force proves the optimum of STS27 (18 subsets) in 29.3\,s on the file order and in 29.6\,s on shuffle 1, after $2.44 \times 10^8$ nodes, while bottom-up dynamic programming refuses STS27 at once, since it would need $2^{117}$ states. On STS45, brute force fails on both orders at 600\,s after about $4.7 \times 10^9$ nodes, as the count of $3.4 \times 10^{13}$ collections predicted. Table~\ref{tab:q1-benchmarks} gives the results of both branch-and-bound versions on the benchmarks. Both prove E1 to E5 (optimum 5), and v2 does it 2 to 6 times faster than v1 (0.6 to 1.4\,s against 1.4 to 7.8\,s). It also explores fewer nodes, from 6\,574 to 20\,086 against 11\,031 to 57\,212 for v1, so its stronger bounds, and not only its cheaper nodes, explain the gain. Both also prove STS9 to STS45, the latter in 7.6 to 8.6\,s. They prove none of the CLR, CYC and larger STS instances in 60\,s: there, the root lower bound stays far below the best cover (for CYC8, 256 against 364), so the search cannot close the gap. On STS81, both versions hold the optimum 61 without proving it, which is again a failure of the lower bound, not of the search for a good cover.
+
+\begin{table}[H]
+\centering
+\caption{Branch and bound on the benchmarks, 60\,s, file order / shuffle 1: size and time when the optimum is proved, otherwise size of the best cover and root lower bound (LB).}
+\label{tab:q1-benchmarks}
+\small
+\input{../../results/figures/exact-methods/q1-benchmarks.tex}
+\end{table}
+
+\paragraph{Version 1 against version 2, and failures.}
+Figure~\ref{fig:q1-v1-v2} compares the two branch-and-bound versions instance by instance. On Q1-A, version 2 is faster on 249 of the 330 instances, slower on 70, and both reach the budget on 11 (a failure, or a size that was not run); its median speed-up is 1.21. On Q1-B, where both need about 1.5\,ms, version 2 is faster on 100 of the 180 instances and the median speed-up is 1.00. Figure~\ref{fig:q1-solved} gives the number of instances solved as a function of time, which keeps the failures in view instead of averaging only the solved runs.
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/v1-v2-paired.pdf}
+\caption{Running times of branch and bound v2 against v1, one point per instance of Q1-A (left) and Q1-B (right). A failed run is placed at the budget of 30\,s. Solid line: same time; dashed lines: 10 times faster or slower.}
+\label{fig:q1-v1-v2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics{exact-methods/solved-over-time.pdf}
+\caption{Number of instances solved within a given time, Q1-A (330 instances, of which bottom-up dynamic programming runs only the 90 with $n \le 20$) and Q1-B (180 instances). A run that fails or is not made never counts as solved.}
+\label{fig:q1-solved}
+\end{figure}
+
+\paragraph{Summary.}
+No exact method reaches larger sizes than branch and bound v2, which solves most instances up to $n = 100$ for $p \ge 0.2$, and it is faster than v1 on 249 of the 330 instances of Q1-A (median speed-up 1.21). Its limit is the proof, not the search for the optimum, which it usually holds from the start. Dynamic programming is limited by its $2^n$ states and is never the fastest exact method on our instances (H1a refuted), while brute force proves STS27 within its budget as expected (H1b confirmed).

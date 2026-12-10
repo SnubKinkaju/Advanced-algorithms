@@ -1,0 +1,178 @@
+Runs: {'total': 2908, 'by_experiment': {'Q1-A': 1740, 'Q1-B': 1080, 'Q1-C': 88}, 'not_run': 280, 'not_ok': 0, 'overruns': 0}
+
+Largest n with more than half of the instances solved (Q1-A):
+  brute_force          p=0.1: 25  p=0.2: 50  p=0.3: 100
+  dp_bottom_up         p=0.1: 20  p=0.2: 20  p=0.3: 20
+  dp_memoized          p=0.1: 20  p=0.2: 25  p=0.3: 30
+  branch_and_bound     p=0.1: 70  p=0.2: 80  p=0.3: 100
+  branch_and_bound_v2  p=0.1: 80  p=0.2: 100  p=0.3: 100
+
+Scaling models (fit on n <= 50, challenge on n >= 60):
+  brute_force          p=0.1: no model (4 sizes with a median among the fitting sizes)
+  brute_force          p=0.2: exp a=0.001 b=1.2073 [1.1486, 1.3406] (rmse 0.0622 s); poly a=8.84e-14 b=8.33 [5.88, 13.18] (rmse 0.0109 s)
+      n=60: observed -- [29.9, > budget]  exp 81.4 [40, 307] weakly consistent  poly 56.4 [29.2, 184] weakly consistent
+  brute_force          p=0.3: exp a=4.05e-05 b=1.1727 [1.0958, 1.3194] (rmse 0.000241 s); poly a=1.49e-13 b=7.00 [3.57, 12.48] (rmse 0.000742 s)
+      n=60: observed 0.893 [0.788, 1.01]  exp 0.575 [0.139, 5.03] strongly consistent  poly 0.418 [0.105, 3.09] strongly consistent
+      n=70: observed 1.66 [1.63, 1.79]  exp 2.83 [0.344, 79.1] strongly consistent  poly 1.23 [0.187, 19.9] strongly consistent
+      n=80: observed 4.11 [2.79, 5.64]  exp 13.9 [0.875, 1.39e+03] strongly consistent  poly 3.14 [0.3, 114] strongly consistent
+      n=100: observed 19.8 [8.21, > budget]  exp 337 [5.54, 3.56e+05] weakly consistent  poly 15 [0.66, 1.95e+03] weakly consistent
+  dp_bottom_up         p=0.1: no model (3 sizes with a median among the fitting sizes)
+  dp_bottom_up         p=0.2: no model (3 sizes with a median among the fitting sizes)
+  dp_bottom_up         p=0.3: no model (3 sizes with a median among the fitting sizes)
+  dp_memoized          p=0.1: no model (3 sizes with a median among the fitting sizes)
+  dp_memoized          p=0.2: no model (4 sizes with a median among the fitting sizes)
+  dp_memoized          p=0.3: exp a=3.59e-05 b=1.4717 [1.4106, 1.5357] (rmse 0.00307 s); poly a=1.08e-15 b=10.53 [9.33, 11.74] (rmse 0.0105 s)
+  branch_and_bound     p=0.1: exp a=0.00044 b=1.1233 [1.0372, 1.2826] (rmse 0.00715 s); poly a=1.06e-09 b=4.79 [1.38, 11.14] (rmse 0.0053 s)
+      n=60: observed 2.02 [0.871, 5.3]  exp 0.47 [0.0296, 6.34] strongly consistent  poly 0.351 [0.0283, 4.13] weakly consistent
+      n=70: observed 13.5 [8.9, > budget]  exp 1.5 [0.0432, 67.9] weakly consistent  poly 0.735 [0.0351, 20.3] weakly consistent
+      n=80: observed -- [> budget, > budget]  exp 4.81 [0.0656, 874] weakly consistent  poly 1.39 [0.0422, 87.8] weakly consistent
+  branch_and_bound     p=0.2: exp a=3.17e-05 b=1.1635 [1.0927, 1.2574] (rmse 0.000775 s); poly a=2.24e-13 b=6.73 [3.48, 10.52] (rmse 0.00118 s)
+      n=60: observed 0.19 [0.132, 0.253]  exp 0.28 [0.142, 0.59] weakly consistent  poly 0.21 [0.11, 0.417] strongly consistent
+      n=70: observed 2.83 [0.733, 5.77]  exp 1.27 [0.349, 5.53] weakly consistent  poly 0.594 [0.191, 2.01] weakly consistent
+      n=80: observed 11.2 [7.8, 14.5]  exp 5.79 [0.851, 54.4] strongly consistent  poly 1.46 [0.302, 8.19] weakly consistent
+      n=100: observed -- [25.9, > budget]  exp 120 [4.96, 5.31e+03] weakly consistent  poly 6.56 [0.666, 85.7] weakly consistent
+  branch_and_bound     p=0.3: exp a=0.000163 b=1.0919 [1.0618, 1.1711] (rmse 0.00117 s); poly a=3.34e-09 b=3.88 [2.15, 8.42] (rmse 0.00148 s)
+      n=60: observed 0.291 [0.253, 0.35]  exp 0.032 [0.0188, 0.0988] underestimates  poly 0.0268 [0.0146, 0.0952] underestimates
+      n=70: observed 0.635 [0.562, 0.755]  exp 0.0771 [0.0349, 0.479] underestimates  poly 0.0488 [0.0209, 0.349] underestimates
+      n=80: observed 0.976 [0.863, 1.27]  exp 0.186 [0.0649, 2.33] strongly consistent  poly 0.082 [0.028, 1.07] weakly consistent
+      n=100: observed 2.03 [1.56, 2.84]  exp 1.08 [0.22, 54.7] strongly consistent  poly 0.195 [0.0463, 7.03] strongly consistent
+  branch_and_bound_v2  p=0.1: exp a=0.000187 b=1.1119 [1.0319, 1.2431] (rmse 0.00148 s); poly a=1.23e-09 b=4.40 [1.15, 9.78] (rmse 0.00124 s)
+      n=60: observed 0.377 [0.17, 0.924]  exp 0.108 [0.00954, 0.928] strongly consistent  poly 0.0833 [0.00892, 0.629] weakly consistent
+      n=70: observed 2.16 [1.3, 7.28]  exp 0.312 [0.0131, 8] strongly consistent  poly 0.164 [0.0106, 2.8] weakly consistent
+      n=80: observed 20.6 [5, 26.2]  exp 0.902 [0.0179, 71.2] strongly consistent  poly 0.296 [0.0124, 10.4] weakly consistent
+      n=100: observed -- [> budget, > budget]  exp 7.52 [0.0338, 5.38e+03] weakly consistent  poly 0.79 [0.016, 91] weakly consistent
+  branch_and_bound_v2  p=0.2: exp a=7.59e-05 b=1.1264 [1.0859, 1.1992] (rmse 0.000688 s); poly a=3.76e-11 b=5.23 [3.23, 8.64] (rmse 0.00105 s)
+      n=60: observed 0.0942 [0.0636, 0.12]  exp 0.0959 [0.0641, 0.208] weakly consistent  poly 0.0756 [0.0502, 0.16] strongly consistent
+      n=70: observed 1.11 [0.279, 2.3]  exp 0.315 [0.147, 1.29] weakly consistent  poly 0.169 [0.0833, 0.593] weakly consistent
+      n=80: observed 4.94 [3.49, 5.94]  exp 1.04 [0.337, 7.96] strongly consistent  poly 0.341 [0.129, 1.93] underestimates
+      n=100: observed 16.6 [11.5, 20.3]  exp 11.2 [1.77, 309] strongly consistent  poly 1.09 [0.266, 13] weakly consistent
+  branch_and_bound_v2  p=0.3: exp a=0.000203 b=1.0831 [1.0435, 1.2812] (rmse 0.00117 s); poly a=1.75e-08 b=3.41 [1.35, 11.34] (rmse 0.00146 s)
+      n=60: observed 0.203 [0.161, 0.245]  exp 0.0243 [0.0102, 0.689] strongly consistent  poly 0.0202 [0.00837, 0.46] strongly consistent
+      n=70: observed 0.379 [0.316, 0.418]  exp 0.054 [0.0152, 10.4] strongly consistent  poly 0.0341 [0.0104, 3.24] strongly consistent
+      n=80: observed 0.489 [0.406, 0.724]  exp 0.12 [0.0227, 133] strongly consistent  poly 0.0538 [0.0124, 15.8] strongly consistent
+      n=100: observed 0.765 [0.573, 1.33]  exp 0.592 [0.0506, 1.89e+04] strongly consistent  poly 0.115 [0.0166, 204] strongly consistent
+
+Time to find / time to prove:
+  branch_and_bound: 501 successful runs, median best_time/time 0.0117, quartiles [0.008064149417872424, 0.19154186644052643], share < 0.1: 0.729, greedy optimal on 327/483 generated runs, proved at the root on 205; with nodes > 0: 296 runs, median ratio 0.0283, share < 0.1: 0.541
+  branch_and_bound_v2: 517 successful runs, median best_time/time 0.0119, quartiles [0.008643926751597732, 0.1605866303676388], share < 0.1: 0.735, greedy optimal on 335/499 generated runs, proved at the root on 205; with nodes > 0: 312 runs, median ratio 0.0263, share < 0.1: 0.561
+
+H1a (120 instances): confirmed = False
+  DP bottom-up vs brute_force: 4 wins, 0 ties, 116 losses, median time ratio 9.85
+  DP bottom-up vs branch_and_bound: 10 wins, 0 ties, 110 losses, median time ratio 25.8
+  DP bottom-up vs branch_and_bound_v2: 10 wins, 0 ties, 110 losses, median time ratio 26, one-sided Wilcoxon p = 1 (Pratt 1)
+  DP bottom-up vs dp_memoized: 120 wins, 0 ties, 0 losses, median time ratio 0.32
+  DP memoized vs brute_force: 1 wins, 0 ties, 119 losses (no test)
+  DP memoized vs branch_and_bound: 0 wins, 0 ties, 120 losses (no test)
+  DP memoized vs branch_and_bound_v2: 0 wins, 0 ties, 120 losses (no test)
+
+H1b: confirmed = True
+  STS27: [{'shuffle': 0, 'status': 'optimal', 'success': True, 'time': 29.347858374996576, 'nodes': 243708283, 'size': 18, 'lower_bound': 18}, {'shuffle': 1, 'status': 'optimal', 'success': True, 'time': 29.628119625034742, 'nodes': 243614658, 'size': 18, 'lower_bound': 18}]
+  STS45: [{'shuffle': 0, 'status': 'none', 'success': False, 'time': 600.0003387920442, 'nodes': 4647828480, 'size': None, 'lower_bound': 10}, {'shuffle': 1, 'status': 'none', 'success': False, 'time': 600.0000907910289, 'nodes': 4699940864, 'size': None, 'lower_bound': 10}]
+  DP bottom-up on STS27: [{'shuffle': 1, 'status': 'none', 'stop_reason': 'too_large'}, {'shuffle': 0, 'status': 'none', 'stop_reason': 'too_large'}]
+
+B&B v1 against v2 (paired, budget for failures):
+  Q1-A: 330 instances, v2 faster on 249, v1 faster on 70, median speed-up of v2 1.21
+  Q1-B: 180 instances, v2 faster on 100, v1 faster on 80, median speed-up of v2 1.00
+
+Q1-B, median time per method, m/n and n:
+  brute_force          m/n=2 n=10: 10/10 solved, median 0.000285 s
+  brute_force          m/n=2 n=12: 10/10 solved, median 0.000687 s
+  brute_force          m/n=2 n=14: 10/10 solved, median 0.00133 s
+  brute_force          m/n=2 n=16: 10/10 solved, median 0.004 s
+  brute_force          m/n=2 n=18: 10/10 solved, median 0.00604 s
+  brute_force          m/n=2 n=20: 10/10 solved, median 0.0112 s
+  brute_force          m/n=4 n=10: 10/10 solved, median 0.000298 s
+  brute_force          m/n=4 n=12: 10/10 solved, median 0.000761 s
+  brute_force          m/n=4 n=14: 10/10 solved, median 0.00337 s
+  brute_force          m/n=4 n=16: 10/10 solved, median 0.00557 s
+  brute_force          m/n=4 n=18: 10/10 solved, median 0.0122 s
+  brute_force          m/n=4 n=20: 10/10 solved, median 0.0239 s
+  brute_force          m/n=8 n=10: 10/10 solved, median 0.000807 s
+  brute_force          m/n=8 n=12: 10/10 solved, median 0.00275 s
+  brute_force          m/n=8 n=14: 10/10 solved, median 0.00432 s
+  brute_force          m/n=8 n=16: 10/10 solved, median 0.0182 s
+  brute_force          m/n=8 n=18: 10/10 solved, median 0.0255 s
+  brute_force          m/n=8 n=20: 10/10 solved, median 0.0713 s
+  dp_bottom_up         m/n=2 n=10: 10/10 solved, median 0.000301 s
+  dp_bottom_up         m/n=2 n=12: 10/10 solved, median 0.000996 s
+  dp_bottom_up         m/n=2 n=14: 10/10 solved, median 0.00361 s
+  dp_bottom_up         m/n=2 n=16: 10/10 solved, median 0.0129 s
+  dp_bottom_up         m/n=2 n=18: 10/10 solved, median 0.0375 s
+  dp_bottom_up         m/n=2 n=20: 10/10 solved, median 0.127 s
+  dp_bottom_up         m/n=4 n=10: 10/10 solved, median 0.000888 s
+  dp_bottom_up         m/n=4 n=12: 10/10 solved, median 0.00431 s
+  dp_bottom_up         m/n=4 n=14: 10/10 solved, median 0.015 s
+  dp_bottom_up         m/n=4 n=16: 10/10 solved, median 0.063 s
+  dp_bottom_up         m/n=4 n=18: 10/10 solved, median 0.201 s
+  dp_bottom_up         m/n=4 n=20: 10/10 solved, median 0.684 s
+  dp_bottom_up         m/n=8 n=10: 10/10 solved, median 0.00189 s
+  dp_bottom_up         m/n=8 n=12: 10/10 solved, median 0.00973 s
+  dp_bottom_up         m/n=8 n=14: 10/10 solved, median 0.0422 s
+  dp_bottom_up         m/n=8 n=16: 10/10 solved, median 0.179 s
+  dp_bottom_up         m/n=8 n=18: 10/10 solved, median 0.695 s
+  dp_bottom_up         m/n=8 n=20: 10/10 solved, median 2.83 s
+  dp_memoized          m/n=2 n=10: 10/10 solved, median 0.000688 s
+  dp_memoized          m/n=2 n=12: 10/10 solved, median 0.00221 s
+  dp_memoized          m/n=2 n=14: 10/10 solved, median 0.00809 s
+  dp_memoized          m/n=2 n=16: 10/10 solved, median 0.0282 s
+  dp_memoized          m/n=2 n=18: 10/10 solved, median 0.0715 s
+  dp_memoized          m/n=2 n=20: 10/10 solved, median 0.205 s
+  dp_memoized          m/n=4 n=10: 10/10 solved, median 0.00258 s
+  dp_memoized          m/n=4 n=12: 10/10 solved, median 0.0127 s
+  dp_memoized          m/n=4 n=14: 10/10 solved, median 0.0447 s
+  dp_memoized          m/n=4 n=16: 10/10 solved, median 0.192 s
+  dp_memoized          m/n=4 n=18: 10/10 solved, median 0.642 s
+  dp_memoized          m/n=4 n=20: 10/10 solved, median 2.27 s
+  dp_memoized          m/n=8 n=10: 10/10 solved, median 0.00574 s
+  dp_memoized          m/n=8 n=12: 10/10 solved, median 0.029 s
+  dp_memoized          m/n=8 n=14: 10/10 solved, median 0.129 s
+  dp_memoized          m/n=8 n=16: 10/10 solved, median 0.592 s
+  dp_memoized          m/n=8 n=18: 10/10 solved, median 2.4 s
+  dp_memoized          m/n=8 n=20: 10/10 solved, median 10.1 s
+  branch_and_bound     m/n=2 n=10: 10/10 solved, median 0.00136 s
+  branch_and_bound     m/n=2 n=12: 10/10 solved, median 0.00139 s
+  branch_and_bound     m/n=2 n=14: 10/10 solved, median 0.00143 s
+  branch_and_bound     m/n=2 n=16: 10/10 solved, median 0.00143 s
+  branch_and_bound     m/n=2 n=18: 10/10 solved, median 0.00147 s
+  branch_and_bound     m/n=2 n=20: 10/10 solved, median 0.00149 s
+  branch_and_bound     m/n=4 n=10: 10/10 solved, median 0.00143 s
+  branch_and_bound     m/n=4 n=12: 10/10 solved, median 0.00145 s
+  branch_and_bound     m/n=4 n=14: 10/10 solved, median 0.00149 s
+  branch_and_bound     m/n=4 n=16: 10/10 solved, median 0.00155 s
+  branch_and_bound     m/n=4 n=18: 10/10 solved, median 0.0016 s
+  branch_and_bound     m/n=4 n=20: 10/10 solved, median 0.00166 s
+  branch_and_bound     m/n=8 n=10: 10/10 solved, median 0.00153 s
+  branch_and_bound     m/n=8 n=12: 10/10 solved, median 0.00158 s
+  branch_and_bound     m/n=8 n=14: 10/10 solved, median 0.00169 s
+  branch_and_bound     m/n=8 n=16: 10/10 solved, median 0.00178 s
+  branch_and_bound     m/n=8 n=18: 10/10 solved, median 0.00425 s
+  branch_and_bound     m/n=8 n=20: 10/10 solved, median 0.0108 s
+  branch_and_bound_v2  m/n=2 n=10: 10/10 solved, median 0.00136 s
+  branch_and_bound_v2  m/n=2 n=12: 10/10 solved, median 0.00138 s
+  branch_and_bound_v2  m/n=2 n=14: 10/10 solved, median 0.00144 s
+  branch_and_bound_v2  m/n=2 n=16: 10/10 solved, median 0.00144 s
+  branch_and_bound_v2  m/n=2 n=18: 10/10 solved, median 0.00149 s
+  branch_and_bound_v2  m/n=2 n=20: 10/10 solved, median 0.00153 s
+  branch_and_bound_v2  m/n=4 n=10: 10/10 solved, median 0.00146 s
+  branch_and_bound_v2  m/n=4 n=12: 10/10 solved, median 0.00145 s
+  branch_and_bound_v2  m/n=4 n=14: 10/10 solved, median 0.0015 s
+  branch_and_bound_v2  m/n=4 n=16: 10/10 solved, median 0.00157 s
+  branch_and_bound_v2  m/n=4 n=18: 10/10 solved, median 0.00164 s
+  branch_and_bound_v2  m/n=4 n=20: 10/10 solved, median 0.00168 s
+  branch_and_bound_v2  m/n=8 n=10: 10/10 solved, median 0.00152 s
+  branch_and_bound_v2  m/n=8 n=12: 10/10 solved, median 0.00159 s
+  branch_and_bound_v2  m/n=8 n=14: 10/10 solved, median 0.0017 s
+  branch_and_bound_v2  m/n=8 n=16: 10/10 solved, median 0.00186 s
+  branch_and_bound_v2  m/n=8 n=18: 10/10 solved, median 0.00315 s
+  branch_and_bound_v2  m/n=8 n=20: 10/10 solved, median 0.00665 s
+
+Memory of dynamic programming (Q1-A, MB):
+  dp_bottom_up   n=10: median 0.0, max 0.0, memory limit on 0 of 30 runs
+  dp_bottom_up   n=15: median 0.0, max 0.1, memory limit on 0 of 30 runs
+  dp_bottom_up   n=20: median 23.7, max 26.4, memory limit on 0 of 30 runs
+  dp_memoized    n=10: median 0.0, max 0.0, memory limit on 0 of 30 runs
+  dp_memoized    n=15: median 0.1, max 3.9, memory limit on 0 of 30 runs
+  dp_memoized    n=20: median 10.0, max 47.0, memory limit on 0 of 30 runs
+  dp_memoized    n=25: median 95.6, max 188.1, memory limit on 9 of 30 runs
+  dp_memoized    n=30: median 172.7, max 190.7, memory limit on 10 of 20 runs
+  dp_memoized    n=40: median 175.7, max 180.7, memory limit on 10 of 10 runs
