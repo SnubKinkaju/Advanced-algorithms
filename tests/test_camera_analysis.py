@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from analysis.cameras import ROOT, analyze, export
+from analysis.cameras import (FOV_HALLS, ROOT, analyze, average_ranks, compare_ranks, export,
+                              reach_curves, table_cells)
+from setcover.results import HEURISTIC, Reference, parse_run, read_manifest
 from test_results import base_run, write_csv, write_jsonl
 
 HALL = "camera_small"
@@ -205,6 +207,121 @@ def test_export_writes_the_files_of_the_report(tmp_path):
         assert (output / name).exists(), name
     tables = (output / "q5-tables.tex").read_text(encoding="utf-8")
     assert r"\label{tab:q5-small}" in tables and "RWLS & 1 & 1/1 & 3 (3--3)" in tables
+
+
+def test_median_of_an_even_number_of_covers(tmp_path):
+    # Sizes 3, 4, 5, 5: median 4.5, mean 4.25, upper median 5.
+    runs = [run("greedy", size, shuffle=k) for k, size in enumerate([3, 4, 5, 5], start=1)]
+    (row,) = analyze(tmp_path, write_batch(tmp_path, runs))["rows"]
+    assert (row["median_size"], row["mean_size"], row["best_size"], row["worst_size"]) == (4.5, 4.25, 3, 5)
+    assert table_cells(row)[3] == "4.5 (3--5)"
+
+
+def test_one_row_of_the_table(tmp_path):
+    # LP bound 3 below z_ref = 4, so that g and g_LB differ: g = 0, g_LB = 1/3.
+    runs = [run("rwls", 4, shuffle=1, time=5.0)]          # reaches z_ref at 2.5 s
+    (row,) = analyze(tmp_path, write_batch(tmp_path, runs, reference=("best_known", 4)))["rows"]
+    assert row["lp_gap_pct"] == pytest.approx(100 / 3) and row["gap_pct"] == 0
+    assert table_cells(row) == ["RWLS", "1", "1/1", "4 (4--4)", "0.0", "33.3", "5.00", "1/1", "2.50", "--"]
+
+
+def test_a_group_without_a_usable_cover(tmp_path):
+    runs = [run("rwls", 3, shuffle=1, time=12.0), run("rwls", 4, shuffle=2, time=12.0)]   # two overruns
+    result = analyze(tmp_path, write_batch(tmp_path, runs))
+    (row,) = result["rows"]
+    assert (row["covers"], row["mean_size"], row["gap_pct"], row["mean_time_s"]) == (0, None, None, None)
+    assert table_cells(row) == ["RWLS", "1--2", "0/2", "--", "--", "--", "--", "0/2", "--", "--"]
+    assert HALL not in result["placements"]
+
+
+def test_a_proof_below_a_best_known_value_is_a_result(tmp_path):
+    runs = [run("branch_and_bound_v2", 3, shuffle=0, budget=60)]
+    (row,) = analyze(tmp_path, write_batch(tmp_path, runs, reference=("best_known", 4)))["rows"]
+    assert (row["proved"], row["gap_pct"]) == (1, pytest.approx(-25))
+
+
+def test_a_proof_above_a_best_known_value_stops_the_analysis(tmp_path):
+    runs = [run("branch_and_bound_v2", 4, shuffle=0, budget=60)]
+    with pytest.raises(ValueError, match="a cover of 3 is known"):
+        analyze(tmp_path, write_batch(tmp_path, runs, reference=("best_known", 3)))
+
+
+def test_not_run_rows_are_left_out_of_the_denominators(tmp_path):
+    runs = [run("branch_and_bound_v2", 3, shuffle=0, budget=60),
+            stopped("branch_and_bound_v2", "not_run", shuffle=0, budget=60)]
+    (row,) = analyze(tmp_path, write_batch(tmp_path, runs))["rows"]
+    assert (row["runs"], row["attempted"], row["not_run"]) == (2, 1, 1)
+    cells = table_cells(row)
+    assert (cells[2], cells[7], cells[9]) == ("1/1", "1/1", "1/1")
+
+
+def test_the_caption_reports_the_stopped_runs(tmp_path):
+    runs = [run("greedy", 3, shuffle=1), stopped("greedy", "killed", shuffle=2, time="70.0")]
+    export(tmp_path, write_batch(tmp_path, runs))
+    tables = (tmp_path / "figures/cameras/q5-tables.tex").read_text(encoding="utf-8")
+    assert "Runs killed: 1, crashed: 0, not run: 0, overruns: 1." in tables
+    runs = [run("greedy", 3, shuffle=1)]
+    export(tmp_path, write_batch(tmp_path, runs))
+    tables = (tmp_path / "figures/cameras/q5-tables.tex").read_text(encoding="utf-8")
+    assert "No run was killed, crashed, skipped or over its budget." in tables
+
+
+def test_curves_of_the_time_to_reach_the_reference():
+    hall = FOV_HALLS[0]
+
+    def parsed(run_id, method, shuffle, size, time, best_time=""):
+        return parse_run(base_run(run_id=run_id, experiment="Q5", method=method, instance=hall,
+                                  family="camera", n="138", m="428", density="0.14", shuffle=str(shuffle),
+                                  seed=str(1000 + shuffle), size=str(size), time=str(time),
+                                  best_time=str(best_time)))
+
+    runs = [parsed("q5-00001", "rwls", 1, 8, 10.0, 0.3), parsed("q5-00002", "rwls", 2, 9, 10.0, 0.2),
+            parsed("q5-00003", "greedy", 1, 8, 0.01), parsed("q5-00004", "greedy", 0, 8, 0.01)]
+    solutions = {"q5-00001": {"trajectory": [[0.1, 10], [0.3, 8]]},
+                 "q5-00002": {"trajectory": [[0.2, 9]]}}
+    curves = reach_curves(runs, solutions, {hall: Reference(8, "optimal", 8)})
+    # RWLS: one of its two runs reaches 8, at 0.3 s; the other one stays in the denominator.
+    assert curves[hall]["rwls"] == {"times": [0.3], "runs": 2, "budget": 10.0}
+    # Greedy: only the shuffles count, and its time is the running time.
+    assert curves[hall]["greedy"] == {"times": [0.01], "runs": 1, "budget": 10.0}
+
+
+def test_average_ranks_share_ties():
+    assert average_ranks({"a": 10, "b": 12, "c": 10, "d": 9}) == {"d": 1, "a": 2.5, "c": 2.5, "b": 4}
+
+
+def q3c_row(instance, entry, method, size, number):
+    return base_run(run_id=f"q3c-{number:05d}", experiment="Q3-C", method=method, instance=instance,
+                    family="generated", n=str(entry["n"]), m=str(entry["m"]), p=str(entry["p"]),
+                    density=str(entry["density"]), shuffle="0", seed="1000", size=str(size),
+                    best_time="1.0" if method in RECORDED else "")
+
+
+def test_ranks_of_q3c_and_of_the_generated_halls(tmp_path):
+    manifest = read_manifest(ROOT / "data/instances/manifest.csv")
+    q3c = [e for e in manifest.values() if e["group"] == "q3c"]
+    similar = next(e for e in q3c if e["m"] == 2 * e["n"] and e["p"] >= 0.05)
+    other = next(e for e in q3c if e["m"] != 2 * e["n"])
+    # On the similar instance RWLS and simulated annealing tie; on the other one RWLS is alone first.
+    sizes = {similar["instance"]: dict(zip(HEURISTIC, (30, 31, 29, 20, 20))),
+             other["instance"]: dict(zip(HEURISTIC, (30, 30, 29, 20, 22)))}
+    rows = [q3c_row(name, manifest[name], method, size, number)
+            for number, (name, method, size) in enumerate(
+                ((n, m, s) for n, per in sizes.items() for m, s in per.items()), start=1)]
+    write_csv(tmp_path / "q3c.csv", rows)
+    halls = [{"instance": hall, "kind": "heuristic", "order": "shuffles", "method": method, "mean_size": size}
+             for hall in FOV_HALLS for method, size in zip(HEURISTIC, (9, 10, 9, 8, 8))]
+    ranks = {r["group"]: r for r in compare_ranks(halls, tmp_path)}
+    everything, close = ranks["Q3-C, all settings"], ranks["Q3-C, m/n = 2 and p >= 0.05"]
+    assert (everything["instances"], close["instances"]) == (2, 1)
+    # greedy: ranks 4 and 4.5; RWLS: 1.5 and 1; simulated annealing: 1.5 and 2.
+    assert (everything["greedy"], everything["rwls"], everything["simulated_annealing"]) == (4.25, 1.25, 1.75)
+    assert (close["rwls"], close["simulated_annealing"], close["greedy_random"]) == (1.5, 1.5, 5)
+    assert ranks["Generated halls"]["instances"] == 3 and ranks["Generated halls"]["greedy"] == 3.5
+
+
+def test_no_q3c_file_gives_no_ranks(tmp_path):
+    assert analyze(tmp_path, write_batch(tmp_path, [run("greedy", 3)]))["ranks"] is None
 
 
 def test_the_script_runs_from_its_path(tmp_path):
