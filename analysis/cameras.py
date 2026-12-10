@@ -53,6 +53,7 @@ import csv
 import json
 import sys
 from collections import defaultdict
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from statistics import mean, median
 
@@ -339,6 +340,13 @@ def _cell(value, precision: str) -> str:
     return "--" if value is None else format(value, precision)
 
 
+def _two_decimals(value) -> str:
+    """Rounded half up on the decimal value: a mean rank of 1.095 is printed 1.10, not 1.09."""
+    if value is None:
+        return "--"
+    return str(Decimal(repr(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def _seconds(value) -> str:
     """Seconds with two decimals; the hand-made halls are solved in microseconds."""
     if value is None:
@@ -404,8 +412,8 @@ def write_tables(path: Path, rows: list[dict]) -> None:
             rf"\caption{{Hall \texttt{{{name}}} ($n = {info['n']}$, $m = {info['m']}$): reference value "
             rf"$\zref = {info['reference']}$ ({kind}), LP bound $\LB = {info['lp_bound']}$, budgets {budgets}\,s. "
             r"Order: file order, or the shuffles the runs used. Covers: runs with a usable cover, out of "
-            r"the runs made. Cameras: median (minimum--maximum) over the usable covers. $g$ and $g_{\LB}$: "
-            r"gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach "
+            r"the runs made. Cameras: median (minimum--maximum) over the usable covers. Gaps $g$ and "
+            r"$g_{\LB}$: gaps of the mean size. Time: mean running time of the usable covers. Hits: runs that reach "
             r"$\zref$, and their mean time to reach it. Proved: runs of an exact method that prove the "
             r"optimum. Greedy (random): random tie-breaking; Greedy (clean): redundant subsets removed; "
             rf"SA: simulated annealing. {stopped_runs(group)}}}",
@@ -473,7 +481,7 @@ def write_rank_table(path: Path, ranks: list[dict]) -> None:
         r"\hline",
     ]
     for row in ranks:
-        cells = [label(row["group"]), str(row["instances"])] + [_cell(row[m], ".2f") for m in HEURISTIC]
+        cells = [label(row["group"]), str(row["instances"])] + [_two_decimals(row[m]) for m in HEURISTIC]
         lines.append(" & ".join(cells) + r" \\")
     lines += [
         r"\hline",
