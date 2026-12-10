@@ -5,6 +5,8 @@ test results used by the section "Limits of the exact methods" of the report.
 
 Input (data contract, read and checked by setcover.results)
 - <batch>/q1a.csv, q1b.csv, q1c.csv: one row per run.
+- <references>: reference values (data/reference.csv); every optimum proved by an exact method
+  is checked against them.
 
 Definitions (contract, section 7)
 - Success: run_status ok, status optimal and no overrun (time > time_limit + 1).
@@ -38,7 +40,7 @@ otherwise (trial and pilot batches):
 - success-rate.pdf, scaling.pdf, find-vs-prove.pdf, ratio-m-n.pdf, dp-memory.pdf,
   h1a-paired.pdf, v1-v2-paired.pdf, solved-over-time.pdf.
 
-Usage: python analysis/exact_methods.py [--batch DIR]
+Usage: python analysis/exact_methods.py [--batch DIR] [--references FILE]
 """
 
 import argparse
@@ -56,7 +58,8 @@ if str(ROOT) not in sys.path:  # so that "python analysis/exact_methods.py" find
     sys.path.insert(0, str(ROOT))
 
 from setcover import stats  # noqa: E402
-from setcover.results import is_overrun, is_success, memory_used, read_runs  # noqa: E402
+from setcover.results import (counts_in_success_rate, is_failure, is_overrun, is_success,  # noqa: E402
+                               memory_used, read_references, read_runs, z_ref)
 
 RAW = ROOT / "results/raw"
 QUESTION = "exact-methods"
@@ -76,9 +79,6 @@ LABELS = {"brute_force": "Brute force", "dp_bottom_up": "DP, bottom-up", "dp_mem
           "branch_and_bound": "B\\&B v1", "branch_and_bound_v2": "B\\&B v2"}
 
 
-# ----------------------------------------------------------------------------
-# Reading
-# ----------------------------------------------------------------------------
 
 def load(batch: Path) -> list[dict]:
     """Runs of Q1-A, Q1-B and Q1-C, checked against the data contract."""
@@ -91,16 +91,19 @@ def ratio(run: dict) -> int:
 
 
 def time_or_inf(run: dict) -> float:
+    """Running time of a success, infinity otherwise. Callers keep only the runs that count in a
+    success rate (counts_in_success_rate), so the runs left are a success or a failure (is_failure)."""
+    if not is_success(run) and not is_failure(run):
+        raise ValueError(f"run {run['run_id']} was not made: it has no running time")
     return run["time"] if is_success(run) else math.inf
 
 
 def time_or_budget(run: dict) -> float:
+    """Running time of a success; a failure, or a run that was not made, counts with its budget
+    (protocol, H1a and paired figures)."""
     return run["time"] if is_success(run) else run["time_limit"]
 
 
-# ----------------------------------------------------------------------------
-# Success rates (Q1-A)
-# ----------------------------------------------------------------------------
 
 def success_rates(runs: list[dict]) -> list[dict]:
     """One row per method, p and n that has at least one run of Q1-A (run or not run)."""
@@ -110,7 +113,7 @@ def success_rates(runs: list[dict]) -> list[dict]:
             groups[r["method"], r["p"], r["n"]].append(r)
     rows = []
     for (method, p, n), group in sorted(groups.items(), key=lambda kv: (EXACT.index(kv[0][0]), kv[0][1], kv[0][2])):
-        made = [r for r in group if r["run_status"] != "not_run"]
+        made = [r for r in group if counts_in_success_rate(r)]
         wins = sum(is_success(r) for r in made)
         low, high = stats.wilson_interval(wins, len(made)) if made else (None, None)
         rows.append({"method": method, "p": p, "n": n, "runs": len(made), "not_run": len(group) - len(made),
@@ -129,9 +132,6 @@ def largest_solved_size(rates: list[dict]) -> dict:
     return {m: dict(v) for m, v in out.items()}
 
 
-# ----------------------------------------------------------------------------
-# Scaling of the median running time (Q1-A)
-# ----------------------------------------------------------------------------
 
 def median_or_none(values) -> float | None:
     """Median with failures at infinity; None when half of the values or more are failures."""
@@ -180,7 +180,7 @@ def scaling(runs: list[dict], method: str, p: float, seed: int = 0) -> dict:
     verdict of each model on each challenge size."""
     by_size = defaultdict(list)
     for r in runs:
-        if r["experiment"] == "Q1-A" and r["method"] == method and r["p"] == p and r["run_status"] != "not_run":
+        if r["experiment"] == "Q1-A" and r["method"] == method and r["p"] == p and counts_in_success_rate(r):
             by_size[r["n"]].append(time_or_inf(r))
     medians = {n: median_or_none(v) for n, v in sorted(by_size.items())}
     fit_sizes = [n for n in FIT_SIZES if medians.get(n) is not None]
@@ -278,9 +278,6 @@ def _verdict(obs_low, obs_high, pred_low, pred_high, budget: float = BUDGET) -> 
     return "weakly consistent"
 
 
-# ----------------------------------------------------------------------------
-# Time to find against time to prove (branch and bound)
-# ----------------------------------------------------------------------------
 
 def find_vs_prove(runs: list[dict], method: str = "branch_and_bound_v2") -> dict:
     """best_time / time over the successful runs of the method, and how often the greedy cover
@@ -314,9 +311,6 @@ def find_vs_prove(runs: list[dict], method: str = "branch_and_bound_v2") -> dict
     }
 
 
-# ----------------------------------------------------------------------------
-# Q1-B: effect of m / n, memory of dynamic programming
-# ----------------------------------------------------------------------------
 
 def ratio_effect(runs: list[dict]) -> list[dict]:
     groups = defaultdict(list)
@@ -325,7 +319,7 @@ def ratio_effect(runs: list[dict]) -> list[dict]:
             groups[r["method"], ratio(r), r["n"]].append(r)
     rows = []
     for (method, k, n), group in sorted(groups.items(), key=lambda kv: (EXACT.index(kv[0][0]), kv[0][1], kv[0][2])):
-        made = [r for r in group if r["run_status"] != "not_run"]
+        made = [r for r in group if counts_in_success_rate(r)]
         wins = sum(is_success(r) for r in made)
         rows.append({"method": method, "ratio": k, "n": n, "runs": len(made), "successes": wins,
                      "median_time": median_or_none([time_or_inf(r) for r in made])})
@@ -347,16 +341,13 @@ def dp_memory(runs: list[dict]) -> list[dict]:
              "memory_limit": stopped[m, n]} for (m, n), v in sorted(groups.items())]
 
 
-# ----------------------------------------------------------------------------
-# Hypotheses
-# ----------------------------------------------------------------------------
 
 def paired_times(runs: list[dict], experiment: str, keep=lambda r: True) -> dict[str, dict[str, float]]:
     """time_or_budget per method and instance; a run that was not made counts with the budget."""
     table = defaultdict(dict)
     for r in runs:
         if r["experiment"] == experiment and r["method"] in EXACT and keep(r):
-            table[r["method"]][r["instance"]] = time_or_budget(r) if r["run_status"] != "not_run" else r["time_limit"]
+            table[r["method"]][r["instance"]] = time_or_budget(r)
     return table
 
 
@@ -426,11 +417,28 @@ def _bench_order(instance: str, family: str) -> tuple:
     return (("e", "clr", "cyc", "sts").index(family), int(digits or 0))
 
 
-# ----------------------------------------------------------------------------
-# Everything
-# ----------------------------------------------------------------------------
 
-def analyze(batch: Path) -> dict:
+def reference_check(runs: list[dict], refs: dict) -> dict:
+    """Every optimum proved by an exact method must equal the optimal reference value, and can
+    never be above a best known value. A disagreement means a bug, so it stops the analysis.
+    Instances without a reference value (the generated ones, until it is written) are counted."""
+    agree, missing = 0, set()
+    for r in runs:
+        if r["method"] not in EXACT or not is_success(r):
+            continue
+        z = z_ref(refs, r["instance"], allow_missing=True)
+        if z is None:
+            missing.add(r["instance"])
+            continue
+        kind = refs[r["instance"]].kind
+        if (kind == "optimal" and r["size"] != z) or (kind == "best_known" and r["size"] > z):
+            raise ValueError(f"run {r['run_id']}: proved optimum {r['size']} against the {kind} "
+                             f"reference value {z} of {r['instance']}")
+        agree += 1
+    return {"agree": agree, "instances_without_reference": len(missing)}
+
+
+def analyze(batch: Path, references: Path | None = None) -> dict:
     runs = load(batch)
     rates = success_rates(runs)
     return {
@@ -450,6 +458,7 @@ def analyze(batch: Path) -> dict:
         "h1b": hypothesis_h1b(runs),
         "benchmarks": benchmarks(runs),
         "paired_v1_v2": _paired_v1_v2(runs),
+        "reference_check": reference_check(runs, read_references(references)) if references else None,
         "solved_over_time": solved_over_time(runs),
     }
 
@@ -469,9 +478,6 @@ def _paired_v1_v2(runs: list[dict]) -> dict:
     return out
 
 
-# ----------------------------------------------------------------------------
-# Text and tables
-# ----------------------------------------------------------------------------
 
 def _num(x, spec=".3g"):
     if x is None:
@@ -482,7 +488,8 @@ def _num(x, spec=".3g"):
 
 
 def write_summary(path: Path, result: dict) -> None:
-    lines = [f"Runs: {result['runs']}", "", "Largest n with more than half of the instances solved (Q1-A):"]
+    lines = [f"Runs: {result['runs']}",
+             f"Proved optima checked against the reference values: {result['reference_check']}", "", "Largest n with more than half of the instances solved (Q1-A):"]
     for m, by_p in result["largest_solved_size"].items():
         lines.append(f"  {m:20} " + "  ".join(f"p={p}: {n}" for p, n in sorted(by_p.items())))
     lines += ["", "Scaling models (fit on n <= 50, challenge on n >= 60):"]
@@ -577,9 +584,6 @@ def _tex(x: float) -> str:
     return f"{mantissa} \\cdot 10^{{{int(exponent)}}}"
 
 
-# ----------------------------------------------------------------------------
-# Figures
-# ----------------------------------------------------------------------------
 
 def _save(fig, output: Path, name: str) -> None:
     import matplotlib.pyplot as plt
@@ -779,10 +783,10 @@ def draw_paired(result: dict, runs_h1a: dict, output: Path) -> None:
         _save(fig, output, "v1-v2-paired")
 
 
-def export(batch: Path) -> Path:
+def export(batch: Path, references: Path | None = None) -> Path:
     from analysis import plotting
     runs = load(batch)
-    result = analyze(batch)
+    result = analyze(batch, references)
     output = ROOT / "results/figures" / QUESTION if batch.resolve() == RAW.resolve() else batch / "figures" / QUESTION
     output.mkdir(parents=True, exist_ok=True)
     write_summary(output / "summary.txt", result)
@@ -825,8 +829,10 @@ def _json(x):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--batch", type=Path, default=RAW, help="directory containing q1a.csv, q1b.csv and q1c.csv")
+    parser.add_argument("--references", type=Path, default=ROOT / "data/reference.csv",
+                        help="reference values, used to check the proved optima")
     args = parser.parse_args()
     try:
-        print(export(args.batch))
+        print(export(args.batch, args.references))
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"Q1 analysis: {exc}\n")

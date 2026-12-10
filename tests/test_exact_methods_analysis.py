@@ -82,3 +82,69 @@ def test_export_runs_on_the_pilot(tmp_path):
     for name in ("summary.txt", "statistics.json", "q1-success.tex", "q1-models.tex", "q1-benchmarks.tex",
                  "success-rate.pdf", "scaling.pdf"):
         assert (output / name).exists(), name
+
+
+def _q1_row(run_id, experiment, method, instance, n, m, p="0.2", **changes):
+    """A valid run of an exact method on a generated instance (file order), as run.py writes it."""
+    from test_results import base_run
+    row = base_run(run_id=run_id, experiment=experiment, method=method, instance=instance, family="generated",
+                   n=str(n), m=str(m), p=p, shuffle="0", seed="1000", time_limit="30", size="3",
+                   status="optimal", timed_out="0", lower_bound="3", nodes="10", best_time="", time="0.5")
+    row.update(changes)
+    return row
+
+
+def _failed_row(run_id, experiment, method, instance, n, m, state, time, p="0.2"):
+    """A run that was killed (60 s after its budget) or that crashed: no result columns."""
+    row = _q1_row(run_id, experiment, method, instance, n, m, p=p, run_status=state, time=str(time),
+                  error="stopped" if state == "killed" else "Traceback")
+    for column in ("size", "status", "timed_out", "stop_reason", "lower_bound", "nodes", "best_time",
+                   "lp_time", "valid", "peak_memory_mb"):
+        row[column] = ""
+    return row
+
+
+def test_killed_crashed_overrun_and_not_run_runs(tmp_path):
+    from test_results import not_run_row, write_csv
+    a = "rand_n10_m20_p0.1_s1"
+    q1a = [_q1_row("q1a-00001", "Q1-A", "brute_force", a, 10, 20, p="0.1"),
+           _q1_row("q1a-00002", "Q1-A", "branch_and_bound_v2", a, 10, 20, p="0.1", time="31.5"),  # overrun
+           _failed_row("q1a-00003", "Q1-A", "dp_memoized", a, 10, 20, "killed", 90.0, p="0.1"),
+           _failed_row("q1a-00004", "Q1-A", "branch_and_bound", a, 10, 20, "crash", 0.2, p="0.1"),
+           not_run_row(run_id="q1a-00005", instance="rand_n15_m30_p0.1_s1", n="15", m="30")]
+    b = "rand_n10_m40_p0.2_s1"                                                            # m/n = 4: in H1a
+    q1b = [_q1_row("q1b-00001", "Q1-B", "dp_bottom_up", b, 10, 40, time="0.01"),
+           _q1_row("q1b-00002", "Q1-B", "branch_and_bound", b, 10, 40, time="0.02"),
+           _failed_row("q1b-00003", "Q1-B", "branch_and_bound_v2", b, 10, 40, "killed", 90.0),
+           not_run_row(run_id="q1b-00004", experiment="Q1-B", instance=b, n="10", m="40", p="0.2")]
+    write_csv(tmp_path / "q1a.csv", q1a)
+    write_csv(tmp_path / "q1b.csv", q1b)
+    write_csv(tmp_path / "q1c.csv", [])
+    result = q1.analyze(tmp_path)
+
+    rates = {(r["method"], r["n"]): r for r in result["success_rates"]}
+    assert (rates["brute_force", 10]["successes"], rates["brute_force", 10]["runs"]) == (1, 1)
+    for method in ("branch_and_bound_v2", "dp_memoized", "branch_and_bound"):   # overrun, killed, crash
+        assert (rates[method, 10]["successes"], rates[method, 10]["runs"]) == (0, 1), method
+    assert rates["branch_and_bound_v2", 10]["overruns"] == 1
+    not_run = rates["brute_force", 15]                     # neither a success nor a failure
+    assert (not_run["runs"], not_run["not_run"], not_run["rate"]) == (0, 1, None)
+
+    h1a = result["h1a"]["against"]                         # killed and not run count with 30 s
+    assert (h1a["branch_and_bound_v2"]["wins"], h1a["brute_force"]["wins"]) == (1, 1)
+    assert h1a["branch_and_bound"]["wins"] == 1
+    assert h1a["branch_and_bound_v2"]["median_ratio"] == pytest.approx(0.01 / 30)
+
+
+def test_a_proved_optimum_must_match_the_reference(tmp_path):
+    from test_results import write_csv
+    write_csv(tmp_path / "q1a.csv", [])
+    write_csv(tmp_path / "q1b.csv", [])
+    write_csv(tmp_path / "q1c.csv", [_q1_row("q1c-00001", "Q1-C", "branch_and_bound_v2", "scpe1", 50, 500,
+                                             family="e", p="", size="5", lower_bound="5")])
+    refs = tmp_path / "reference.csv"
+    refs.write_text("instance,type,value,source\nscpe1,optimal,5,test\nscpe1,lp_bound,4,test\n", encoding="utf-8")
+    assert q1.analyze(tmp_path, refs)["reference_check"] == {"agree": 1, "instances_without_reference": 0}
+    refs.write_text("instance,type,value,source\nscpe1,optimal,6,test\nscpe1,lp_bound,4,test\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="proved optimum 5"):
+        q1.analyze(tmp_path, refs)

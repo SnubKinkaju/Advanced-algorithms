@@ -6934,6 +6934,10 @@
    ]
   }
  },
+ "reference_check": {
+  "agree": 44,
+  "instances_without_reference": 499
+ },
  "solved_over_time": {
   "Q1-A": {
    "brute_force": {
