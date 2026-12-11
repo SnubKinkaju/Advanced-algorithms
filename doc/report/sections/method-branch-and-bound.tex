@@ -1,15 +1,63 @@
 % Author: Badis
 % Checklist questions: 3, 4, 14
-% Follow the structure of method-brute-force.tex:
+% Follows the structure of method-brute-force.tex:
 %   Principle | Algorithm | Properties | Complexity | Implementation and parameters
-% Specific to this section:
-%   - versions v1 and v2, side by side: initial cover, lower bounds, branching rule, order of exploration;
-%   - say where each ingredient comes from, and what the combination of our own design is;
-%   - a short proof that each lower bound is valid (this is what makes the method exact);
-%   - the stop rule when a cover reaches the root lower bound, and why it proves optimality;
-%   - what is returned when the budget runs out (best cover, lower bound, nodes, best_time).
 
 \subsection{Branch and bound}
 \label{sec:bnb}
 
-\towrite{Badis}
+\paragraph{Principle.}
+Brute force examines every collection of subsets of a given size. Branch and bound explores the same collections as a tree, but skips a whole subtree as soon as a lower bound shows that it cannot contain a cover smaller than the best one found so far. A node of the tree is a partial solution: the chosen subsets $\cover$, the subsets that are forbidden in its subtree, and the elements of $\Uni$ that $\cover$ leaves uncovered. We start from the cover of the greedy algorithm (Section~\ref{sec:greedy}), which gives a first upper bound. To branch, we pick the uncovered element $e$ that has the fewest allowed subsets $c_1, \dots, c_k$, an idea taken from Knuth's choice of the column with the fewest ones in Algorithm~X \cite{knuth2000}. Every cover contains at least one of these subsets, so child $i$ takes $c_i$ and forbids $c_1, \dots, c_{i-1}$. We wrote two versions. Version~1 (v1) is the direct implementation of this scheme. Version~2 (v2) explores the same tree with stronger bounds and cheaper nodes.
+
+\begin{algorithm}[H]
+\caption{Branch and bound (both versions)}
+\label{alg:bnb}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, a budget
+\Ensure the best cover found, and a lower bound on $\OPT$
+\State $B \gets$ the greedy cover \Comment{best cover found so far}
+\State $L \gets \max\big(\lceil n / \max_j |S_j| \rceil, \lceil \zLP \rceil\big)$ \Comment{root lower bound, the LP term only if computed in time}
+\If{$|B| \le L$} \Return $B$, proved optimal \EndIf
+\State $\Call{Explore}{\emptyset, \emptyset}$
+\State \Return $B$, proved optimal unless the budget ran out
+\Statex
+\Function{Explore}{$\cover, F$} \Comment{$F$ is the set of forbidden subsets}
+  \If{$\cover$ covers $\Uni$}
+    \State \textbf{if} $|\cover| < |B|$ \textbf{then} $B \gets \cover$; stop the whole search if $|B| \le L$
+    \State \Return
+  \EndIf
+  \If{$|\cover| + \text{(node bound)} \ge |B|$} \Return \Comment{cut}\EndIf
+  \State $e \gets$ the uncovered element with the fewest allowed subsets $c_1, \dots, c_k$ (not in $F$)
+  \If{$k = 0$} \Return \Comment{no cover in this subtree}\EndIf
+  \State sort $c_1, \dots, c_k$ by decreasing number of uncovered elements they contain
+  \For{$i = 1, \dots, k$}
+    \State $\Call{Explore}{\cover \cup \{c_i\}, F \cup \{c_1, \dots, c_{i-1}\}}$
+  \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+The two versions differ only in the node bound used by \textsc{Explore} and in the way a node is stored. Let $u$ be the number of uncovered elements at a node, and call the gain of an allowed subset the number of uncovered elements it contains. Version~1 uses the counting bound $\lceil u / g \rceil$, where $g$ is the largest gain. Version~2 uses two bounds and cuts the node when either one is large enough:
+\begin{itemize}
+  \item largest gains: if the $\ell - 1$ largest gains sum to less than $u$, at least $\ell$ more subsets are needed;
+  \item disjoint elements: if $r$ uncovered elements are such that no allowed subset contains two of them, at least $r$ more subsets are needed. We build such a set greedily: we take an unmarked uncovered element, count it, and mark every element of the allowed subsets that contain it. This is the maximum independent set bound of covering solvers \cite{manquinho2004}, applied to the elements.
+\end{itemize}
+The LP bound $\lceil \zLP \rceil$ comes from the linear relaxation of Section~\ref{sec:problem}. Exact algorithms for set covering rely on relaxation bounds of this kind: Beasley combines linear programming with dual ascent and subgradient optimization \cite{beasley1987}, and Balas and Carrera apply subgradient optimization to a Lagrangean dual at every node \cite{balas1996}. We compute it only once, at the root. On a regular instance (every subset has the same number $q$ of elements and every element is in the same number of subsets, as in the STS and CYC families) its value is $n / q$ and no solver is called. Otherwise HiGHS solves it. Version~1 gives it the whole remaining budget, version~2 at most a share \texttt{lp\_fraction} of the budget.
+
+\paragraph{Properties.}
+Algorithm~\ref{alg:bnb} is exact, for three reasons.
+First, the children of a node split its covers without loss and without repetition. Every cover of the subtree contains one of $c_1, \dots, c_k$, since one of them must cover $e$. Let $c_i$ be the first of them, in the order of the children, that the cover contains. The cover belongs to child $i$, which takes $c_i$ and forbids only subsets that the cover does not contain. It belongs to no other child: a child $h < i$ takes $c_h$, which is not in the cover, and a child $h > i$ forbids $c_i$, which is.
+Second, every bound is valid, that is, never larger than the number of subsets still needed. In the subtree of a node, only allowed subsets can be added, and each of them contains at most $g$ uncovered elements, so $\ell$ of them cover at most $\ell g$ elements and $\ell \ge \lceil u / g \rceil$. For the same reason, $\ell$ allowed subsets cover at most the sum of the $\ell$ largest gains, which is at most $\ell g$, so the largest gains bound is never weaker than the counting bound. In the disjoint bound, each subset contains at most one of the $r$ counted elements, so $r$ subsets are needed. Finally, the LP relaxation has more solutions than the integer program, so $\zLP \le \OPT$, and since $\OPT$ is an integer, $\lceil \zLP \rceil \le \OPT$.
+Third, the stopping rule is safe. The root lower bound $L$ holds for every cover, so when the best cover reaches $|B| = L$, no smaller cover exists and the search can stop with a proof.
+Both versions are anytime: they hold the greedy cover from the start, so a run stopped by its budget returns a valid cover, with status \texttt{feasible}, the lower bound $L$, and the number of nodes explored. The gap between $|B|$ and $L$ then measures what remains to be proved.
+
+\paragraph{Complexity.}
+The number of nodes is exponential in the worst case, as for every exact method on an NP-hard problem. Two nodes never hold the same set of chosen subsets (the split above has no repetition), and a node is expanded only if its depth is below $|B|$, so the number of nodes is at most $\sum_{i < z_g} \binom{m}{i}$, where $z_g$ is the size of the greedy cover. This is the count of brute force with $\OPT$ replaced by $z_g$. Section~\ref{sec:results-exact-methods} reports the number of nodes actually explored.
+The cost of one node depends on the version. Let $N = \sum_j |S_j|$ and let $w$ be the word size. In version~1, a node holds its uncovered elements and its forbidden subsets as integers of $n$ and $m$ bits. Choosing $e$ tests, for each uncovered element, every subset that contains it against the forbidden mask, which is a shift of an $m$-bit integer, and the counting bound computes $m$ intersections of $n$-bit integers, so a node costs $O\big((N m + m n)/w\big)$. In version~2, a node costs $O(N + m \log m)$: choosing $e$ and the disjoint bound read each pair (element, subset) at most once, and the largest gains bound selects the largest gains among $m$ values. Taking or giving back a subset $S_j$ costs $O\big(\sum_{e \in S_j} |\{j' : e \in S_{j'}\}|\big) \le O(N)$, to update the gains. The memory is $O(n + m)$ for the shared state of version~2, plus the candidate lists along the current path.
+
+\paragraph{Implementation and parameters.}
+Both versions explore the tree depth first and try first the child with the largest gain, so that good covers are found early. In version~1, each node is a tuple of Python integers on an explicit stack, built from the masks of Section~\ref{sec:problem}, and the chosen subsets form a linked list shared by the children, so a child costs one new link. Version~2 keeps one state for the whole search and updates it going down and back up, the idea of reversible local operations of dancing links \cite{knuth2000}: the number of chosen subsets that contain each element, the list of uncovered elements with the position of each one (an element is removed or put back in $O(1)$), one flag per forbidden subset, and the gain of each subset. The disjoint bound marks elements with a counter that increases at each call, so the marks are never cleared.
+Version~1 reads the clock at every node. Version~2 also reads it every 1024 steps inside a node, since one node can be long on large instances. HiGHS checks its clock only once the simplex has started, so the LP can exceed its time limit on large instances that are not regular. In our campaign, no run of branch and bound exceeded its budget by more than 1\,s.
+The parameters are \texttt{use\_lp} (default true) for both versions, and \texttt{lp\_fraction} = 0.2 for version~2, a fixed share that leaves most of the budget to the search. We fixed it before the campaign and did not change it.
+Each run records the number of nodes, the LP bound and the time spent on it, and \texttt{best\_time}, the time at which the returned cover was found. Version~2 also records its trajectory: the time and the size of each new best cover, starting with the greedy cover. For an optimal run, \texttt{best\_time} is the time to find the optimum and the running time is the time to prove it, the comparison made for Concorde by \cite{mu2018}.
+The branching rule, the exclusion of the subsets already tried, and the LP and disjoint bounds come from the works cited above. The largest gains bound, the use of the root bound to stop the search, and the combination of these parts are our own.
