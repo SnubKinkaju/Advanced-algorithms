@@ -1,0 +1,12 @@
+experiment,method,instance,shuffle,seed,time_limit
+reference,highs,rand_n100_m200_p0.1_s100305,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100303,0,1000,300
+reference,highs,rand_n80_m160_p0.1_s100278,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100304,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100302,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100309,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100310,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100306,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100308,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100301,0,1000,300
+reference,highs,rand_n100_m200_p0.1_s100307,0,1000,300

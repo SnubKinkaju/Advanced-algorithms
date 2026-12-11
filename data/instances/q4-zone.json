@@ -1,0 +1,321 @@
+{
+  "rule": "success rate of branch and bound v2 between 10% and 90%",
+  "budget": 10.0,
+  "settings": [
+    {
+      "n": 10,
+      "m": 20,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 15,
+      "m": 30,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 20,
+      "m": 40,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 25,
+      "m": 50,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 30,
+      "m": 60,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 40,
+      "m": 80,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 50,
+      "m": 100,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 60,
+      "m": 120,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 70,
+      "m": 140,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 8,
+      "rate": 0.8,
+      "in_zone": true
+    },
+    {
+      "n": 80,
+      "m": 160,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 4,
+      "rate": 0.4,
+      "in_zone": true
+    },
+    {
+      "n": 100,
+      "m": 200,
+      "p": 0.1,
+      "runs": 10,
+      "successes": 0,
+      "rate": 0.0,
+      "in_zone": false
+    },
+    {
+      "n": 10,
+      "m": 20,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 15,
+      "m": 30,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 20,
+      "m": 40,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 25,
+      "m": 50,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 30,
+      "m": 60,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 40,
+      "m": 80,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 50,
+      "m": 100,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 60,
+      "m": 120,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 70,
+      "m": 140,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 80,
+      "m": 160,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 100,
+      "m": 200,
+      "p": 0.2,
+      "runs": 10,
+      "successes": 0,
+      "rate": 0.0,
+      "in_zone": false
+    },
+    {
+      "n": 10,
+      "m": 20,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 15,
+      "m": 30,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 20,
+      "m": 40,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 25,
+      "m": 50,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 30,
+      "m": 60,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 40,
+      "m": 80,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 50,
+      "m": 100,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 60,
+      "m": 120,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 70,
+      "m": 140,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 80,
+      "m": 160,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    },
+    {
+      "n": 100,
+      "m": 200,
+      "p": 0.3,
+      "runs": 10,
+      "successes": 10,
+      "rate": 1.0,
+      "in_zone": false
+    }
+  ],
+  "n_range": [
+    70,
+    80
+  ],
+  "p_range": [
+    0.1,
+    0.1
+  ],
+  "ratios": [
+    1,
+    2,
+    4
+  ],
+  "blocks": 30,
+  "per_block": 10,
+  "draw_seed": 4,
+  "first_seed": 400001,
+  "fold_seed": 5
+}
