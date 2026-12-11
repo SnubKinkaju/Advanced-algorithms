@@ -1,0 +1,11 @@
+experiment,method,instance,shuffle,seed,time_limit
+reference,rwls,rand_n500_m2000_p0.02_s300060,11,1011,60
+reference,rwls,rand_n500_m1000_p0.01_s300009,11,1011,60
+reference,rwls,rand_n500_m1000_p0.1_s300032,11,1011,60
+reference,rwls,rand_n2000_m4000_p0.005_s300096,11,1011,60
+reference,rwls,rand_n1000_m2000_p0.01_s300084,11,1011,60
+reference,rwls,rand_n2000_m4000_p0.005_s300094,11,1011,60
+reference,rwls,rand_n500_m1000_p0.1_s300033,11,1011,60
+reference,rwls,rand_n500_m500_p0.02_s300047,11,1011,60
+reference,rwls,rand_n200_m400_p0.05_s300078,11,1011,60
+reference,rwls,rand_n500_m1000_p0.01_s300001,11,1011,60

@@ -696,6 +696,11 @@ def test_frozen_commit(tmp_path):
     (tmp_path / "src/new.py").unlink()
     (tmp_path / "campaign/plans/q1a.csv").write_text("changed\n")
     assert campaign.frozen_commit(tmp_path, pilot=False) == tagged
+    (tmp_path / "campaign/make_extra.py").write_text("tool = 1\n")
+    assert campaign.frozen_commit(tmp_path, pilot=False) == tagged, "a tool of phase 2 may come after the tag"
+    (tmp_path / "campaign/run.py").write_text("y = 2\n")
+    with pytest.raises(CampaignStop, match="campaign/run.py"):
+        campaign.frozen_commit(tmp_path, pilot=False)
 
 
 def test_environment_is_written_once_then_compared(tmp_path):
@@ -718,7 +723,7 @@ def test_pins(tmp_path):
     campaign.check_pins({"numpy": "2.5.4", "scipy": None}, {"numpy": "2.5.4", "scipy": "1.18.1"}, pilot=True)
     with pytest.raises(CampaignStop, match="numpy 2.5.3 is installed"):
         campaign.check_pins({"numpy": "2.5.4", "scipy": None}, {"numpy": "2.5.3", "scipy": "1.18.1"}, pilot=True)
-    assert campaign.pinned_versions(ROOT / "pyproject.toml") == {"numpy": None, "scipy": None}
+    assert campaign.pinned_versions(ROOT / "pyproject.toml") == {"numpy": "2.5.4", "scipy": "1.18.1"}
 
 
 def test_the_command_line_refuses_the_test_variable_and_misplaced_plans(monkeypatch):

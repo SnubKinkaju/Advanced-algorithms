@@ -1,0 +1,12 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q1-A,branch_and_bound,rand_n70_m140_p0.1_s100248,0,1000,30
+Q1-A,branch_and_bound,rand_n80_m160_p0.2_s100282,0,1000,30
+Q1-A,branch_and_bound,rand_n100_m200_p0.3_s100324,0,1000,30
+Q1-A,branch_and_bound_v2,rand_n80_m160_p0.1_s100272,0,1000,30
+Q1-A,branch_and_bound_v2,rand_n100_m200_p0.2_s100314,0,1000,30
+Q1-A,branch_and_bound_v2,rand_n100_m200_p0.3_s100326,0,1000,30
+Q1-A,brute_force,rand_n20_m40_p0.1_s100070,0,1000,30
+Q1-A,brute_force,rand_n40_m80_p0.2_s100164,0,1000,30
+Q1-A,brute_force,rand_n100_m200_p0.3_s100323,0,1000,30
+Q1-A,dp_memoized,rand_n25_m50_p0.2_s100108,0,1000,30
+Q1-A,dp_memoized,rand_n30_m60_p0.3_s100142,0,1000,30

@@ -41,6 +41,7 @@
 - `make_references.py` writes `data/reference.csv` from `data/benchmarks/literature.csv`, `data/benchmarks/certificates.jsonl` and the runs of the experiment `reference`.
 - `make_plan.py` writes the plans in `campaign/plans/` from `campaign/budgets.json`. Budgets are changed in that file, never in the code.
 - `run.py` executes the plans, one run at a time, each in a new process: `python -m campaign.run campaign/plans/reference.csv campaign/plans/q1a.csv` writes to `results/raw/`, and `python -m campaign.run --pilot campaign/plans/pilot/q1a.csv` to `results/pilot/`. The same command resumes after an interruption. A change of machine or of system version stops the campaign, so turn off automatic system updates before starting it.
+- `make_pilot.py` writes the plans of the pilot in `campaign/plans/pilot/`: rows of the campaign plans, unchanged, about one hour of computing on the campaign machine. `--check` compares the committed pilot plans with a new build.
 - `trial.py` checks that the tools work together before the pilot: `python -m campaign.trial` takes about sixty rows of the plans with short budgets, runs them, writes the reference values, reads everything back with `results.py` and runs the analysis scripts. It needs committed code, writes to `results/scratch/trial/` and prints a summary.
 
 ## Workflow

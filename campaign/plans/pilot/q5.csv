@@ -1,0 +1,7 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q5,branch_and_bound,camera_fov_large,0,1000,60
+Q5,branch_and_bound_v2,camera_fov_large,0,1000,60
+Q5,rwls,camera_fov_large,1,1001,10
+Q5,simulated_annealing,camera_fov_large,1,1001,10
+Q5,brute_force,camera_small,0,1000,30
+Q5,dp_bottom_up,camera_small,0,1000,30

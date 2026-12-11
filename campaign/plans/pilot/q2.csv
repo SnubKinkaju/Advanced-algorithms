@@ -1,0 +1,4 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q2,rwls,scpcyc11,1,1001,60
+Q2,simulated_annealing,scpcyc11,1,1001,60
+Q2,greedy,sts2187,1,1001,60

@@ -52,7 +52,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TAG = "m3-campaign"
-CODE_PATHS = ("src", "campaign/*.py", "pyproject.toml")
+# The code that runs during a run. The other tools of campaign/ write plans, instances and
+# reference values, which are data checked by their hashes and by --check, so they may be
+# added after the tag (the tools of phase 2).
+CODE_PATHS = ("src", "campaign/run.py", "pyproject.toml")
 PLAN_COLUMNS = ("experiment", "method", "instance", "shuffle", "seed", "time_limit")
 TEST_METHODS_VARIABLE = "CAMPAIGN_TEST_METHODS"
 MB = 2 ** 20
@@ -211,8 +214,8 @@ def code_changes(root: Path, against: str) -> list[str]:
 def frozen_commit(root: Path, pilot: bool) -> str:
     """Short hash of the commit the runs use (rule R7).
 
-    The campaign uses the tag m3-campaign, and the code (src/, campaign/*.py,
-    pyproject.toml) must not differ from it. Data and results may change during the
+    The campaign uses the tag m3-campaign, and the code that runs during a run (src/,
+    campaign/run.py, pyproject.toml) must not differ from it. Data and results may change during the
     campaign. The pilot runs before the tag exists: it uses the current commit, with
     no uncommitted change in the code.
     """

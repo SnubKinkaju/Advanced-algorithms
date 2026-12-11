@@ -1,0 +1,6 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q1-C,brute_force,sts27,0,1000,600
+Q1-C,branch_and_bound,scpclr10,0,1000,60
+Q1-C,branch_and_bound_v2,scpclr10,0,1000,60
+Q1-C,branch_and_bound,scpcyc06,0,1000,60
+Q1-C,branch_and_bound_v2,scpcyc06,0,1000,60

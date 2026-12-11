@@ -1,0 +1,4 @@
+experiment,method,instance,shuffle,seed,time_limit
+Q1-B,dp_bottom_up,rand_n20_m160_p0.2_s200173,0,1000,30
+Q1-B,dp_memoized,rand_n20_m80_p0.2_s200170,0,1000,30
+Q1-B,dp_memoized,rand_n20_m160_p0.2_s200172,0,1000,30
