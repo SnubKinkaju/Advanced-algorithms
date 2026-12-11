@@ -473,7 +473,9 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
 
 \subsection*{Change log}
 
-\textit{Empty at freezing.}
+\begin{itemize}
+  \item \textbf{December 11, 2026. Q3-A and Q3-B: in which experiment each factor is read.} Section~\ref{sec:q3} said that Q3-A analyses the results of Q1 by $n$, $m/n$, $p$ and size of the optimum, without saying in which experiment. Each factor is read in the experiment where it varies alone: $n$ and $p$ in Q1-A; $m/n$ in Q1-B, with the success rate over the sizes run at every ratio and the running time at $n = 20$; the size of the optimum within one experiment and one value of $p$ or $m/n$. The gaps of greedy in Q3-B are read in the same way. Reason: Q1-B only has $n \le 20$, so a pool of both experiments mixes the effect of $m/n$ with that of $n$, and the rule for skipping larger sizes leaves only the easier values of $p$ at the larger sizes. A pool of groups of different composition can show an effect that no group shows \cite{bickel1975}, and a controlled experiment reads a factor with the other factors held fixed \cite{hooker1995}. No run, budget, instance or decision rule changes.
+\end{itemize}
 
 %======================================================================
 \begin{thebibliography}{99}
@@ -483,6 +485,8 @@ We use $R_h = 1920$\,px and $F_h = 65^\circ$, as Kritter et al., and $P = 125$\,
 \bibitem{bartz2020} T.~Bartz-Beielstein, C.~Doerr, D.~van~den~Berg, J.~Bossek, S.~Chandrasekaran, T.~Eftimov, A.~Fischbach, P.~Kerschke, W.~La~Cava, M.~López-Ibáñez, K.~M. Malan, J.~H. Moore, B.~Naujoks, P.~Orzechowski, V.~Volz, M.~Wagner, T.~Weise. Benchmarking in optimization: best practice and open issues. arXiv:2007.03488, 2020.
 
 \bibitem{benavoli2016} A.~Benavoli, G.~Corani, F.~Mangili. Should we really use post-hoc tests based on mean-ranks? \emph{Journal of Machine Learning Research}, 17(5):1-10, 2016.
+
+\bibitem{bickel1975} P.~J. Bickel, E.~A. Hammel, J.~W. O'Connell. Sex bias in graduate admissions: data from Berkeley. \emph{Science}, 187(4175):398-404, 1975.
 
 \bibitem{conover1973} W.~J. Conover. On methods of handling ties in the Wilcoxon signed-rank test. \emph{Journal of the American Statistical Association}, 68(344):985-988, 1973.
 
