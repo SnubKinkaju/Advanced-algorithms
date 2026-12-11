@@ -9,7 +9,7 @@ There are two kinds of instances. The two hand-made halls use a simple disk mode
 | `camera_small` | disk, 3 m | 16 × 8 m | 8 | 6 | optimum 3 (proof below) |
 | `camera_large` | disk, 3 m | 24 × 16 m | 96 | 64 | optimum 19 (LP bound and HiGHS) |
 | `camera_fov_small` | field of view | 24 × 16 m | 138 | 428 | optimum 8 (HiGHS) |
-| `camera_fov_medium` | field of view | 32 × 20 m | 433 | 991 | between 13 and 14 |
+| `camera_fov_medium` | field of view | 32 × 20 m | 433 | 991 | optimum 14 (HiGHS, 300 s, campaign) |
 | `camera_fov_large` | field of view | 40 × 24 m | 911 | 1722 | between 18 and 20 |
 
 ## Hand-made halls (disk model)
@@ -84,7 +84,7 @@ To write the files again, run `PYTHONPATH=src python -m setcover.camera` from th
 | `camera_fov_medium` | 12.35 | 13 | 14 | 15, not proved |
 | `camera_fov_large` | 17.14 | 18 | 20 | 21, not proved |
 
-The campaign will measure how often and how quickly each method reaches these values.
+In the reference runs of the campaign (300 s), HiGHS proved the optimum 14 of `camera_fov_medium` in about 10 s. On `camera_fov_large` it found 20 without a proof, with a lower bound of 18, so the reference value of this hall is the best known value 20. These values are in `data/reference.csv`.
 
 **References.**
 J. Kritter, M. Brévilliers, J. Lepagnot, L. Idoumghar. On the computational cost of the set cover approach for the optimal camera placement problem and possible set-cover-inspired trade-offs for surveillance infrastructure design. *RAIRO Operations Research*, 55(4):2069-2091, 2021.
@@ -93,7 +93,7 @@ IEC 62676-4:2014. Video surveillance systems for use in security applications, P
 
 ## Campaign handoff
 
-The TXT files use the repository's unweighted OR-Library format. Each point lists the cameras that cover it. Layout IDs start at P1 and C1 in every hall. In original file order, solver index 0 is C1, index 1 is C2, and so on. If a run shuffles the subsets, map selected indices back to the original file order before plotting: for a permutation defined by `shuffled[j] = original[perm[j]]`, the mount label of selected index `j` is `C{perm[j] + 1}`. Apply this conversion only once.
+The TXT files use the repository's unweighted OR-Library format. Each point lists the cameras that cover it. Layout IDs start at P1 and C1 in every hall. In file order, solver index 0 is C1, index 1 is C2, and so on. The campaign script writes the selected cameras of every run in file order, shuffled runs included (data contract, section 2), so index `j` of a solution line is always camera `C{j + 1}`.
 
 Use the filename stems of the five halls as instance keys. In the manifest, family, group and block are all `camera`. Leave the generator probability and the seed empty for all five halls, as the data contract does for every instance outside the family `generated`. The seed of a generated hall stays in its `<name>-spec.json`. The solver files are fixed inputs for the pilot and main campaign.
 
@@ -117,11 +117,14 @@ From the repository root, install the plotting dependency and process the campai
 
 ```sh
 python -m pip install -e '.[analysis]'
-python -m analysis.cameras --help
+python analysis/cameras.py --batch results/raw --references data/reference.csv
 ```
 
-The default inputs are `results/raw/q5.csv`, `results/raw/q5-solutions.jsonl` and `data/reference.csv`. For shuffled runs, use `--indices original` when the campaign has already mapped the selected cameras back to file order. If the campaign returns positions in shuffled order **and** uses `numpy.random.default_rng(k).permutation(m)`, use `--indices numpy-shuffled`. Check the campaign's permutation convention before choosing. File-order runs need no flag.
+These are also the default inputs. The script reads the files with `setcover.results`, so it applies the rules of the data contract (section 7) like every other analysis script:
 
-The script checks every selected cover against the input instance. It groups repetitions by hall, method and budget. Mean time includes interrupted attempts. Sizes and gaps use verified covers, including covers returned at the time limit. A missing reference leaves its gap empty. The output contains `summary.csv`, the report tables, the best placement per hall as a PDF and the corresponding camera IDs and run IDs in `placements.json`.
+- every cover is checked against the file of its hall, taken from `data/instances/manifest.csv`;
+- the file order (shuffle 0) and the shuffles give two separate rows, never one mean;
+- the cover of a heuristic with an overrun (`time > time_limit + 1`) is left out of the sizes, the gaps, the mean time and the best placement;
+- the number of cameras is given as median, minimum and maximum over the usable covers, with the gaps $g$ and $g_{LB}$ of the mean, the runs that reach the reference value and their mean time to reach it, and the proofs of the exact methods.
 
-For example, to process a pilot that exports original indices, use `python -m analysis.cameras --batch results/pilot --indices original`. A pilot or local preview writes its exports inside its own batch directory. The official batch writes to `results/figures/cameras/`.
+The output contains `summary.csv`, the report tables (`q5-tables.tex`), the best placement per hall as a PDF and the corresponding camera IDs and run IDs in `placements.json`. The official batch writes to `results/figures/cameras/`; any other batch, such as `results/pilot` or the trial, writes inside its own folder.

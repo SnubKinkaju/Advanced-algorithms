@@ -1,0 +1,20 @@
+% Written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|r|r|r|r|r|r|}
+\hline
+\textbf{Instances} & \textbf{Number} & \textbf{Greedy} & \textbf{Greedy (random)} & \textbf{Greedy (clean)} & \textbf{RWLS} & \textbf{SA} \\
+\hline
+Q3-C, all settings & 100 & 3.87 & 3.92 & 3.73 & 1.10 & 2.39 \\
+Q3-C, $m/n = 2$ and $p \ge 0.05$ & 30 & 3.73 & 3.58 & 3.73 & 1.30 & 2.65 \\
+\texttt{camera\_fov\_small} & 1 & 4.00 & 5.00 & 3.00 & 1.50 & 1.50 \\
+\texttt{camera\_fov\_medium} & 1 & 5.00 & 4.00 & 3.00 & 1.50 & 1.50 \\
+\texttt{camera\_fov\_large} & 1 & 5.00 & 3.00 & 4.00 & 1.50 & 1.50 \\
+Generated halls & 3 & 4.67 & 4.00 & 3.33 & 1.50 & 1.50 \\
+\hline
+\end{tabular}
+\caption{Mean rank of the five heuristics (1 = smallest mean cover, average ranks for ties), on the instances of Q3-C and on the three generated halls (shuffles 1 to 10). Number counts the instances where every heuristic has a usable cover. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing.}
+\label{tab:q5-ranks}
+\end{table}

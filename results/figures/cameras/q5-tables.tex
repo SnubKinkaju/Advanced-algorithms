@@ -1,0 +1,130 @@
+% camera_small: written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|r|c|r|c|}
+\hline
+\textbf{Method} & \textbf{Order} & \textbf{Covers} & \textbf{Cameras} & $\boldsymbol{g}$ \textbf{(\%)} & $\boldsymbol{g_{\LB}}$ \textbf{(\%)} & \textbf{Time (s)} & \textbf{Hits} & \textbf{To $\boldsymbol{\zref}$ (s)} & \textbf{Proved} \\
+\hline
+Brute force & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+Brute force & 1 & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+DP bottom-up & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+DP bottom-up & 1 & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+DP memoized & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+DP memoized & 1 & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+B\&B v1 & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+B\&B v1 & 1 & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+B\&B v2 & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+B\&B v2 & 1 & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & 1/1 \\
+Greedy & file & 1/1 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 1/1 & $<0.01$ & -- \\
+Greedy & 1--10 & 10/10 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 10/10 & $<0.01$ & -- \\
+Greedy (random) & 1--10 & 10/10 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 10/10 & $<0.01$ & -- \\
+Greedy (clean) & 1--10 & 10/10 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 10/10 & $<0.01$ & -- \\
+RWLS & 1--10 & 10/10 & 3 (3--3) & 0.0 & 0.0 & $<0.01$ & 10/10 & $<0.01$ & -- \\
+SA & 1--10 & 10/10 & 3 (3--3) & 0.0 & 0.0 & 10.00 & 10/10 & $<0.01$ & -- \\
+\hline
+\end{tabular}
+\caption{Hall \texttt{camera\_small} ($n = 8$, $m = 6$), with reference value $\zref = 3$ (optimal), LP bound $\LB = 3$ and budgets 10, 30 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\label{tab:q5-small}
+\end{table}
+
+% camera_large: written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|r|c|r|c|}
+\hline
+\textbf{Method} & \textbf{Order} & \textbf{Covers} & \textbf{Cameras} & $\boldsymbol{g}$ \textbf{(\%)} & $\boldsymbol{g_{\LB}}$ \textbf{(\%)} & \textbf{Time (s)} & \textbf{Hits} & \textbf{To $\boldsymbol{\zref}$ (s)} & \textbf{Proved} \\
+\hline
+B\&B v1 & file & 1/1 & 19 (19--19) & 0.0 & 0.0 & 7.88 & 1/1 & 7.88 & 1/1 \\
+B\&B v1 & 1 & 1/1 & 19 (19--19) & 0.0 & 0.0 & 8.13 & 1/1 & 8.13 & 1/1 \\
+B\&B v2 & file & 1/1 & 19 (19--19) & 0.0 & 0.0 & 0.37 & 1/1 & 0.37 & 1/1 \\
+B\&B v2 & 1 & 1/1 & 19 (19--19) & 0.0 & 0.0 & 0.37 & 1/1 & 0.37 & 1/1 \\
+Greedy & file & 1/1 & 20 (20--20) & 5.3 & 5.3 & $<0.01$ & 0/1 & -- & -- \\
+Greedy & 1--10 & 10/10 & 21 (21--22) & 12.1 & 12.1 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (random) & 1--10 & 10/10 & 22 (20--23) & 13.2 & 13.2 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (clean) & 1--10 & 10/10 & 21 (21--22) & 12.1 & 12.1 & $<0.01$ & 0/10 & -- & -- \\
+RWLS & 1--10 & 10/10 & 19 (19--19) & 0.0 & 0.0 & 10.00 & 10/10 & $<0.01$ & -- \\
+SA & 1--10 & 10/10 & 19 (19--19) & 0.0 & 0.0 & 10.00 & 10/10 & 0.01 & -- \\
+\hline
+\end{tabular}
+\caption{Hall \texttt{camera\_large} ($n = 96$, $m = 64$), with reference value $\zref = 19$ (optimal), LP bound $\LB = 19$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\label{tab:q5-large}
+\end{table}
+
+% camera_fov_small: written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|r|c|r|c|}
+\hline
+\textbf{Method} & \textbf{Order} & \textbf{Covers} & \textbf{Cameras} & $\boldsymbol{g}$ \textbf{(\%)} & $\boldsymbol{g_{\LB}}$ \textbf{(\%)} & \textbf{Time (s)} & \textbf{Hits} & \textbf{To $\boldsymbol{\zref}$ (s)} & \textbf{Proved} \\
+\hline
+B\&B v1 & file & 1/1 & 8 (8--8) & 0.0 & 0.0 & 8.13 & 1/1 & 8.13 & 1/1 \\
+B\&B v1 & 1 & 1/1 & 8 (8--8) & 0.0 & 0.0 & 7.77 & 1/1 & 7.77 & 1/1 \\
+B\&B v2 & file & 1/1 & 8 (8--8) & 0.0 & 0.0 & 2.35 & 1/1 & 2.35 & 1/1 \\
+B\&B v2 & 1 & 1/1 & 8 (8--8) & 0.0 & 0.0 & 1.76 & 1/1 & 1.76 & 1/1 \\
+Greedy & file & 1/1 & 10 (10--10) & 25.0 & 25.0 & $<0.01$ & 0/1 & -- & -- \\
+Greedy & 1--10 & 10/10 & 9 (9--11) & 21.2 & 21.2 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (random) & 1--10 & 10/10 & 10 (9--11) & 26.2 & 26.2 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (clean) & 1--10 & 10/10 & 9 (9--11) & 20.0 & 20.0 & $<0.01$ & 0/10 & -- & -- \\
+RWLS & 1--10 & 10/10 & 8 (8--8) & 0.0 & 0.0 & 10.00 & 10/10 & 0.03 & -- \\
+SA & 1--10 & 10/10 & 8 (8--8) & 0.0 & 0.0 & 10.00 & 10/10 & 0.04 & -- \\
+\hline
+\end{tabular}
+\caption{Hall \texttt{camera\_fov\_small} ($n = 138$, $m = 428$), with reference value $\zref = 8$ (optimal), LP bound $\LB = 8$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\label{tab:q5-fov-small}
+\end{table}
+
+% camera_fov_medium: written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|r|c|r|c|}
+\hline
+\textbf{Method} & \textbf{Order} & \textbf{Covers} & \textbf{Cameras} & $\boldsymbol{g}$ \textbf{(\%)} & $\boldsymbol{g_{\LB}}$ \textbf{(\%)} & \textbf{Time (s)} & \textbf{Hits} & \textbf{To $\boldsymbol{\zref}$ (s)} & \textbf{Proved} \\
+\hline
+B\&B v1 & file & 1/1 & 19 (19--19) & 35.7 & 46.2 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v1 & 1 & 1/1 & 19 (19--19) & 35.7 & 46.2 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v2 & file & 1/1 & 19 (19--19) & 35.7 & 46.2 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v2 & 1 & 1/1 & 19 (19--19) & 35.7 & 46.2 & 60.00 & 0/1 & -- & 0/1 \\
+Greedy & file & 1/1 & 19 (19--19) & 35.7 & 46.2 & $<0.01$ & 0/1 & -- & -- \\
+Greedy & 1--10 & 10/10 & 18 (18--20) & 32.1 & 42.3 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (random) & 1--10 & 10/10 & 18 (18--19) & 31.4 & 41.5 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (clean) & 1--10 & 10/10 & 18 (17--20) & 30.0 & 40.0 & $<0.01$ & 0/10 & -- & -- \\
+RWLS & 1--10 & 10/10 & 14 (14--14) & 0.0 & 7.7 & 10.00 & 10/10 & 1.55 & -- \\
+SA & 1--10 & 10/10 & 14 (14--14) & 0.0 & 7.7 & 10.00 & 10/10 & 1.38 & -- \\
+\hline
+\end{tabular}
+\caption{Hall \texttt{camera\_fov\_medium} ($n = 433$, $m = 991$), with reference value $\zref = 14$ (optimal), LP bound $\LB = 13$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\label{tab:q5-fov-medium}
+\end{table}
+
+% camera_fov_large: written by analysis/cameras.py, do not edit by hand.
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|r|c|r|c|}
+\hline
+\textbf{Method} & \textbf{Order} & \textbf{Covers} & \textbf{Cameras} & $\boldsymbol{g}$ \textbf{(\%)} & $\boldsymbol{g_{\LB}}$ \textbf{(\%)} & \textbf{Time (s)} & \textbf{Hits} & \textbf{To $\boldsymbol{\zref}$ (s)} & \textbf{Proved} \\
+\hline
+B\&B v1 & file & 1/1 & 26 (26--26) & 30.0 & 44.4 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v1 & 1 & 1/1 & 27 (27--27) & 35.0 & 50.0 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v2 & file & 1/1 & 26 (26--26) & 30.0 & 44.4 & 60.00 & 0/1 & -- & 0/1 \\
+B\&B v2 & 1 & 1/1 & 27 (27--27) & 35.0 & 50.0 & 60.00 & 0/1 & -- & 0/1 \\
+Greedy & file & 1/1 & 26 (26--26) & 30.0 & 44.4 & $<0.01$ & 0/1 & -- & -- \\
+Greedy & 1--10 & 10/10 & 27.5 (26--29) & 38.0 & 53.3 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (random) & 1--10 & 10/10 & 26 (26--28) & 33.0 & 47.8 & $<0.01$ & 0/10 & -- & -- \\
+Greedy (clean) & 1--10 & 10/10 & 27 (25--29) & 35.5 & 50.6 & $<0.01$ & 0/10 & -- & -- \\
+RWLS & 1--10 & 10/10 & 20 (20--20) & 0.0 & 11.1 & 10.00 & 10/10 & 1.75 & -- \\
+SA & 1--10 & 10/10 & 20 (20--20) & 0.0 & 11.1 & 10.00 & 10/10 & 2.15 & -- \\
+\hline
+\end{tabular}
+\caption{Hall \texttt{camera\_fov\_large} ($n = 911$, $m = 1722$), with reference value $\zref = 20$ (best known), LP bound $\LB = 18$ and budgets 10 and 60\,s. Order is the file order, or the shuffles the runs used. Covers counts the runs with a usable cover, out of the runs made. Cameras gives the median (minimum--maximum) over the usable covers. The gaps $g$ and $g_{\LB}$ are those of the mean size. Time is the mean running time of the usable covers. Hits counts the runs that reach $\zref$, and the next column gives their mean time to reach it. Proved counts the runs of an exact method that prove the optimum. Greedy (random) breaks ties at random, Greedy (clean) removes redundant subsets, and SA is simulated annealing. No run was killed, crashed, skipped or over its budget.}
+\label{tab:q5-fov-large}
+\end{table}
