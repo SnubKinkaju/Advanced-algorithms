@@ -7,7 +7,7 @@
 \subsection{A real-world case: camera placement}
 \label{sec:results-cameras}
 
-This section answers Q5. Can our methods solve camera placement instances built with a realistic camera model~? Do the conclusions of Q2 and Q3 still hold on these instances~? Placing cameras is a classic use of Set Cover \cite{kritter2019,kritter2021}. The points of the hall that must be watched are the elements. A candidate camera is a position on a wall or on the ceiling, with one direction. Its subset is the set of points it can see. All cameras cost the same, so a minimum cover is a placement with as few cameras as possible. In this section, a placement is a cover of a hall, and its size is its number of cameras.
+This section answers Q5. Can our methods solve camera placement instances built with a realistic camera model? Do the conclusions of Q2 and Q3 still hold on these instances? Placing cameras is a classic use of Set Cover \cite{kritter2019,kritter2021}. The points of the hall that must be watched are the elements. A candidate camera is a position on a wall or on the ceiling, with one direction. Its subset is the set of points it can see. All cameras cost the same, so a minimum cover is a placement with as few cameras as possible. In this section, a placement is a cover of a hall, and its size is its number of cameras.
 
 \paragraph{Setup.}
 We use five halls. The first two are small and made by hand. In them, a camera sees every point within 3\,m. Their optimum is known. They check that each method returns a valid placement. The other three halls are generated with the camera model of Kritter et al.\ \cite[Sec.~3.4]{kritter2021}, reduced to the floor. A camera sees a point when three conditions hold. The point is at most 12\,m away. It is inside the field of view of the camera ($65^\circ$). No exhibit stand hides it. Each position has 8 possible directions. For some candidates, one other candidate alone sees all their points. We remove these candidates, and we keep one copy of identical candidates. This does not change the optimum. The three generated halls have 138, 433 and 911 points, and 428, 991 and 1722 candidates.
@@ -110,7 +110,7 @@ Figure~\ref{fig:q5-time} shows how fast the local searches reach the reference v
 \label{fig:q5-time}
 \end{figure}
 
-Figure~\ref{fig:q5-placement} shows the best placement of the medium hall. It has 14 cameras, which is optimal, and simulated annealing found it. Every point of the hall is seen by at least one of these cameras. The script checks each cover against the file of its hall.
+Figure~\ref{fig:q5-placement} shows the best placement of the medium hall. It has 14 cameras, which is optimal, and simulated annealing found it. Every point of the hall is seen by at least one of these cameras. The script checks each cover against the file of its hall, after checking that this file is the hall: for every candidate camera, the points it sees, recomputed from the coordinates of the hall, are exactly its subset.
 
 \begin{figure}[H]
 \centering

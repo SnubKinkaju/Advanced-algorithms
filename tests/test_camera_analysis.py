@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from analysis.cameras import (FOV_HALLS, ROOT, analyze, average_ranks, compare_ranks, export,
+from analysis.cameras import (FOV_HALLS, ROOT, analyze, average_ranks, check_halls_against_coordinates,
+                              compare_ranks, export,
                               reach_curves, table_cells)
 from setcover.results import HEURISTIC, Reference, parse_run, read_manifest
 from test_results import base_run, write_csv, write_jsonl
@@ -335,3 +336,24 @@ def test_the_script_runs_from_its_path(tmp_path):
     assert (tmp_path / f"figures/cameras/{HALL}-best.pdf").exists()
     helped = subprocess.run([sys.executable, script, "--help"], capture_output=True, text=True)
     assert helped.returncode == 0 and "--indices" not in helped.stdout
+
+
+def test_every_hall_file_matches_the_coordinates_of_its_hall():
+    # Protocol, Q5: a placement is checked against the coordinates of the hall. Each camera of the
+    # layout must see exactly the points of its subset in the file, in the five halls.
+    manifest = read_manifest(ROOT / "data/instances/manifest.csv")
+    names = ("camera_small", "camera_large") + FOV_HALLS
+    check_halls_against_coordinates({name: ROOT / manifest[name]["file"] for name in names})
+
+
+def test_a_hall_file_that_differs_from_its_coordinates_stops_the_analysis(tmp_path):
+    from setcover.instance import make_instance
+    from setcover.io import read_instance, write_orlib
+    source = ROOT / "data/instances/camera/camera_small.txt"
+    inst = read_instance(source)
+    sets = [list(s) for s in inst.sets]
+    sets[3] = sets[3][1:]                    # C4 now misses one of the points it sees
+    write_orlib(make_instance("camera_small", inst.n, sets), tmp_path / "camera_small.txt")
+    (tmp_path / "camera_small-layout.csv").write_bytes(source.with_name("camera_small-layout.csv").read_bytes())
+    with pytest.raises(ValueError, match="camera C4"):
+        check_halls_against_coordinates({"camera_small": tmp_path / "camera_small.txt"})

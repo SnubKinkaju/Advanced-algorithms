@@ -9,6 +9,7 @@ Usage: python analysis/cameras.py [--batch DIR] [--references FILE]
 import argparse
 import csv
 import json
+import math
 import sys
 from collections import defaultdict
 from decimal import ROUND_HALF_UP, Decimal
@@ -19,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:  # so that "python analysis/cameras.py" finds the data folder
     sys.path.insert(0, str(ROOT))
 
-from setcover.camera import SPECS  # noqa: E402
+from setcover.camera import SPECS, crosses, floor_range  # noqa: E402
+from setcover.io import read_instance  # noqa: E402
 from setcover.results import (EXACT, HEURISTIC, check_covers, check_solutions,  # noqa: E402
                               counts_in_success_rate, gap, gap_lb, is_success, method_kind,
                               per_instance, reaches_reference,
@@ -38,6 +40,8 @@ METHODS = EXACT + HEURISTIC          # order of the rows in every table
 ORDERS = ("file", "shuffles")
 SIMILAR_RATIO = 2                    # settings of Q3-C similar to the generated halls: m = 2n ...
 SIMILAR_MIN_P = 0.05                 # ... and p >= 0.05
+DISK_RADIUS = 3.0                    # metres, range of a camera in the two hand-made halls (README)
+TOLERANCE = 1e-9                     # a point exactly on the limit is seen, as in the generator
 TABLE_LABELS = {   # short labels, explained in the captions
     "brute_force": "Brute force", "dp_bottom_up": "DP bottom-up", "dp_memoized": "DP memoized",
     "branch_and_bound": "B\\&B v1", "branch_and_bound_v2": "B\\&B v2", "greedy": "Greedy",
@@ -48,10 +52,54 @@ TABLE_LABELS = {   # short labels, explained in the captions
 
 # Reading
 
+def visible_points(hall: str, layout: Path) -> list[set[int]]:
+    """Recompute from the coordinates of the hall the points that each candidate camera sees.
+
+    Hand-made halls: a camera sees the points within DISK_RADIUS metres. Generated halls: the
+    three tests of setcover.camera (range on the floor, field of view, no stand on the segment).
+    Points are numbered from 0 in the order of the layout file (P1 is element 0), cameras too.
+    """
+    rows = list(csv.DictReader(layout.open(encoding="utf-8")))
+    points = [(float(r["x_m"]), float(r["y_m"])) for r in rows if r["id"].startswith("P")]
+    cameras = [r for r in rows if r["id"].startswith("C")]
+    spec = next((s for s in SPECS if s.name == hall), None)
+    if spec is None:
+        return [{i for i, p in enumerate(points) if math.dist(p, (float(c["x_m"]), float(c["y_m"])))
+                 <= DISK_RADIUS + TOLERANCE} for c in cameras]
+    stands_file = layout.with_name(f"{hall}-stands.csv")
+    stands = [tuple(map(float, r.values())) for r in csv.DictReader(stands_file.open(encoding="utf-8"))]
+    reach, half = floor_range(spec), math.radians(spec.fov_deg) / 2
+    seen = []
+    for c in cameras:
+        mount, axis = (float(c["x_m"]), float(c["y_m"])), math.radians(float(c["angle_deg"]))
+        seen.append({i for i, p in enumerate(points)
+                     if math.dist(p, mount) <= reach
+                     and abs((math.atan2(p[1] - mount[1], p[0] - mount[0]) - axis + math.pi)
+                             % (2 * math.pi) - math.pi) <= half + TOLERANCE
+                     and not any(crosses(mount, p, b) for b in stands)})
+    return seen
+
+
+def check_halls_against_coordinates(files: dict[str, Path]) -> None:
+    """Check that the file of each hall is the hall: camera C(j+1) of the layout sees exactly the
+    points of subset j of the file. A cover of the file is then a placement that watches every
+    point of the hall (protocol, Q5: every placement is checked against the coordinates)."""
+    for hall, path in files.items():
+        layout = path.with_name(f"{hall}-layout.csv")
+        instance = read_instance(path)
+        seen = visible_points(hall, layout)
+        if len(seen) != instance.m:
+            raise ValueError(f"{hall}: {len(seen)} cameras in the layout, {instance.m} subsets in the file")
+        for j, (points, subset) in enumerate(zip(seen, instance.sets)):
+            if points != set(subset):
+                raise ValueError(f"{hall}: camera C{j + 1} sees {len(points)} points by its coordinates, "
+                                 f"but subset {j} of the file has {len(subset)}")
+
 def read_batch(batch: Path, references: Path):
     """The runs of Q5, their solution lines and the reference values, all checked.
 
-    Every cover is checked against the file of its hall, read from the manifest. The selected
+    Every cover is checked against the file of its hall, read from the manifest, after a check
+    that this file matches the coordinates of the hall. The selected
     indices are in the order of the file for every run (contract, section 2), so they are used
     as they are, for the check and for the figures.
     """
@@ -69,7 +117,9 @@ def read_batch(batch: Path, references: Path):
     missing = [name for name in HALLS if name not in manifest]
     if missing:
         raise ValueError(f"halls missing from the manifest: {missing}")
-    check_covers(runs, solutions, {name: ROOT / manifest[name]["file"] for name in HALLS})
+    files = {name: ROOT / manifest[name]["file"] for name in HALLS}
+    check_halls_against_coordinates(files)
+    check_covers(runs, solutions, files)
     refs = read_references(references)
     check_against_references(runs, refs)
     return runs, solutions, refs

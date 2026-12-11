@@ -195,6 +195,7 @@ def check_files(raw: Path, reference: Path, manifest: dict, summary: Summary) ->
 # How each analysis script runs: as a file, with the folder of the runs and the reference values.
 ANALYSIS = {
     "heuristics": ["analysis/heuristics.py"],
+    "exact methods": ["analysis/exact_methods.py"],
     "cameras": ["analysis/cameras.py"],
 }
 
