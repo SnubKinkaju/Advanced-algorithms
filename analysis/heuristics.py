@@ -32,6 +32,13 @@ Rules of the protocol (Q2, statistical plan and rules decided in advance)
 - No cover: an instance where a method has no usable cover is left out of the tests that
   involve this method and listed in the output. It stays in the performance profiles. If
   there is such an instance, the tests are also given with the worst rank for the failures.
+- Zero differences in the Wilcoxon tests: left out, as in Wilcoxon's test. Each test is also
+  given with Pratt's rule, which keeps them in the ranking, and the output says when the two
+  rules lead to different decisions at 5% (Conover 1973: neither rule is better in general).
+- Time to reach the reference value: for each method, the share of all its compared runs that
+  have reached z_ref by time t. A run that never reaches it stays in the denominator, so the
+  curve stays below 1 instead of hiding the failures. One panel per budget, since a run with a
+  budget of 10 s cannot reach z_ref after 10 s.
 
 Output, in results/figures/heuristics/ for the main batch, in <batch>/figures/heuristics/
 otherwise (trial and pilot batches):
@@ -39,7 +46,8 @@ otherwise (trial and pilot batches):
 - q2-tables.tex: one table per family, and the mean gaps by family;
 - statistics.json and summary.txt: Friedman test, comparisons with RWLS, decisions on H2a and
   H2b, effect of the order, position of best_time in the budget;
-- gap-boxplots.pdf, performance-profile.pdf, order-effect.pdf, best-time.pdf.
+- gap-boxplots.pdf, performance-profile.pdf, order-effect.pdf, best-time.pdf,
+  reach-reference.pdf.
 
 Usage: python analysis/heuristics.py [--batch DIR] [--references FILE]
 """
@@ -71,6 +79,7 @@ CONTROL = "rwls"                      # reference method of the comparisons, cho
 FAMILIES = ("e", "clr", "cyc", "sts")
 ALPHA = 0.05
 LATE = 0.9                            # a cover found after 90% of the budget is "late"
+FIRST_TIME = 1e-5                     # left end of the time axis of reach-reference.pdf, in seconds
 TABLE_LABELS = {"greedy": "Greedy", "greedy_random": "Greedy, random ties",
                 "greedy_clean": "Greedy (clean)", "rwls": "RWLS", "simulated_annealing": "SA"}
 
@@ -183,9 +192,13 @@ def _friedman_and_control(scores, methods) -> dict:
         # test is significant (protocol, statistical plan).
         control = stats.wilcoxon_vs_control(scores, methods.index(CONTROL), alpha=ALPHA)
         out["against_control"] = {
-            methods[i]: {"p_value": float(p), "p_holm": float(q), "differs": bool(r), **_wtl(w)}
-            for i, p, q, r, w in zip(control.others, control.p_values, control.p_adjusted,
-                                     control.rejected, control.wtl)}
+            methods[i]: {"p_value": float(p), "p_holm": float(q), "differs": bool(r),
+                         "p_value_pratt": float(pp), "p_holm_pratt": float(qp),
+                         "differs_pratt": bool(qp < ALPHA), "rules_disagree": bool(r) != bool(qp < ALPHA),
+                         **_wtl(w)}
+            for i, p, q, r, pp, qp, w in zip(control.others, control.p_values, control.p_adjusted,
+                                             control.rejected, control.p_values_pratt,
+                                             control.p_adjusted_pratt, control.wtl)}
     return out
 
 
@@ -279,8 +292,11 @@ def against_greedy(rows: list[dict], method: str) -> dict:
                           alternative="less")
     shares = {i: (sizes[i]["greedy"] - sizes[i][method]) / (sizes[i]["greedy"] - reference[i])
               for i in above}
+    majority = test.wtl.wins > len(above) / 2
+    confirmed, confirmed_pratt = bool(majority and test.p_value < ALPHA), bool(majority and test.p_value_pratt < ALPHA)
     out.update(**_wtl(test.wtl), p_value=test.p_value, pairs_used_by_the_test=test.n_used,
-               confirmed=bool(test.wtl.wins > len(above) / 2 and test.p_value < ALPHA),
+               confirmed=confirmed, p_value_pratt=test.p_value_pratt, confirmed_pratt=confirmed_pratt,
+               rules_disagree=confirmed != confirmed_pratt,
                share_removed=shares, median_share_removed=median(shares.values()),
                mean_share_removed=mean(shares.values()))
     if out["instances_left_out"]:
@@ -291,7 +307,8 @@ def against_greedy(rows: list[dict], method: str) -> dict:
                 if "greedy" not in sizes.get(i, {}) or sizes[i]["greedy"] > reference[i]]
         ours, greedy = zip(*_with_worst_rank(gaps, kept, (method, "greedy")))
         worst = stats.wilcoxon(ours, greedy, alternative="less")
-        out["worst_rank"] = {"instances": len(kept), **_wtl(worst.wtl), "p_value": worst.p_value}
+        out["worst_rank"] = {"instances": len(kept), **_wtl(worst.wtl), "p_value": worst.p_value,
+                             "p_value_pratt": worst.p_value_pratt}
     return out
 
 
@@ -348,6 +365,26 @@ def performance_profiles(rows: list[dict]) -> dict:
     return out
 
 
+def reach_curves(runs: list[dict], solutions: dict[str, dict], refs: dict) -> dict:
+    """For each budget and method: the number of compared runs and the sorted times at which the
+    runs that reach z_ref first reach it. The runs that never reach it count in the number."""
+    out = defaultdict(lambda: {"instances": set(), "methods": defaultdict(lambda: {"runs": 0, "times": []})})
+    for run in runs:
+        if run["shuffle"] < 1:
+            continue
+        group = out[run["time_limit"]]
+        group["instances"].add(run["instance"])
+        entry = group["methods"][run["method"]]
+        entry["runs"] += 1
+        reached = time_to_reference(run, solutions.get(run["run_id"]), z_ref(refs, run["instance"]))
+        if reached is not None:
+            entry["times"].append(reached)
+    return {budget: {"instances": len(group["instances"]),
+                     "methods": {m: {"runs": e["runs"], "times": sorted(e["times"])}
+                                 for m, e in sorted(group["methods"].items(), key=lambda kv: METHODS.index(kv[0]))}}
+            for budget, group in sorted(out.items())}
+
+
 def analyze(batch: Path, references: Path) -> dict:
     """Everything the report needs, as plain Python values."""
     runs, solutions = read_batch(batch)
@@ -371,6 +408,9 @@ def analyze(batch: Path, references: Path) -> dict:
         "order_effect": order_effect(runs),
         "best_time": best_time_positions(runs),
         "profiles": performance_profiles(rows),
+        "reach": reach_curves(runs, solutions, refs),
+        "overruns_by_method": {m: sum(r["overruns"] for r in rows if r["method"] == m)
+                               for m in METHODS if any(r["method"] == m for r in rows)},
     }
 
 
@@ -444,14 +484,17 @@ def _comparison_lines(comparison: dict, prefix: str) -> list[str]:
     for method, row in comparison.get("against_control", {}).items():
         out.append(f"{prefix}{method} against {CONTROL}: {row['wins']} wins, {row['ties']} ties, "
                    f"{row['losses']} losses, two-sided p = {row['p_value']:.4g}, Holm p = {row['p_holm']:.4g}"
-                   f"{', differs' if row['differs'] else ', no significant difference'}.")
+                   f"{', differs' if row['differs'] else ', no significant difference'}; with Pratt's rule, "
+                   f"p = {row['p_value_pratt']:.4g}, Holm p = {row['p_holm_pratt']:.4g}"
+                   f"{'. The two rules for zero differences disagree' if row['rules_disagree'] else ''}.")
     return out
 
 
 def write_summary(path: Path, result: dict) -> None:
     """The figures of the tests in plain text, to be quoted in the report."""
     out = [f"Runs: {result['runs']['compared']} compared, {result['runs']['without_usable_cover']} without a "
-           f"usable cover, {result['runs']['overruns']} overruns."]
+           f"usable cover, {result['runs']['overruns']} overruns.",
+           "Overruns by method: " + ", ".join(f"{m} {n}" for m, n in result["overruns_by_method"].items()) + "."]
     comparison = result["comparison"]
     if "friedman" in comparison:
         out += _comparison_lines(comparison, "")
@@ -481,8 +524,11 @@ def write_summary(path: Path, result: dict) -> None:
         verdict = f": {'confirmed' if row['confirmed'] else 'not confirmed'}" if key == "h2b" else ""
         out.append(f"{name} against greedy, on the {row['instances_above_reference']} instances where greedy is "
                    f"above the reference value: {row['wins']} wins, {row['ties']} ties, {row['losses']} losses, "
-                   f"one-sided Wilcoxon p = {row['p_value']:.4g}, median share of the greedy gap removed "
-                   f"{row['median_share_removed']:.2f}{verdict}.")
+                   f"one-sided Wilcoxon p = {row['p_value']:.4g} (Pratt's rule {row['p_value_pratt']:.4g}), "
+                   f"median share of the greedy gap removed {row['median_share_removed']:.2f}{verdict}.")
+        if row["rules_disagree"]:
+            out.append(f"{name} against greedy: the two rules for zero differences disagree; the decision "
+                       "follows Wilcoxon's rule, chosen in advance.")
         if row["instances_at_reference"]:
             out.append(f"{name} against greedy, instances not counted (greedy is at the reference value): "
                        f"{', '.join(row['instances_at_reference'])}.")
@@ -490,7 +536,7 @@ def write_summary(path: Path, result: dict) -> None:
             worst = row["worst_rank"]
             out.append(f"{name} against greedy with the worst rank for the failures, on {worst['instances']} "
                        f"instances: {worst['wins']} wins, {worst['ties']} ties, {worst['losses']} losses, "
-                       f"one-sided Wilcoxon p = {worst['p_value']:.4g}.")
+                       f"one-sided Wilcoxon p = {worst['p_value']:.4g} (Pratt's rule {worst['p_value_pratt']:.4g}).")
     for method, row in result["order_effect"].items():
         wtl = row["file_order_vs_shuffles"]
         out.append(f"Order of the subsets, {method}: the file order gives a smaller cover than the mean of the "
@@ -499,6 +545,11 @@ def write_summary(path: Path, result: dict) -> None:
     for method, row in result["best_time"].items():
         out.append(f"best_time / budget, {method}: median {row['median']:.2f}, "
                    f"{row['share_late']:.0%} of {row['runs']} runs after {LATE:.0%} of the budget.")
+    for budget, group in result["reach"].items():
+        shares = ", ".join(f"{m} {len(e['times'])}/{e['runs']} ({len(e['times']) / e['runs']:.0%})"
+                           for m, e in group["methods"].items() if e["runs"])
+        out.append(f"Runs that reach the reference value within {budget:g} s, on the {group['instances']} "
+                   f"instances with this budget: {shares}.")
     for instance, method, count in result["runs"]["below_reference"]:
         out.append(f"Below the reference value: {method} on {instance}, {count} run(s). To be checked and stated.")
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
@@ -618,6 +669,31 @@ def draw_best_time(result: dict, output: Path) -> None:
     _save(fig, output, "best-time")
 
 
+def draw_reach_curves(result: dict, output: Path) -> None:
+    """One panel per budget: share of the compared runs of each method that reached z_ref by time t."""
+    import matplotlib.pyplot as plt
+    from analysis import plotting
+    reach = {b: g for b, g in result["reach"].items() if any(e["runs"] for e in g["methods"].values())}
+    if not reach:
+        (output / "reach-reference.pdf").unlink(missing_ok=True)
+        return
+    fig, axes = plt.subplots(1, len(reach), figsize=plotting.FULL, sharey=True, squeeze=False)
+    for ax, (budget, group) in zip(axes[0], reach.items()):
+        for method in plotting.ordered(group["methods"]):
+            entry = group["methods"][method]
+            times, total = entry["times"], entry["runs"]
+            xs = [FIRST_TIME] + [max(t, FIRST_TIME) for t in times] + [budget]
+            ys = [0] + [(k + 1) / total for k in range(len(times))] + [len(times) / total]
+            plotting.curve(ax, xs, ys, method, drawstyle="steps-post")
+        ax.set_xscale("log")
+        ax.set_xlim(FIRST_TIME, budget)
+        ax.set_ylim(-0.03, 1.03)
+        ax.set_xlabel(f"Time (s), {group['instances']} instances with a budget of {budget:g} s")
+    axes[0][0].set_ylabel(r"Share of runs at $z_{\mathrm{ref}}$")
+    _legend(fig, plotting.ordered({m for g in reach.values() for m in g["methods"]}), lines=True)
+    _save(fig, output, "reach-reference")
+
+
 def export(batch: Path, references: Path) -> Path:
     from analysis import plotting
     result = analyze(batch, references)
@@ -634,6 +710,7 @@ def export(batch: Path, references: Path) -> Path:
     draw_performance_profile(result, output)
     draw_order_effect(result, output)
     draw_best_time(result, output)
+    draw_reach_curves(result, output)
     return output
 
 

@@ -428,10 +428,85 @@ def test_export_writes_the_tables_and_the_figures(tmp_path):
     # A batch that is not results/raw keeps its outputs next to it.
     assert output == tmp_path / "figures" / "heuristics"
     for name in ("summary.csv", "q2-tables.tex", "summary.txt", "statistics.json", "gap-boxplots.pdf",
-                 "performance-profile.pdf", "order-effect.pdf", "best-time.pdf"):
+                 "performance-profile.pdf", "order-effect.pdf", "best-time.pdf", "reach-reference.pdf"):
         assert (output / name).stat().st_size > 0, name
     statistics = json.loads((output / "statistics.json").read_text())
     assert statistics["h2a"]["confirmed"] is True
     tables = (output / "q2-tables.tex").read_text()
     assert tables.count(r"\begin{table}") == 3          # CLR, CYC and the table by family
     assert "H2a" in (output / "summary.txt").read_text()
+
+
+# Pratt's rule for the zero differences
+
+def disagreeing_runs():
+    """26 instances with a reference of 1000. RWLS finds 1050 everywhere and greedy 1200. Simulated
+    annealing ties RWLS on 13 instances, beats it by much on 2 (45 and 83 subsets) and loses by
+    little on 11 (3 to 57 subsets): the pattern of Q2 in the campaign."""
+    deltas = [0] * 13 + [-45, -83] + [3, 4, 5, 6, 8, 12, 22, 26, 42, 53, 57]
+    runs, references = [], []
+    for number, delta in enumerate(deltas):
+        instance = f"sts{number}"
+        references.append((instance, "best_known", 1000, 900))
+        runs += [run("greedy", instance, "sts", 1200), run("rwls", instance, "sts", 1050),
+                 run("simulated_annealing", instance, "sts", 1050 + delta)]
+    return runs, references
+
+
+def test_pratts_rule_is_given_and_a_disagreement_is_stated(tmp_path):
+    runs, references = disagreeing_runs()
+    result = analyze(tmp_path, write_batch(tmp_path, runs, references))
+    row = result["comparison"]["against_control"]["simulated_annealing"]
+    gaps = {m: [row_of(result, f"sts{k}", m)["gap_pct"] for k in range(26)] for m in ("rwls", "simulated_annealing")}
+    expected = stats.wilcoxon(gaps["simulated_annealing"], gaps["rwls"])
+    assert row["p_value"] == pytest.approx(expected.p_value)
+    assert row["p_value_pratt"] == pytest.approx(expected.p_value_pratt)
+    # Wilcoxon's rule ranks the 2 large wins 10th and 13th of 13; Pratt's rule puts the 13 zeros
+    # below them, which gives more weight to the count, 11 losses against 2 wins.
+    assert row["p_holm"] > 0.05 and row["p_holm_pratt"] < 0.05
+    assert not row["differs"] and row["differs_pratt"] and row["rules_disagree"]
+    assert not result["comparison"]["against_control"]["greedy"]["rules_disagree"]
+
+    export(tmp_path, write_batch(tmp_path, runs, references))
+    text = (tmp_path / "figures" / "heuristics" / "summary.txt").read_text()
+    line = next(x for x in text.splitlines() if x.startswith("simulated_annealing against rwls"))
+    assert "with Pratt's rule" in line and "The two rules for zero differences disagree" in line
+
+
+def test_h2b_gives_pratts_p_value(tmp_path):
+    # Greedy is above the reference on 6 instances: RWLS wins on 4, ties on 1, loses on 1.
+    pairs = [(110, 108), (120, 115), (130, 120), (140, 125), (150, 150), (160, 190)]
+    h2b = h2b_of(tmp_path, pairs)
+    rwls = [100 * (r - 100) / 100 for _, r in pairs]
+    greedy = [100 * (g - 100) / 100 for g, _ in pairs]
+    expected = stats.wilcoxon(rwls, greedy, alternative="less")
+    assert h2b["p_value"] == pytest.approx(expected.p_value)
+    assert h2b["p_value_pratt"] == pytest.approx(expected.p_value_pratt)
+    assert h2b["confirmed_pratt"] == bool(4 > 3 and expected.p_value_pratt < 0.05)
+    assert h2b["rules_disagree"] == (h2b["confirmed"] != h2b["confirmed_pratt"])
+
+
+# Time to reach the reference value
+
+def test_reach_curves_keep_the_runs_that_never_reach_the_reference(tmp_path):
+    runs = [run("rwls", "scpe1", "e", 5, shuffle=1, trajectory=[[0.2, 7], [1.0, 5]], best_time=1.0),
+            run("rwls", "scpe1", "e", 6, shuffle=2),                      # never reaches 5
+            run("rwls", "scpe1", "e", 5, shuffle=3, time=12.0),           # an overrun: not a hit
+            run("rwls", "scpe1", "e", 5, shuffle=0, best_time=0.1),       # file order: not compared
+            run("greedy", "scpe1", "e", 5, shuffle=1, time=0.003),
+            run("rwls", "scpcyc11", "cyc", 3968, shuffle=1, time_limit=60, time=60.0,
+                trajectory=[[10.0, 4100], [40.0, 3968]], best_time=40.0)]
+    refs = write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4), ("scpcyc11", "best_known", 3968, 3800)])
+    reach = analyze(tmp_path, refs)["reach"]
+    assert set(reach) == {10.0, 60.0}
+    assert reach[10.0]["instances"] == 1 and reach[60.0]["instances"] == 1
+    assert reach[10.0]["methods"]["rwls"] == {"runs": 3, "times": [1.0]}
+    assert reach[10.0]["methods"]["greedy"] == {"runs": 1, "times": [0.003]}
+    assert reach[60.0]["methods"]["rwls"] == {"runs": 1, "times": [40.0]}
+
+
+def test_overruns_are_counted_by_method(tmp_path):
+    runs = [run("rwls", "scpe1", "e", 6, shuffle=1, time=5.0), run("rwls", "scpe1", "e", 5, shuffle=2, time=12.0),
+            run("greedy", "scpe1", "e", 6, shuffle=1)]
+    result = analyze(tmp_path, write_batch(tmp_path, runs, [("scpe1", "optimal", 5, 4)]))
+    assert result["overruns_by_method"] == {"greedy": 0, "rwls": 1}
