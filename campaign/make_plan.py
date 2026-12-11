@@ -7,9 +7,9 @@ Usage, from the root of the repository:
 A plan lists the runs of one experiment, one per line, in the order of execution, with the
 columns the data contract takes from the plan file. The campaign script only executes it.
 Phase 1 holds every run that depends on no result. The runs that need results of phase 1
-come later: Q3-B, HiGHS and the RWLS runs for z_best on the instances of Q1 without a proof,
-and the 300 additional instances of Q4 with their runs. The features of Q4 are computed
-by the campaign script, not planned here; so are the calibration runs.
+are planned by campaign/make_phase2.py: Q3-B, HiGHS and the RWLS runs for z_best on the instances
+of Q1 without a proof, and the runs on the 300 additional instances of Q4. The features of Q4 are
+computed by the campaign script, not planned here; so are the calibration runs.
 The budgets are read from campaign/budgets.json, since the pilot may change them.
 """
 

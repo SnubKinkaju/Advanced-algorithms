@@ -47,18 +47,19 @@ which no experiment uses, so that they are independent of the runs they are comp
 | `results/raw/<experiment>.csv` | run | campaign script | all analysis scripts |
 | `results/raw/<experiment>-solutions.jsonl` | run | campaign script | checks, Q5 figure, time to reach the reference, Q4 selector |
 | `results/raw/features.csv` | instance | campaign script (Q4) | `analysis/learning.py` |
-| `results/raw/folds.csv` | instance | once, when all the instances of Q4 exist | `analysis/learning.py` |
+| `data/instances/folds.csv` | instance | `campaign/make_q4_instances.py`, once, when the 300 additional instances of Q4 are drawn | `analysis/learning.py` |
 | `results/raw/environment.json` | campaign | campaign script, once | report (machine, versions) |
 | `results/raw/calibration.csv` and `calibration-solutions.jsonl` | calibration run | campaign script | report (stability of the machine) |
 | `results/raw/campaign.log` | event (attempt, row, calibration, stop), as JSON lines | campaign script | checks; the campaign script, to find the runs made since the last good calibration |
 | `results/raw/invalidated/` | run moved aside | campaign script | checks only, never the analysis |
-| `data/instances/manifest.csv` | instance | `campaign/make_instances.py`, once; the 300 additional instances of Q4 are added when they are drawn | all scripts |
-| `data/reference.csv` | instance and type of value | `campaign/make_references.py`, after the reference runs of the benchmarks and halls, then after Q1, Q3-C and Q4 | all analysis scripts, never the methods |
-| `campaign/budgets.json` | budget | by hand, fixed after the pilot | `campaign/make_plan.py` |
-| `campaign/plans/<experiment>.csv` | run to make | `campaign/make_plan.py` | campaign script |
+| `data/instances/manifest.csv` | instance | `campaign/make_instances.py`, once; the 300 additional instances of Q4 are added by `campaign/make_q4_instances.py` when they are drawn | all scripts |
+| `data/instances/q4-zone.json` | campaign | `campaign/make_q4_instances.py`, once | report (zone of Q4: success rate of every setting of Q1-A, ranges and seeds of the draw) |
+| `data/reference.csv` | instance and type of value | `campaign/make_references.py`, after the reference runs of the benchmarks and halls, after phase 1, then after each stage of phase 2 | all analysis scripts, never the methods |
+| `campaign/budgets.json` | budget | by hand, fixed after the pilot | `campaign/make_plan.py`, `campaign/make_phase2.py` |
+| `campaign/plans/<plan>.csv` | run to make | `campaign/make_plan.py` (phase 1, one plan per experiment), `campaign/make_phase2.py` (phase 2, stages a, b and c) | campaign script |
 
 Runs of the pilot go to `results/pilot/`, never to `results/raw/`, since they are not used in the report.
-Read the run files by their name: `results/raw/` also holds `features.csv` and `folds.csv`, which are not runs,
+Read the run files by their name: `results/raw/` also holds `features.csv`, which is not a run file,
 so `results/raw/*.csv` must never be read as a whole.
 
 Runs to make again (a calibration too slow, a bug found by an invalid result) are moved with their solution lines
@@ -68,7 +69,7 @@ to `results/raw/invalidated/`, with a column `invalidated_reason`. A `not_run` r
 
 | Column | Type, unit | Empty when | Source |
 |---|---|---|---|
-| `run_id` | text, unique, for example `q1a-00042` | never | campaign script |
+| `run_id` | text, unique: the name of the plan without dashes and the row number in the plan, for example `q1a-00042` or `q4extra-00042` | never | campaign script |
 | `experiment` | `Q1-A`, `Q1-B`, `Q1-C`, `Q2`, `Q3-B`, `Q3-C`, `Q4`, `Q5`, `reference`, `calibration` | never | plan file |
 | `method` | a key of `METHODS` in `registry.py` | never | plan file |
 | `instance` | instance name | never | code |
@@ -169,11 +170,12 @@ One JSON object per line:
 - for Q1-A and Q1-B, the setting $(n, m/n, p)$, for example `q1_n40_r2_p0.1`.
   The settings that exist in both experiments ($n \in \{10, 20\}$, $m = 2n$, $p = 0.2$) give one block each,
   with the instances of both experiments, so that similar instances are never split between training and test;
-- for the 300 additional instances of Q4, the block number, for example `q4_b07`;
+- for the 300 additional instances of Q4, the block number, for example `q4_b07`. The 10 instances of a block
+  share $(n, m, p)$; each ratio $m/n \in \{1, 2, 4\}$ is given to 10 of the 30 blocks;
 - for Q3-C, the setting, for example `q3c_n500_r2_p0.02`;
 - the family for the benchmarks, and `camera` for Q5.
 
-## 4. Folds for Q4: `results/raw/folds.csv`
+## 4. Folds for Q4: `data/instances/folds.csv`
 
 | Column | Type | Empty when |
 |---|---|---|
@@ -185,6 +187,11 @@ One JSON object per line:
 - Written once, with a fixed seed, when all the instances of Q4 exist, that is after the 300 additional
   instances are drawn and before any model is trained. Every model of Q4 is evaluated on these folds,
   as ASlib does with its cross-validation file, so that all selectors are compared on the same splits.
+- Assignment: the blocks of Q1 first, then the additional blocks, each in a random order (seed 5); each block
+  goes to the fold that holds the fewest instances so far. The folds then have nearly the same size, and each
+  holds instances of Q1 and additional instances.
+- The file is kept with the instances, since it depends on them only. It is not in `results/raw/`:
+  the campaign script reads every CSV file of that folder as runs, except `calibration.csv` and `features.csv`.
 
 ## 5. Reference values: `data/reference.csv`
 
@@ -201,6 +208,14 @@ One JSON object per line:
   `reference` on these instances and before any other run, then completed after Q1, Q3-C and Q4
   for the generated instances, before the analysis of each question starts.
 - The methods never read this file (rule already in `CONTRIBUTING.md`).
+- Which value, in this order (the first that applies): a proof by HiGHS; a published proof; a proof by one of
+  our exact methods (status `optimal`, an overrun included); a cover of the size of `lp_bound`; a published value
+  without proof; otherwise the smallest cover of any run of the campaign ($z_{best}$), the separate RWLS run of
+  60 s (experiment `reference`, shuffle 11) first on a tie. Every run with `run_status` `ok` and a cover counts,
+  in every experiment.
+- `make_references.py` stops if two proofs disagree, if a cover is smaller than the value, or if `lp_bound`
+  is above a cover. A generated instance appears once it has a run; every instance of Q1 and Q3-C has one
+  after phase 1.
 
 ## 6. Features for Q4: `results/raw/features.csv`
 

@@ -7,7 +7,8 @@ Usage, from the root of the repository:
 The instances are written once and committed. Nobody regenerates them on their own machine
 (protocol, section Instances). The check only proves that the committed files come from this script.
 The 300 additional instances of Q4 are drawn after the runs of Q4 on the instances of Q1,
-by a later step that adds them to the manifest and to SHA256SUMS; they are not written here.
+by campaign/make_q4_instances.py, which adds them to the manifest and to SHA256SUMS; they are not
+written here, and the check leaves their rows and files to that script.
 """
 
 import argparse
@@ -151,13 +152,23 @@ def build(out_root: Path) -> None:
     print(f"{len(generated)} generated instances, {len(rows)} instances in the manifest")
 
 
+def own_manifest_text(path: Path) -> str:
+    """The manifest without the rows of the additional instances of Q4, which make_q4_instances.py writes."""
+    lines = path.read_text().splitlines(keepends=True)
+    rows = csv.DictReader(lines)
+    kept = [lines[0]] + [line for line, row in zip(lines[1:], rows) if row["group"] != "q4-extra"]
+    return "".join(kept)
+
+
 def check() -> None:
     committed = dict(reversed(line.split("  ")) for line in (ROOT / SUMS).read_text().splitlines())
+    extra = {Path(e["file"]).name for e in read_manifest(ROOT / MANIFEST).values() if e["group"] == "q4-extra"}
+    committed = {name: digest for name, digest in committed.items() if name not in extra}
     with tempfile.TemporaryDirectory() as tmp:
         fresh = write_generated(generated_rows(), Path(tmp) / GENERATED)
         rows = fixed_rows() + fresh
         write_csv(Path(tmp) / "manifest.csv", rows)
-        if (Path(tmp) / "manifest.csv").read_bytes() != (ROOT / MANIFEST).read_bytes():
+        if (Path(tmp) / "manifest.csv").read_text() != own_manifest_text(ROOT / MANIFEST):
             raise SystemExit("the manifest differs from a new generation")
         names = [Path(r["file"]).name for r in fresh]
         if set(names) != set(committed):

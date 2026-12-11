@@ -197,6 +197,7 @@ ANALYSIS = {
     "heuristics": ["analysis/heuristics.py"],
     "exact methods": ["analysis/exact_methods.py"],
     "cameras": ["analysis/cameras.py"],
+    "instance types": ["analysis/instance_types.py"],
 }
 
 
