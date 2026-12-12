@@ -1,6 +1,7 @@
 PYTHON ?= python3
 VENV ?= .venv
 VENV_PYTHON := $(VENV)/bin/python
+PORT ?= 5001
 METHOD ?= trivial
 INSTANCE ?= data/benchmarks/e/scpe1.txt
 TIME_LIMIT ?= 10
@@ -13,10 +14,11 @@ GENERATED ?= data/generated/example.txt
 TEST_PATH ?= tests
 
 .DEFAULT_GOAL := help
-.PHONY: help setup test methods run generate bounds clean
+.PHONY: help setup test methods run generate bounds ui clean
 
 help:
 	@echo "make setup      Create the virtual environment and install dependencies"
+	@echo "make ui         Start the interactive demo on localhost (PORT=$(PORT))"
 	@echo "make test       Run tests (optional: TEST_PATH=tests/test_io.py)"
 	@echo "make methods    List registered algorithms"
 	@echo "make run        Run a method and check its solution"
@@ -36,6 +38,13 @@ $(VENV)/.installed: pyproject.toml
 
 test: setup
 	"$(VENV_PYTHON)" -m pytest -q "$(TEST_PATH)"
+
+$(VENV)/.ui-installed: $(VENV)/.installed
+	"$(VENV_PYTHON)" -m pip install -e ".[ui]"
+	touch "$@"
+
+ui: $(VENV)/.ui-installed
+	"$(VENV_PYTHON)" -m flask --app interface.app run --host 127.0.0.1 --port "$(PORT)"
 
 methods: setup
 	@"$(VENV_PYTHON)" -m setcover methods

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set Cover · Advanced Algorithms</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" fill="#c45306"/>
+        <circle cx="16" cy="16" r="8" fill="#05835d" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <strong>Set Cover</strong><span>Minimum set cover · Advanced Algorithms</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1 id="title">Minimum set cover</h1>
+      <span class="badge" id="status" role="status">Loading</span>
+      <p>Cover every point with as few cameras as possible. Each camera represents a subset of points.</p>
+    </div>
+    <div class="layout">
+      <aside class="card">
+        <div class="card-title"><h2>Run</h2><span id="source"></span></div>
+        <div class="controls">
+          <div>
+            <label for="instance"><b>01</b> Choose an instance</label>
+            <select id="instance">
+              {% for name in halls %}<option>{{ name }}</option>{% endfor %}
+            </select>
+            <p id="description"></p>
+          </div>
+          <div>
+            <label for="method"><b>02</b> Choose an algorithm</label>
+            <select id="method">
+              {% for key, label in methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+            <p id="explanation"></p>
+          </div>
+          <div id="playback" hidden>
+            <h3><b>03</b> <span id="stage">Follow the steps</span></h3>
+            <div class="count">Points covered <output id="count"></output></div>
+            <progress id="progress" aria-label="Coverage"></progress>
+            <div class="count"><span id="active"></span><output id="position"></output></div>
+            <input id="timeline" type="range" min="1" value="1" aria-label="Replay step">
+            <div class="buttons">
+              <button id="prev" aria-keyshortcuts="ArrowLeft"><i class="left"></i> Previous</button>
+              <button id="play">Play</button>
+              <button id="next" class="primary" aria-keyshortcuts="ArrowRight">Next <i></i></button>
+            </div>
+            <div class="buttons">
+              <button id="reset" class="quiet">Restart</button>
+              <button id="skip" class="quiet" hidden></button>
+              <button id="finish" class="quiet">See result</button>
+            </div>
+            <button id="small" hidden>Try the 8-point hall</button>
+            <p id="sampling" hidden></p>
+            <div id="history"></div>
+            <p id="timing"></p>
+            <button id="local" hidden>Run locally · {{ budget }} s limit</button>
+            <button id="recorded" class="quiet" hidden>Inspect archived cover</button>
+          </div>
+        </div>
+      </aside>
+
+      <section id="workspace" aria-label="Algorithm demonstration">
+        <div id="message" role="status">Loading the instance…</div>
+        <div id="view" hidden>
+          <div id="notice" role="status" hidden></div>
+          <div class="card">
+            <div class="card-title step" aria-live="polite">
+              <h2 id="step-title"></h2>
+              <span id="details"></span>
+            </div>
+            <div class="drawing">
+              <div id="legend"></div>
+              <div id="scene"></div>
+              <div id="inspect">
+                <label class="layers"><input type="checkbox" id="fields" checked> Fields of view</label>
+                <label for="subset">Highlight</label>
+                <select id="subset"></select>
+              </div>
+            </div>
+          </div>
+          <div id="outcome" hidden></div>
+          <div id="comparison" class="card" hidden>
+            <div class="card-title"><h2>Q5 · Recorded results</h2><span id="reference"></span></div>
+            <div class="results">
+              <table>
+                <thead><tr><th>Algorithm</th><th>Cover size</th><th>Run time</th><th>Verdict</th></tr></thead>
+                <tbody id="rows"></tbody>
+              </table>
+              <p>Separate Q5 runs. The two Greedy variants, RWLS and simulated annealing use shuffle 1. The other methods use file order. Times include the entire search. Select a method to inspect its archived cover.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to explore the algorithms.</noscript>
+</body>
+</html>
