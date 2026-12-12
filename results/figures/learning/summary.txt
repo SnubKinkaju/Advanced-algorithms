@@ -1,0 +1,21 @@
+Step 1, 810 generated instances: mean score branch_and_bound_v2 0.8054, rwls 0.0000, VBS 0.8099; SBS = branch_and_bound_v2; VBS - SBS = 0.0045 (threshold 0.05).
+  branch_and_bound_v2 proves the optimum within 10 s on 656; of its 154 failures, 119 already hold an optimal cover; rwls has a better score on 35.
+  Instances without a cover: 0. Proof within the budget and success with the overrun rule differ on 0 instance(s).
+  The methods do not complement each other: no selector is built and H3 is not testable with this pair of methods (protocol, Q4, Decision).
+Step 2, labels: 656 easy, 154 hard; 154 censored times; 447 instances already solved by the probe of 0.1 s.
+  constant balanced accuracy per fold 0.500 0.500 0.500 0.500 0.500; pooled 0.500; on the instances not solved by the probe 0.500; usable (> 0.5 on each fold): no
+  rule     balanced accuracy per fold 0.500 0.514 0.519 0.505 0.504; pooled 0.508; on the instances not solved by the probe 0.500; usable (> 0.5 on each fold): no
+  tree     balanced accuracy per fold 0.849 0.882 0.996 0.842 0.890; pooled 0.881; on the instances not solved by the probe 0.755; usable (> 0.5 on each fold): yes
+  forest   balanced accuracy per fold 0.872 0.882 0.996 0.816 0.868; pooled 0.875; on the instances not solved by the probe 0.816; usable (> 0.5 on each fold): yes
+  tree depths chosen per fold: 1 1 1 2 1
+  RMSE of log10 time, constant 1.257 (all), 1.059 (uncensored)
+  RMSE of log10 time, tree     0.286 (all), 0.269 (uncensored)
+  RMSE of log10 time, forest   0.239 (all), 0.233 (uncensored)
+  model the selector would use, per fold: tree forest tree tree tree
+  permutation importance (forest): m 0.266, greedy_size 0.030, probe_nodes 0.015, n 0.011, density 0.011
+Benchmarks (exploratory): 9 easy, 17 hard of 26.
+  constant BA 0.500; confusion tn 0 fp 17 fn 0 tp 9
+  rule     BA 0.500; confusion tn 17 fp 0 fn 9 tp 0
+  tree     BA 0.663; confusion tn 15 fp 2 fn 5 tp 4
+  forest   BA 0.559; confusion tn 2 fp 15 fn 0 tp 9
+Step 3: not run (step 1).
