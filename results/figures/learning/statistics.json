@@ -59,7 +59,7 @@
       "rmse_constant": 1.2139470486186594,
       "rmse_tree": 0.15958767200833793,
       "depth_tree_time": 10,
-      "rmse_forest": 0.12197383327899396,
+      "rmse_forest": 0.12197383327899394,
       "choice": "tree"
     },
     {

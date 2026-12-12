@@ -1,0 +1,19 @@
+Q3-A, success rate per m/n (Q1-B, pooled over the sizes run at every ratio):
+  branch_and_bound     m/n=2: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.00149 s at n = 20 (10 runs)
+  branch_and_bound     m/n=4: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.00166 s at n = 20 (10 runs)
+  branch_and_bound     m/n=8: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.0108 s at n = 20 (10 runs)
+  branch_and_bound_v2  m/n=2: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.00153 s at n = 20 (10 runs)
+  branch_and_bound_v2  m/n=4: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.00168 s at n = 20 (10 runs)
+  branch_and_bound_v2  m/n=8: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.00665 s at n = 20 (10 runs)
+  brute_force          m/n=2: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.0112 s at n = 20 (10 runs)
+  brute_force          m/n=4: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.0239 s at n = 20 (10 runs)
+  brute_force          m/n=8: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.0713 s at n = 20 (10 runs)
+  dp_bottom_up         m/n=2: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.127 s at n = 20 (10 runs)
+  dp_bottom_up         m/n=4: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.684 s at n = 20 (10 runs)
+  dp_bottom_up         m/n=8: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 2.83 s at n = 20 (10 runs)
+  dp_memoized          m/n=2: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 0.205 s at n = 20 (10 runs)
+  dp_memoized          m/n=4: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 2.27 s at n = 20 (10 runs)
+  dp_memoized          m/n=8: 60/60 [0.94, 1.00] over the sizes 10 12 14 16 18 20; median time 10.1 s at n = 20 (10 runs)
+Q3-A, runs on an instance without a proved optimum: 0, on 0 instance(s)
+Q3-C: 120 rows
+Q3-B: 2550 runs

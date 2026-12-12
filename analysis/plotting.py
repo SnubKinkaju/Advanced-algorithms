@@ -39,7 +39,7 @@ METHODS = {
     "highs": ("#000000", "HiGHS"),
 }
 
-POINT = {"marker": "o", "markersize": 3, "markerfacecolor": "white", "markeredgewidth": 0.8}
+POINT = {"marker": "o", "markersize": 3.5, "markeredgewidth": 0}
 
 
 def use_style() -> None:

@@ -1,0 +1,18 @@
+Runs: 1300 compared, 0 without a usable cover, 0 overruns.
+Overruns by method: greedy 0, greedy_random 0, greedy_clean 0, rwls 0, simulated_annealing 0.
+Friedman (Iman-Davenport) on 26 instances: F(4, 100) = 66.754, p = 2.179e-27, significant at 5%.
+Average ranks: greedy 4.27, greedy_random 3.98, greedy_clean 3.25, rwls 1.58, simulated_annealing 1.92.
+greedy against rwls: 0 wins, 4 ties, 22 losses, two-sided p = 4.768e-07, Holm p = 1.907e-06, differs; with Pratt's rule, p = 4.768e-07, Holm p = 1.907e-06.
+greedy_random against rwls: 0 wins, 5 ties, 21 losses, two-sided p = 9.537e-07, Holm p = 1.907e-06, differs; with Pratt's rule, p = 9.537e-07, Holm p = 1.907e-06.
+greedy_clean against rwls: 0 wins, 4 ties, 22 losses, two-sided p = 4.768e-07, Holm p = 1.907e-06, differs; with Pratt's rule, p = 4.768e-07, Holm p = 1.907e-06.
+simulated_annealing against rwls: 2 wins, 13 ties, 11 losses, two-sided p = 0.1272, Holm p = 0.1272, no significant difference; with Pratt's rule, p = 0.02466, Holm p = 0.02466. The two rules for zero differences disagree.
+H2a: median greedy gap 34.57% on 4 CLR instances, 17.13% on 6 CYC instances, U = 24 of 24 pairs (1.00), exact one-sided Mann-Whitney p = 0.004762 (two-sided 0.009524, for information): confirmed.
+H2b, RWLS against greedy, on the 22 instances where greedy is above the reference value: 22 wins, 0 ties, 0 losses, one-sided Wilcoxon p = 2.384e-07 (Pratt's rule 2.384e-07), median share of the greedy gap removed 1.00: confirmed.
+H2b, RWLS against greedy, instances not counted (greedy is at the reference value): scpe3, scpe5, sts9, sts15.
+Simulated annealing against greedy, on the 22 instances where greedy is above the reference value: 22 wins, 0 ties, 0 losses, one-sided Wilcoxon p = 2.384e-07 (Pratt's rule 2.384e-07), median share of the greedy gap removed 0.89.
+Simulated annealing against greedy, instances not counted (greedy is at the reference value): scpe3, scpe5, sts9, sts15.
+Order of the subsets, greedy: the file order gives a smaller cover than the mean of the shuffles on 10 instances, the same on 9, a larger one on 7; median change from the file order to the shuffles +0.0%.
+best_time / budget, rwls: median 0.01, 8% of 260 runs after 90% of the budget.
+best_time / budget, simulated_annealing: median 0.06, 2% of 260 runs after 90% of the budget.
+Runs that reach the reference value within 10 s, on the 19 instances with this budget: greedy 57/190 (30%), greedy_random 60/190 (32%), greedy_clean 59/190 (31%), rwls 172/190 (91%), simulated_annealing 154/190 (81%).
+Runs that reach the reference value within 60 s, on the 7 instances with this budget: greedy 0/70 (0%), greedy_random 0/70 (0%), greedy_clean 0/70 (0%), rwls 2/70 (3%), simulated_annealing 0/70 (0%).
