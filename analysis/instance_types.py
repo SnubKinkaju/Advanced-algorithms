@@ -306,6 +306,18 @@ def _errors(values, low, high):
     return [np.array([v - lo for v, lo in zip(values, low)]), np.array([hi - v for v, hi in zip(values, high)])]
 
 
+def _legend(fig, ax, ncols: int = 3) -> None:
+    """One legend above the panels, on as many rows as needed so that no entry is cut."""
+    handles, labels = ax.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="outside upper center", ncols=min(ncols, len(labels)))
+
+
+def _plain_log_ticks(ax, values) -> None:
+    """A log axis labelled with the values that were measured, written as plain numbers."""
+    ax.set_xticks(values, [f"{v:g}" for v in values])
+    ax.minorticks_off()
+
+
 def _ratio_axis(ax) -> None:
     ax.set_xscale("log", base=2)
     ax.set_xticks([2, 4, 8], ["2", "4", "8"])
@@ -340,7 +352,7 @@ def plot_ratio(rows: list[dict], output: Path) -> None:
     right.set_ylabel("Median running time (s)" + (f", $n = {sizes[0]}$" if len(sizes) == 1 else ""))
     for ax in (left, right):
         _ratio_axis(ax)
-    plotting.legend_above(fig, left)
+    _legend(fig, left, ncols=5)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 
@@ -361,12 +373,13 @@ def plot_optimum(rows: list[dict], output: Path) -> None:
         for method in plotting.ordered({r["method"] for r in part}):
             line = sorted((r for r in part if r["method"] == method), key=lambda r: r["optimum"])
             rate = [100 * r["success_rate"] for r in line]
-            plotting.measured(ax, [r["optimum"] for r in line], rate, method,
-                              yerr=_errors(rate, [100 * r["low"] for r in line], [100 * r["high"] for r in line]))
+            # Few instances share a size of the optimum, so the Wilson intervals are wide and hide the
+            # curves: they are given in q3a-optimum.csv, not drawn.
+            plotting.measured(ax, [r["optimum"] for r in line], rate, method)
         ax.set_xlabel(f"Size of the optimum, $p = {p:g}$")
         ax.set_ylim(0, 105)
     axes[0][0].set_ylabel("Success rate (%)")
-    plotting.legend_above(fig, axes[0][0])
+    _legend(fig, axes[0][0], ncols=5)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 
@@ -391,16 +404,18 @@ def plot_q3c(results: list[dict], output: Path) -> None:
                 plotting.measured(ax, [r["value"] for r in points], y, method,
                                   yerr=_errors(y, [100 * r["q1"] for r in points], [100 * r["q3"] for r in points]))
             ax.set_xscale("log")
+            _plain_log_ticks(ax, sorted({r["value"] for r in rows}))
             ax.set_xlabel(label)
             ax.set_ylabel(ylabel)
-            plotting.legend_above(fig, ax)
+            _legend(fig, ax, ncols=3)
             fig.savefig(path, metadata={"CreationDate": None})
             plt.close(fig)
 
 
 def plot_q3b_profile(results: list[dict], output: Path) -> None:
-    """Share of all the runs of RWLS and simulated annealing that reached the optimum, by time.
-    A run that never reaches it stays in the denominator (protocol, statistical plan)."""
+    """Share of all the runs of RWLS and simulated annealing that reached the optimum, by time, on a log
+    axis since most runs reach it within a millisecond. A run that never reaches it stays in the
+    denominator (protocol, statistical plan)."""
     import matplotlib.pyplot as plt
     from analysis import plotting
     path = output / "q3b-profile.pdf"
@@ -409,18 +424,22 @@ def plot_q3b_profile(results: list[dict], output: Path) -> None:
         path.unlink(missing_ok=True)
         return
     budget = max(r["time_limit"] for r in results if r["method"] in LOCAL_SEARCH)
+    reached = [r["time_to_optimum"] for r in results
+               if r["method"] in LOCAL_SEARCH and r["time_to_optimum"] is not None]
+    start = max(min(reached, default=budget) / 2, 1e-6)
     fig, ax = plt.subplots(figsize=plotting.HALF)
     for method in methods:
         rows = [r for r in results if r["method"] == method]
-        times = sorted(r["time_to_optimum"] for r in rows if r["time_to_optimum"] is not None)
-        xs = [0.0] + times + [budget]
+        times = sorted(max(r["time_to_optimum"], start) for r in rows if r["time_to_optimum"] is not None)
+        xs = [start] + times + [budget]
         ys = [0.0] + [100 * (k + 1) / len(rows) for k in range(len(times))] + [100 * len(times) / len(rows)]
         plotting.curve(ax, xs, ys, method, drawstyle="steps-post")
+    ax.set_xscale("log")
     ax.set_xlabel("Time (s)")
     ax.set_ylabel("Runs at the optimum (%)")
-    ax.set_xlim(0, budget)
+    ax.set_xlim(start, budget)
     ax.set_ylim(0, 105)
-    plotting.legend_above(fig, ax)
+    _legend(fig, ax, ncols=2)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 
@@ -464,7 +483,7 @@ def plot_q3b_comparison(results: list[dict], output: Path) -> None:
     ax.set_ylim(low, high)
     ax.set_xlabel("RWLS, time to the optimum (s)")
     ax.set_ylabel("Simulated annealing (s)")
-    plotting.legend_above(fig, ax)
+    _legend(fig, ax, ncols=2)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 
@@ -477,15 +496,15 @@ def plot_q3b_gaps(results: list[dict], output: Path) -> None:
     greedy = [r for r in results if r["method"] in GREEDY and r["gap"] is not None]
 
     def draw(ax, rows, key):
+        # The mean gap over the instances of each setting. With 10 instances and gaps that move in steps
+        # of 1/OPT, a median and its quartiles jump from one setting to the next and hide the trend.
         for method in plotting.ordered({r["method"] for r in rows}):
             values = defaultdict(list)
             for r in rows:
                 if r["method"] == method:
                     values[key(r)].append(100 * r["gap"])
             x = sorted(values)
-            med = [float(np.median(values[v])) for v in x]
-            plotting.measured(ax, x, med, method, yerr=_errors(med, [float(np.percentile(values[v], 25)) for v in x],
-                                                                 [float(np.percentile(values[v], 75)) for v in x]))
+            plotting.measured(ax, x, [float(np.mean(values[v])) for v in x], method)
 
     def figure(name, panels, key, xlabel):
         path = output / f"q3b-gap-{name}.pdf"
@@ -496,9 +515,11 @@ def plot_q3b_gaps(results: list[dict], output: Path) -> None:
         fig, axes = plt.subplots(1, len(panels), figsize=plotting.FULL, sharey=True, squeeze=False)
         for ax, (title, rows) in zip(axes[0], panels):
             draw(ax, rows, key)
+            if name == "ratio":
+                _ratio_axis(ax)
             ax.set_xlabel(f"{xlabel}{title}")
-        axes[0][0].set_ylabel("Gap to the optimum (%)")
-        plotting.legend_above(fig, axes[0][0])
+        axes[0][0].set_ylabel("Mean gap to the optimum (%)")
+        _legend(fig, axes[0][0], ncols=3)
         fig.savefig(path, metadata={"CreationDate": None})
         plt.close(fig)
 
