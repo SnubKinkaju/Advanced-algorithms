@@ -18870,3 +18870,380 @@
 {"at": "2026-12-12T00:31:03+00:00", "event": "features", "instance": "rand_n80_m320_p0.1_s400283"}
 {"at": "2026-12-12T00:31:04+00:00", "event": "features", "instance": "rand_n74_m148_p0.1_s400172"}
 {"at": "2026-12-12T00:31:04+00:00", "event": "end", "detail": "every instance of the plans has its features"}
+{"at": "2026-12-12T00:41:15+00:00", "event": "start", "plans": ["campaign/plans/reference-q4.csv", "campaign/plans/q3b-b.csv"], "commit": "42e0122", "rows": 9400}
+{"at": "2026-12-12T00:41:15+00:00", "event": "row", "run_id": "calibration-00589", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:16+00:00", "event": "row", "run_id": "calibration-00590", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:17+00:00", "event": "row", "run_id": "calibration-00591", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:18+00:00", "event": "row", "run_id": "calibration-00592", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:18+00:00", "event": "row", "run_id": "calibration-00593", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:19+00:00", "event": "row", "run_id": "calibration-00594", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:41:19+00:00", "event": "calibration", "when": "start", "last_run": null, "value": 0.741098, "first": 0.731042, "ratio": 0.0138, "ok": true}
+{"at": "2026-12-12T00:41:23+00:00", "event": "attempt", "run_id": "referenceq4-00001", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:23+00:00", "event": "row", "run_id": "referenceq4-00001", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:25+00:00", "event": "attempt", "run_id": "referenceq4-00002", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:25+00:00", "event": "row", "run_id": "referenceq4-00002", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:32+00:00", "event": "attempt", "run_id": "referenceq4-00003", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:32+00:00", "event": "row", "run_id": "referenceq4-00003", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:39+00:00", "event": "attempt", "run_id": "referenceq4-00004", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:39+00:00", "event": "row", "run_id": "referenceq4-00004", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:44+00:00", "event": "attempt", "run_id": "referenceq4-00005", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:44+00:00", "event": "row", "run_id": "referenceq4-00005", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:52+00:00", "event": "attempt", "run_id": "referenceq4-00006", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:52+00:00", "event": "row", "run_id": "referenceq4-00006", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:54+00:00", "event": "attempt", "run_id": "referenceq4-00007", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:54+00:00", "event": "row", "run_id": "referenceq4-00007", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:41:55+00:00", "event": "attempt", "run_id": "referenceq4-00008", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:41:55+00:00", "event": "row", "run_id": "referenceq4-00008", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:01+00:00", "event": "attempt", "run_id": "referenceq4-00009", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:01+00:00", "event": "row", "run_id": "referenceq4-00009", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:09+00:00", "event": "attempt", "run_id": "referenceq4-00010", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:09+00:00", "event": "row", "run_id": "referenceq4-00010", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:12+00:00", "event": "attempt", "run_id": "referenceq4-00011", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:12+00:00", "event": "row", "run_id": "referenceq4-00011", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:21+00:00", "event": "attempt", "run_id": "referenceq4-00012", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:21+00:00", "event": "row", "run_id": "referenceq4-00012", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:27+00:00", "event": "attempt", "run_id": "referenceq4-00013", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:27+00:00", "event": "row", "run_id": "referenceq4-00013", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:33+00:00", "event": "attempt", "run_id": "referenceq4-00014", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:33+00:00", "event": "row", "run_id": "referenceq4-00014", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:39+00:00", "event": "attempt", "run_id": "referenceq4-00015", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:39+00:00", "event": "row", "run_id": "referenceq4-00015", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:41+00:00", "event": "attempt", "run_id": "referenceq4-00016", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:41+00:00", "event": "row", "run_id": "referenceq4-00016", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:42+00:00", "event": "attempt", "run_id": "referenceq4-00017", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:42+00:00", "event": "row", "run_id": "referenceq4-00017", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:45+00:00", "event": "attempt", "run_id": "referenceq4-00018", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:45+00:00", "event": "row", "run_id": "referenceq4-00018", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:50+00:00", "event": "attempt", "run_id": "referenceq4-00019", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:50+00:00", "event": "row", "run_id": "referenceq4-00019", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:51+00:00", "event": "attempt", "run_id": "referenceq4-00020", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:51+00:00", "event": "row", "run_id": "referenceq4-00020", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:53+00:00", "event": "attempt", "run_id": "referenceq4-00021", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:53+00:00", "event": "row", "run_id": "referenceq4-00021", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:55+00:00", "event": "attempt", "run_id": "referenceq4-00022", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:55+00:00", "event": "row", "run_id": "referenceq4-00022", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:42:57+00:00", "event": "attempt", "run_id": "referenceq4-00023", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:42:57+00:00", "event": "row", "run_id": "referenceq4-00023", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:03+00:00", "event": "attempt", "run_id": "referenceq4-00024", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:03+00:00", "event": "row", "run_id": "referenceq4-00024", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:05+00:00", "event": "attempt", "run_id": "referenceq4-00025", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:05+00:00", "event": "row", "run_id": "referenceq4-00025", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:07+00:00", "event": "attempt", "run_id": "referenceq4-00026", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:07+00:00", "event": "row", "run_id": "referenceq4-00026", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:14+00:00", "event": "attempt", "run_id": "referenceq4-00027", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:14+00:00", "event": "row", "run_id": "referenceq4-00027", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:19+00:00", "event": "attempt", "run_id": "referenceq4-00028", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:19+00:00", "event": "row", "run_id": "referenceq4-00028", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:23+00:00", "event": "attempt", "run_id": "referenceq4-00029", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:23+00:00", "event": "row", "run_id": "referenceq4-00029", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:25+00:00", "event": "attempt", "run_id": "referenceq4-00030", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:25+00:00", "event": "row", "run_id": "referenceq4-00030", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:29+00:00", "event": "attempt", "run_id": "referenceq4-00031", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:29+00:00", "event": "row", "run_id": "referenceq4-00031", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:30+00:00", "event": "attempt", "run_id": "referenceq4-00032", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:30+00:00", "event": "row", "run_id": "referenceq4-00032", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:42+00:00", "event": "attempt", "run_id": "referenceq4-00033", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:42+00:00", "event": "row", "run_id": "referenceq4-00033", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:46+00:00", "event": "attempt", "run_id": "referenceq4-00034", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:46+00:00", "event": "row", "run_id": "referenceq4-00034", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:52+00:00", "event": "attempt", "run_id": "referenceq4-00035", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:52+00:00", "event": "row", "run_id": "referenceq4-00035", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:53+00:00", "event": "attempt", "run_id": "referenceq4-00036", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:53+00:00", "event": "row", "run_id": "referenceq4-00036", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:56+00:00", "event": "attempt", "run_id": "referenceq4-00037", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:56+00:00", "event": "row", "run_id": "referenceq4-00037", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:43:57+00:00", "event": "attempt", "run_id": "referenceq4-00038", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:43:57+00:00", "event": "row", "run_id": "referenceq4-00038", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:03+00:00", "event": "attempt", "run_id": "referenceq4-00039", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:03+00:00", "event": "row", "run_id": "referenceq4-00039", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:10+00:00", "event": "attempt", "run_id": "referenceq4-00040", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:10+00:00", "event": "row", "run_id": "referenceq4-00040", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:11+00:00", "event": "attempt", "run_id": "referenceq4-00041", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:11+00:00", "event": "row", "run_id": "referenceq4-00041", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:17+00:00", "event": "attempt", "run_id": "referenceq4-00042", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:17+00:00", "event": "row", "run_id": "referenceq4-00042", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:21+00:00", "event": "attempt", "run_id": "referenceq4-00043", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:21+00:00", "event": "row", "run_id": "referenceq4-00043", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:25+00:00", "event": "attempt", "run_id": "referenceq4-00044", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:25+00:00", "event": "row", "run_id": "referenceq4-00044", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:26+00:00", "event": "attempt", "run_id": "referenceq4-00045", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:26+00:00", "event": "row", "run_id": "referenceq4-00045", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:28+00:00", "event": "attempt", "run_id": "referenceq4-00046", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:28+00:00", "event": "row", "run_id": "referenceq4-00046", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:36+00:00", "event": "attempt", "run_id": "referenceq4-00047", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:36+00:00", "event": "row", "run_id": "referenceq4-00047", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:42+00:00", "event": "attempt", "run_id": "referenceq4-00048", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:42+00:00", "event": "row", "run_id": "referenceq4-00048", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:47+00:00", "event": "attempt", "run_id": "referenceq4-00049", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:47+00:00", "event": "row", "run_id": "referenceq4-00049", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:47+00:00", "event": "attempt", "run_id": "referenceq4-00050", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:47+00:00", "event": "row", "run_id": "referenceq4-00050", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:52+00:00", "event": "attempt", "run_id": "referenceq4-00051", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:52+00:00", "event": "row", "run_id": "referenceq4-00051", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:44:54+00:00", "event": "attempt", "run_id": "referenceq4-00052", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:44:54+00:00", "event": "row", "run_id": "referenceq4-00052", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:03+00:00", "event": "attempt", "run_id": "referenceq4-00053", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:03+00:00", "event": "row", "run_id": "referenceq4-00053", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:06+00:00", "event": "attempt", "run_id": "referenceq4-00054", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:06+00:00", "event": "row", "run_id": "referenceq4-00054", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:12+00:00", "event": "attempt", "run_id": "referenceq4-00055", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:12+00:00", "event": "row", "run_id": "referenceq4-00055", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:16+00:00", "event": "attempt", "run_id": "referenceq4-00056", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:16+00:00", "event": "row", "run_id": "referenceq4-00056", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:22+00:00", "event": "attempt", "run_id": "referenceq4-00057", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:22+00:00", "event": "row", "run_id": "referenceq4-00057", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:23+00:00", "event": "attempt", "run_id": "referenceq4-00058", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:23+00:00", "event": "row", "run_id": "referenceq4-00058", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:27+00:00", "event": "attempt", "run_id": "referenceq4-00059", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:27+00:00", "event": "row", "run_id": "referenceq4-00059", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:34+00:00", "event": "attempt", "run_id": "referenceq4-00060", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:34+00:00", "event": "row", "run_id": "referenceq4-00060", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:35+00:00", "event": "attempt", "run_id": "referenceq4-00061", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:35+00:00", "event": "row", "run_id": "referenceq4-00061", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:37+00:00", "event": "attempt", "run_id": "referenceq4-00062", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:37+00:00", "event": "row", "run_id": "referenceq4-00062", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:43+00:00", "event": "attempt", "run_id": "referenceq4-00063", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:43+00:00", "event": "row", "run_id": "referenceq4-00063", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:46+00:00", "event": "attempt", "run_id": "referenceq4-00064", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:46+00:00", "event": "row", "run_id": "referenceq4-00064", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:48+00:00", "event": "attempt", "run_id": "referenceq4-00065", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:48+00:00", "event": "row", "run_id": "referenceq4-00065", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:57+00:00", "event": "attempt", "run_id": "referenceq4-00066", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:57+00:00", "event": "row", "run_id": "referenceq4-00066", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:45:58+00:00", "event": "attempt", "run_id": "referenceq4-00067", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:45:58+00:00", "event": "row", "run_id": "referenceq4-00067", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:06+00:00", "event": "attempt", "run_id": "referenceq4-00068", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:06+00:00", "event": "row", "run_id": "referenceq4-00068", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:06+00:00", "event": "row", "run_id": "calibration-00595", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:07+00:00", "event": "row", "run_id": "calibration-00596", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:08+00:00", "event": "row", "run_id": "calibration-00597", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:09+00:00", "event": "row", "run_id": "calibration-00598", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:09+00:00", "event": "row", "run_id": "calibration-00599", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:10+00:00", "event": "row", "run_id": "calibration-00600", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:46:10+00:00", "event": "calibration", "when": "after 8600 runs", "last_run": "referenceq4-00068", "value": 0.744655, "first": 0.731042, "ratio": 0.0186, "ok": true}
+{"at": "2026-12-12T00:46:11+00:00", "event": "attempt", "run_id": "referenceq4-00069", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:11+00:00", "event": "row", "run_id": "referenceq4-00069", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:17+00:00", "event": "attempt", "run_id": "referenceq4-00070", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:17+00:00", "event": "row", "run_id": "referenceq4-00070", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:25+00:00", "event": "attempt", "run_id": "referenceq4-00071", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:25+00:00", "event": "row", "run_id": "referenceq4-00071", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:30+00:00", "event": "attempt", "run_id": "referenceq4-00072", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:30+00:00", "event": "row", "run_id": "referenceq4-00072", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:33+00:00", "event": "attempt", "run_id": "referenceq4-00073", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:33+00:00", "event": "row", "run_id": "referenceq4-00073", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:38+00:00", "event": "attempt", "run_id": "referenceq4-00074", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:38+00:00", "event": "row", "run_id": "referenceq4-00074", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:43+00:00", "event": "attempt", "run_id": "referenceq4-00075", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:43+00:00", "event": "row", "run_id": "referenceq4-00075", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:51+00:00", "event": "attempt", "run_id": "referenceq4-00076", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:51+00:00", "event": "row", "run_id": "referenceq4-00076", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:46:58+00:00", "event": "attempt", "run_id": "referenceq4-00077", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:46:58+00:00", "event": "row", "run_id": "referenceq4-00077", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:03+00:00", "event": "attempt", "run_id": "referenceq4-00078", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:03+00:00", "event": "row", "run_id": "referenceq4-00078", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:10+00:00", "event": "attempt", "run_id": "referenceq4-00079", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:10+00:00", "event": "row", "run_id": "referenceq4-00079", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:18+00:00", "event": "attempt", "run_id": "referenceq4-00080", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:18+00:00", "event": "row", "run_id": "referenceq4-00080", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:23+00:00", "event": "attempt", "run_id": "referenceq4-00081", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:23+00:00", "event": "row", "run_id": "referenceq4-00081", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:25+00:00", "event": "attempt", "run_id": "referenceq4-00082", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:25+00:00", "event": "row", "run_id": "referenceq4-00082", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:31+00:00", "event": "attempt", "run_id": "referenceq4-00083", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:31+00:00", "event": "row", "run_id": "referenceq4-00083", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:32+00:00", "event": "attempt", "run_id": "referenceq4-00084", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:32+00:00", "event": "row", "run_id": "referenceq4-00084", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:34+00:00", "event": "attempt", "run_id": "referenceq4-00085", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:34+00:00", "event": "row", "run_id": "referenceq4-00085", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:36+00:00", "event": "attempt", "run_id": "referenceq4-00086", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:36+00:00", "event": "row", "run_id": "referenceq4-00086", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:37+00:00", "event": "attempt", "run_id": "referenceq4-00087", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:37+00:00", "event": "row", "run_id": "referenceq4-00087", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:43+00:00", "event": "attempt", "run_id": "referenceq4-00088", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:43+00:00", "event": "row", "run_id": "referenceq4-00088", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:44+00:00", "event": "attempt", "run_id": "referenceq4-00089", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:44+00:00", "event": "row", "run_id": "referenceq4-00089", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:47:53+00:00", "event": "attempt", "run_id": "referenceq4-00090", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:47:53+00:00", "event": "row", "run_id": "referenceq4-00090", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:04+00:00", "event": "attempt", "run_id": "referenceq4-00091", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:04+00:00", "event": "row", "run_id": "referenceq4-00091", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:09+00:00", "event": "attempt", "run_id": "referenceq4-00092", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:09+00:00", "event": "row", "run_id": "referenceq4-00092", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:10+00:00", "event": "attempt", "run_id": "referenceq4-00093", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:10+00:00", "event": "row", "run_id": "referenceq4-00093", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:16+00:00", "event": "attempt", "run_id": "referenceq4-00094", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:16+00:00", "event": "row", "run_id": "referenceq4-00094", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:16+00:00", "event": "attempt", "run_id": "referenceq4-00095", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:16+00:00", "event": "row", "run_id": "referenceq4-00095", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:19+00:00", "event": "attempt", "run_id": "referenceq4-00096", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:19+00:00", "event": "row", "run_id": "referenceq4-00096", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:25+00:00", "event": "attempt", "run_id": "referenceq4-00097", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:25+00:00", "event": "row", "run_id": "referenceq4-00097", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:29+00:00", "event": "attempt", "run_id": "referenceq4-00098", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:29+00:00", "event": "row", "run_id": "referenceq4-00098", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:32+00:00", "event": "attempt", "run_id": "referenceq4-00099", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:32+00:00", "event": "row", "run_id": "referenceq4-00099", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:34+00:00", "event": "attempt", "run_id": "referenceq4-00100", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:34+00:00", "event": "row", "run_id": "referenceq4-00100", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:36+00:00", "event": "attempt", "run_id": "referenceq4-00101", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:36+00:00", "event": "row", "run_id": "referenceq4-00101", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:40+00:00", "event": "attempt", "run_id": "referenceq4-00102", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:40+00:00", "event": "row", "run_id": "referenceq4-00102", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:45+00:00", "event": "attempt", "run_id": "referenceq4-00103", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:45+00:00", "event": "row", "run_id": "referenceq4-00103", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:47+00:00", "event": "attempt", "run_id": "referenceq4-00104", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:47+00:00", "event": "row", "run_id": "referenceq4-00104", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:50+00:00", "event": "attempt", "run_id": "referenceq4-00105", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:50+00:00", "event": "row", "run_id": "referenceq4-00105", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:53+00:00", "event": "attempt", "run_id": "referenceq4-00106", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:53+00:00", "event": "row", "run_id": "referenceq4-00106", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:48:58+00:00", "event": "attempt", "run_id": "referenceq4-00107", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:48:58+00:00", "event": "row", "run_id": "referenceq4-00107", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:00+00:00", "event": "attempt", "run_id": "referenceq4-00108", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:00+00:00", "event": "row", "run_id": "referenceq4-00108", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:05+00:00", "event": "attempt", "run_id": "referenceq4-00109", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:05+00:00", "event": "row", "run_id": "referenceq4-00109", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:10+00:00", "event": "attempt", "run_id": "referenceq4-00110", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:10+00:00", "event": "row", "run_id": "referenceq4-00110", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:15+00:00", "event": "attempt", "run_id": "referenceq4-00111", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:15+00:00", "event": "row", "run_id": "referenceq4-00111", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:19+00:00", "event": "attempt", "run_id": "referenceq4-00112", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:19+00:00", "event": "row", "run_id": "referenceq4-00112", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:21+00:00", "event": "attempt", "run_id": "referenceq4-00113", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:21+00:00", "event": "row", "run_id": "referenceq4-00113", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:26+00:00", "event": "attempt", "run_id": "referenceq4-00114", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:26+00:00", "event": "row", "run_id": "referenceq4-00114", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:31+00:00", "event": "attempt", "run_id": "referenceq4-00115", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:31+00:00", "event": "row", "run_id": "referenceq4-00115", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:34+00:00", "event": "attempt", "run_id": "referenceq4-00116", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:34+00:00", "event": "row", "run_id": "referenceq4-00116", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:39+00:00", "event": "attempt", "run_id": "referenceq4-00117", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:39+00:00", "event": "row", "run_id": "referenceq4-00117", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:44+00:00", "event": "attempt", "run_id": "referenceq4-00118", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:44+00:00", "event": "row", "run_id": "referenceq4-00118", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:45+00:00", "event": "attempt", "run_id": "referenceq4-00119", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:45+00:00", "event": "row", "run_id": "referenceq4-00119", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:47+00:00", "event": "attempt", "run_id": "referenceq4-00120", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:47+00:00", "event": "row", "run_id": "referenceq4-00120", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:52+00:00", "event": "attempt", "run_id": "referenceq4-00121", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:52+00:00", "event": "row", "run_id": "referenceq4-00121", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:53+00:00", "event": "attempt", "run_id": "referenceq4-00122", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:53+00:00", "event": "row", "run_id": "referenceq4-00122", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:49:57+00:00", "event": "attempt", "run_id": "referenceq4-00123", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:49:57+00:00", "event": "row", "run_id": "referenceq4-00123", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:50:04+00:00", "event": "attempt", "run_id": "referenceq4-00124", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:04+00:00", "event": "row", "run_id": "referenceq4-00124", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:50:06+00:00", "event": "attempt", "run_id": "referenceq4-00125", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:06+00:00", "event": "row", "run_id": "referenceq4-00125", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:50:08+00:00", "event": "attempt", "run_id": "referenceq4-00126", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:08+00:00", "event": "row", "run_id": "referenceq4-00126", "experiment": "reference", "run_status": "ok"}
+{"at": "2026-12-12T00:50:08+00:00", "event": "row", "run_id": "calibration-00601", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:09+00:00", "event": "row", "run_id": "calibration-00602", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:09+00:00", "event": "row", "run_id": "calibration-00603", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:10+00:00", "event": "row", "run_id": "calibration-00604", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:11+00:00", "event": "row", "run_id": "calibration-00605", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:12+00:00", "event": "row", "run_id": "calibration-00606", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:50:12+00:00", "event": "calibration", "when": "end of reference-q4.csv", "last_run": "referenceq4-00126", "value": 0.752777, "first": 0.731042, "ratio": 0.0297, "ok": true}
+{"at": "2026-12-12T00:50:12+00:00", "event": "attempt", "run_id": "q3bb-00001", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:12+00:00", "event": "row", "run_id": "q3bb-00001", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:12+00:00", "event": "attempt", "run_id": "q3bb-00002", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:12+00:00", "event": "row", "run_id": "q3bb-00002", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:13+00:00", "event": "attempt", "run_id": "q3bb-00003", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:13+00:00", "event": "row", "run_id": "q3bb-00003", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:13+00:00", "event": "attempt", "run_id": "q3bb-00004", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:13+00:00", "event": "row", "run_id": "q3bb-00004", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:13+00:00", "event": "attempt", "run_id": "q3bb-00005", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:13+00:00", "event": "row", "run_id": "q3bb-00005", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:18+00:00", "event": "attempt", "run_id": "q3bb-00006", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:18+00:00", "event": "row", "run_id": "q3bb-00006", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:19+00:00", "event": "attempt", "run_id": "q3bb-00007", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:19+00:00", "event": "row", "run_id": "q3bb-00007", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:24+00:00", "event": "attempt", "run_id": "q3bb-00008", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:24+00:00", "event": "row", "run_id": "q3bb-00008", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:29+00:00", "event": "attempt", "run_id": "q3bb-00009", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:29+00:00", "event": "row", "run_id": "q3bb-00009", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:35+00:00", "event": "attempt", "run_id": "q3bb-00010", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:35+00:00", "event": "row", "run_id": "q3bb-00010", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:40+00:00", "event": "attempt", "run_id": "q3bb-00011", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:40+00:00", "event": "row", "run_id": "q3bb-00011", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:45+00:00", "event": "attempt", "run_id": "q3bb-00012", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:45+00:00", "event": "row", "run_id": "q3bb-00012", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:45+00:00", "event": "attempt", "run_id": "q3bb-00013", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:45+00:00", "event": "row", "run_id": "q3bb-00013", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:51+00:00", "event": "attempt", "run_id": "q3bb-00014", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:51+00:00", "event": "row", "run_id": "q3bb-00014", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:56+00:00", "event": "attempt", "run_id": "q3bb-00015", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:56+00:00", "event": "row", "run_id": "q3bb-00015", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:50:56+00:00", "event": "attempt", "run_id": "q3bb-00016", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:50:56+00:00", "event": "row", "run_id": "q3bb-00016", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:02+00:00", "event": "attempt", "run_id": "q3bb-00017", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:02+00:00", "event": "row", "run_id": "q3bb-00017", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:07+00:00", "event": "attempt", "run_id": "q3bb-00018", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:07+00:00", "event": "row", "run_id": "q3bb-00018", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:07+00:00", "event": "attempt", "run_id": "q3bb-00019", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:07+00:00", "event": "row", "run_id": "q3bb-00019", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:12+00:00", "event": "attempt", "run_id": "q3bb-00020", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:12+00:00", "event": "row", "run_id": "q3bb-00020", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:13+00:00", "event": "attempt", "run_id": "q3bb-00021", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:13+00:00", "event": "row", "run_id": "q3bb-00021", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:18+00:00", "event": "attempt", "run_id": "q3bb-00022", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:18+00:00", "event": "row", "run_id": "q3bb-00022", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:18+00:00", "event": "attempt", "run_id": "q3bb-00023", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:18+00:00", "event": "row", "run_id": "q3bb-00023", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:24+00:00", "event": "attempt", "run_id": "q3bb-00024", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:24+00:00", "event": "row", "run_id": "q3bb-00024", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:29+00:00", "event": "attempt", "run_id": "q3bb-00025", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:29+00:00", "event": "row", "run_id": "q3bb-00025", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:29+00:00", "event": "attempt", "run_id": "q3bb-00026", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:29+00:00", "event": "row", "run_id": "q3bb-00026", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:29+00:00", "event": "attempt", "run_id": "q3bb-00027", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:29+00:00", "event": "row", "run_id": "q3bb-00027", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:30+00:00", "event": "attempt", "run_id": "q3bb-00028", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:30+00:00", "event": "row", "run_id": "q3bb-00028", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:30+00:00", "event": "attempt", "run_id": "q3bb-00029", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:30+00:00", "event": "row", "run_id": "q3bb-00029", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:30+00:00", "event": "attempt", "run_id": "q3bb-00030", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:30+00:00", "event": "row", "run_id": "q3bb-00030", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:31+00:00", "event": "attempt", "run_id": "q3bb-00031", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:31+00:00", "event": "row", "run_id": "q3bb-00031", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:36+00:00", "event": "attempt", "run_id": "q3bb-00032", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:36+00:00", "event": "row", "run_id": "q3bb-00032", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:41+00:00", "event": "attempt", "run_id": "q3bb-00033", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:41+00:00", "event": "row", "run_id": "q3bb-00033", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:41+00:00", "event": "attempt", "run_id": "q3bb-00034", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:41+00:00", "event": "row", "run_id": "q3bb-00034", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:47+00:00", "event": "attempt", "run_id": "q3bb-00035", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:47+00:00", "event": "row", "run_id": "q3bb-00035", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:52+00:00", "event": "attempt", "run_id": "q3bb-00036", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:52+00:00", "event": "row", "run_id": "q3bb-00036", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:57+00:00", "event": "attempt", "run_id": "q3bb-00037", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:57+00:00", "event": "row", "run_id": "q3bb-00037", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:58+00:00", "event": "attempt", "run_id": "q3bb-00038", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:58+00:00", "event": "row", "run_id": "q3bb-00038", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:51:58+00:00", "event": "attempt", "run_id": "q3bb-00039", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:51:58+00:00", "event": "row", "run_id": "q3bb-00039", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:03+00:00", "event": "attempt", "run_id": "q3bb-00040", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:52:03+00:00", "event": "row", "run_id": "q3bb-00040", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:08+00:00", "event": "attempt", "run_id": "q3bb-00041", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:52:08+00:00", "event": "row", "run_id": "q3bb-00041", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:09+00:00", "event": "attempt", "run_id": "q3bb-00042", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:52:09+00:00", "event": "row", "run_id": "q3bb-00042", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:09+00:00", "event": "row", "run_id": "calibration-00607", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:10+00:00", "event": "row", "run_id": "calibration-00608", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:11+00:00", "event": "row", "run_id": "calibration-00609", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:11+00:00", "event": "row", "run_id": "calibration-00610", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:12+00:00", "event": "row", "run_id": "calibration-00611", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:13+00:00", "event": "row", "run_id": "calibration-00612", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:13+00:00", "event": "calibration", "when": "after 8700 runs", "last_run": "q3bb-00042", "value": 0.748111, "first": 0.731042, "ratio": 0.0233, "ok": true}
+{"at": "2026-12-12T00:52:13+00:00", "event": "attempt", "run_id": "q3bb-00043", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:52:13+00:00", "event": "row", "run_id": "q3bb-00043", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:18+00:00", "event": "attempt", "run_id": "q3bb-00044", "number": 1, "run_status": "ok", "error": null}
+{"at": "2026-12-12T00:52:18+00:00", "event": "row", "run_id": "q3bb-00044", "experiment": "Q3-B", "run_status": "ok"}
+{"at": "2026-12-12T00:52:19+00:00", "event": "row", "run_id": "calibration-00613", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:20+00:00", "event": "row", "run_id": "calibration-00614", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:20+00:00", "event": "row", "run_id": "calibration-00615", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:21+00:00", "event": "row", "run_id": "calibration-00616", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:22+00:00", "event": "row", "run_id": "calibration-00617", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:23+00:00", "event": "row", "run_id": "calibration-00618", "experiment": "calibration", "run_status": "ok"}
+{"at": "2026-12-12T00:52:23+00:00", "event": "calibration", "when": "end of q3b-b.csv", "last_run": "q3bb-00044", "value": 0.749188, "first": 0.731042, "ratio": 0.0248, "ok": true}
+{"at": "2026-12-12T00:52:23+00:00", "event": "end", "detail": "every run of the plans has a row"}
