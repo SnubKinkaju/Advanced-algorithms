@@ -1,15 +1,82 @@
 % Author: Khayr Eddine
 % Protocol question Q4, hypothesis H3
-% Script: analysis/learning.py, figures in results/figures/learning/
+% Script: analysis/learning.py, figures and tables in results/figures/learning/
 % Checklist questions: 6, 7
-% Same structure as results-exact-methods.tex.
-% Content from the protocol:
-%   - is there room for a choice: mean score of the VBS against the SBS (threshold 0.05);
-%   - prediction: balanced accuracy and RMSE of log10 time, against the constant predictor;
-%   - selector against SBS and VBS, share of the gap closed, on generated instances and on benchmarks;
-%   - decision on H3, or the statement that H3 is not testable with this pair of methods.
+% Every number below comes from results/figures/learning/summary.txt and statistics.json (main runs),
+% except the shares by m/n, the gaps of the 35 instances and the thresholds of the tree, computed from
+% q4-scores.csv, q4-prediction.csv and results/raw/features.csv.
 
 \subsection{Learning the difficulty of an instance}
 \label{sec:results-learning}
 
-\towrite{Khayr Eddine}
+This section answers Q4: can cheap instance features predict whether branch and bound v2 proves the optimum within 10\,s, and does a choice between branch and bound v2 and RWLS based on this prediction work better than always using one of them (H3)? We ran both methods with 10\,s on the 810 generated instances of Q4 and on the 26 benchmarks, in file order. The generated instances are the 330 of Q1-A, the 180 of Q1-B and 300 new instances in the zone where branch and bound v2 sometimes fails. This zone comes from the settings $(n = 70, p = 0.1)$ and $(n = 80, p = 0.1)$ of Q1-A, where it proved 8 and 4 of the 10 instances within 10\,s. We drew 30 blocks of 10 instances, with $n$ between 70 and 80, $p = 0.1$, and each value of $m/n \in \{1, 2, 4\}$ in 10 blocks (Section~\ref{sec:protocol}). The optimum of all 810 generated instances is proved, so every score below is computed against a proved optimum.
+
+\paragraph{Background.}
+Predicting the difficulty of an instance from its features is the aim of empirical hardness models \cite{leytonbrown2009,hutter2014}, and choosing a method per instance from such features is the algorithm selection problem \cite{kerschke2019}. Two strategies bound what a selector can do. The single best strategy (SBS) runs, on every instance, the method with the best mean score. The virtual best strategy (VBS) runs, on each instance, the method that does best on it. It needs the outcome of every method in advance, so no real selector can beat it. The difference between the mean scores of the VBS and the SBS is therefore the most a selector can gain, and it is large only if the methods do well on different instances. This is why the protocol measures this difference before any model is trained, with a threshold of 0.05. To judge a classifier when one class is rare, we use the balanced accuracy, the mean of the recalls of the two classes \cite{brodersen2010}:
+\[
+  \mathrm{BA} = \frac{1}{2} \left( \frac{TP}{TP + FN} + \frac{TN}{TN + FP} \right).
+\]
+A constant predictor gets 0.5 whatever the share of each class, while its plain accuracy would be $656/810 = 0.81$ on our instances. The folds are grouped by block: the 10 instances of a block share their parameters, and splitting them between training and test would make the test too easy \cite{petelin2025}.
+
+\paragraph{Is there room for a choice?}
+Table~\ref{tab:q4} (top) and Figure~\ref{fig:q4-complementarity} give the outcome of the two methods on each generated instance. Branch and bound v2 proves the optimum within 10\,s on 656 of the 810 instances. Of its 154 failures, 119 already hold an optimal cover, and RWLS finds a smaller cover on the other 35, of which 31 are in the zone of Q4 and 4 in Q1-A. RWLS reaches the optimum on all 810 instances, but it never proves it, so its score is 0 on every instance, while the mean score of branch and bound v2 is 0.8054. The VBS can therefore gain only on the 35 instances where RWLS has a smaller cover, and there its gain is the gap of branch and bound v2, between 0.08 and 0.11. The mean score of the VBS is 0.8099, only 0.0045 above the SBS, which is branch and bound v2, and far below the threshold of 0.05. Both methods find the optimum almost everywhere and only branch and bound v2 proves it, so they do not complement each other on these instances. Following the protocol, we built no selector, and step 3 was not run.
+
+\begin{figure}[H]
+\centering
+\includegraphics{learning/q4-complementarity.pdf}
+\caption{Outcome of branch and bound v2 and RWLS with 10\,s on the 810 generated instances of Q4, per group (Q1-A: 330, Q1-B: 180, zone of Q4: 300). A selector can gain only on the instances where RWLS has a smaller cover.}
+\label{fig:q4-complementarity}
+\end{figure}
+
+\paragraph{Prediction of the difficulty.}
+Step 2 does not depend on step 1: it asks whether the features predict the label, an instance being easy when branch and bound v2 proves the optimum within 10\,s. The 810 instances contain 656 easy and 154 hard ones. Figure~\ref{fig:q4-folds} and Table~\ref{tab:q4} (middle) give the balanced accuracy on each of the five test folds. The decision tree (0.84 to 1.00) and the random forest of 500 trees \cite{breiman2001} (0.82 to 1.00) are above 0.5 on every fold, so both are usable under the protocol, and over the pooled test folds they reach 0.881 and 0.875. The simple rule stays at the level of the constant predictor (0.500 to 0.519): the greedy size equals the counting bound on only 11 of the 810 instances, so the rule calls almost every instance hard. The two models make different errors (Table~\ref{tab:q4}, bottom): the tree recognizes 564 of the 656 easy instances and 139 of the 154 hard ones, the forest 620 and 124.
+
+Part of this accuracy comes from the probe. The run of 0.1\,s already proves the optimum on 447 instances, all easy, and the forest classifies all of them as easy, the tree 437 of them. On the 363 other instances, the balanced accuracy drops to 0.755 for the tree and 0.816 for the forest, which stays above 0.5. The inner cross-validation chose a depth of 1 for the tree on four folds and of 2 on the fifth. At depth 1, the tree makes a single test, on $m$, with a threshold between 143 and 149 depending on the fold. Over the 810 instances, 98.8\% of the 580 instances with $m \le 149$ are easy, against 36.1\% of the 230 others. The zone of Q4 shows the same effect at fixed $n$ and $p$: all 100 instances with $m/n = 1$ are easy, 72 of the 100 with $m/n = 2$, and 2 of the 100 with $m/n = 4$. The prediction therefore works beyond the instances that the probe solves, and the number of subsets carries most of it.
+
+\begin{figure}[H]
+\centering
+\includegraphics{learning/q4-folds.pdf}
+\caption{Balanced accuracy of each model on each of the five test folds (circles) and its median (vertical line). Dashed line: 0.5, the value of the constant predictor; a model is usable only if its five points lie to the right of it.}
+\label{fig:q4-folds}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Q4 on the 810 generated instances. Top: outcome of branch and bound v2 and RWLS with 10\,s, per group. Middle: balanced accuracy of each model on each test fold; usable means above 0.5 on all five folds. Bottom: confusion matrices pooled over the five test folds.}
+\label{tab:q4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{../../results/figures/learning/q4-tables.tex}
+\end{table}
+
+\paragraph{Running time.}
+For the regression of the $\log_{10}$ running time, the forest has an RMSE of 0.239 on the test folds and the tree 0.286, against 1.257 for the constant predictor (Figure~\ref{fig:q4-runtime}). An RMSE of 0.24 means that a typical prediction of the forest is within a factor $10^{0.24} \approx 1.7$ of the observed time. The 154 runs without a proof are kept at 10\,s, so their error only says whether the model predicts a long run. On the 656 runs with a proof, the RMSE is 0.233 for the forest, 0.269 for the tree and 1.059 for the constant predictor, so the result does not come from the censored runs.
+
+\begin{figure}[H]
+\centering
+\includegraphics{learning/q4-runtime.pdf}
+\caption{Running time of branch and bound v2 predicted by the random forest on the test folds against the observed time, one point per generated instance (810), both on a log scale. Crosses: runs without a proof, set to 10\,s. Solid line: exact prediction.}
+\label{fig:q4-runtime}
+\end{figure}
+
+\paragraph{What the models use.}
+Figure~\ref{fig:q4-importance} gives the permutation importance of the features for the forest: the loss of balanced accuracy on a test fold when one feature is shuffled, averaged over 10 shuffles and the five folds. Shuffling $m$ costs 0.266. The next features cost much less: the greedy size 0.030, the number of probe nodes 0.015, $n$ 0.011 and the density 0.011. When features are correlated, as $m$, $m/n$ and the density are here, the importance of each one depends on the others \cite{strobl2008}, so these values rank the features but do not measure what each one carries alone. They agree with the tree: on our instances, the number of subsets decides most of the difficulty.
+
+\begin{figure}[H]
+\centering
+\includegraphics{learning/q4-importance.pdf}
+\caption{Permutation importance of the eight most important features for the random forest: mean loss of balanced accuracy on the test folds when the feature is shuffled, with 10 shuffles per fold.}
+\label{fig:q4-importance}
+\end{figure}
+
+\paragraph{Benchmarks.}
+As planned, the test on the benchmarks is exploratory. With 10\,s, branch and bound v2 proves 9 of the 26 benchmarks, so 9 are easy and 17 hard. Trained on all the generated instances, the tree reaches a balanced accuracy of 0.663 and the forest 0.559, while the rule and the constant predictor stay at 0.5. The tree recognizes 15 of the 17 hard benchmarks but only 4 of the 9 easy ones. The forest calls 24 of the 26 benchmarks easy and recognizes only 2 of the hard ones. With 26 instances whose sizes lie far outside the training data, these values are weak evidence, but they show that the prediction transfers poorly to unseen instance types.
+
+\paragraph{Related approaches.}
+Our approach learns which method to run, and leaves each method unchanged. Another line of work learns inside the solver \cite{bengio2021}. Gasse et al.\ learn the branching rule of a branch and bound with a graph neural network, and set covering is one of the four problem classes they test \cite{gasse2019}. Graph-SCP predicts a small part of a set cover instance that contains a good solution, and gives only this part to the solver \cite{shafi2025}. Our results point to the first kind of work. Branch and bound v2 already holds an optimal cover in 119 of its 154 failures, and RWLS reaches the optimum on all 810 instances, so what is missing is a shorter proof. A better branching rule shortens the proof. A smaller instance gives a good cover faster, but proves nothing about the full instance.
+
+\paragraph{Hypothesis H3.}
+H3 is not testable with this pair of methods. The difference between the VBS and the SBS (0.0045) is below the threshold fixed by the protocol, so no selector was built and no test was run. This result does not speak against algorithm selection in general: a selector needs methods that do well on different instances \cite{kerschke2019}, and here RWLS does better than branch and bound v2 on only 35 instances, by a gap of at most 0.11. We did not change the pair of methods after seeing these results, since that would choose the test from the data.
+
+\paragraph{Summary.}
+Cheap features predict well whether branch and bound v2 proves the optimum within 10\,s: the tree and the forest reach a balanced accuracy of 0.88 over the pooled test folds and stay above 0.5 on every fold, and the number of subsets alone explains most of it. The forest predicts the running time within a factor of about 1.7. On the benchmarks, the prediction is much weaker (0.663 for the tree). A choice between branch and bound v2 and RWLS cannot gain, however, since the VBS is only 0.0045 above the SBS, so H3 is not testable with this pair of methods. On these instances, the limit of branch and bound v2 is the proof, not the search for the optimum.
