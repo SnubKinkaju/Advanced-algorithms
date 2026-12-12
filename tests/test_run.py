@@ -128,7 +128,7 @@ def test_run_ids_of_the_committed_plans_are_unique_and_stable():
     first = [r.run_id for p in paths for r in campaign.load_plan(p, manifest)]
     again = [r.run_id for p in paths for r in campaign.load_plan(p, manifest)]
     assert first == again
-    assert len(first) == len(set(first)) == 6205
+    assert len(first) == len(set(first)) == 8982
     assert campaign.load_plan(ROOT / "campaign/plans/q1a.csv", manifest)[41].run_id == "q1a-00042"
 
 
