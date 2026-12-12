@@ -32,6 +32,7 @@ from setcover.bounds import counting_bound, lp_bound
 from setcover.instance import Instance
 from setcover.methods import greedy
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 def _bits(x: int):
@@ -58,7 +59,7 @@ def _unwind(chosen) -> list[int]:
 
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
-          use_lp: bool = True) -> Result:
+          use_lp: bool = True, trace: SearchTrace | None = None) -> Result:
     t0 = time.perf_counter()
     deadline = t0 + time_limit
 
@@ -89,6 +90,9 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
     extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time}
+    if trace is not None:
+        trace.record("initial", best)
+        trace.record("bound", best, bound=root_lb)
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
@@ -115,11 +119,16 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
 
         uncovered, chosen, depth, forbidden = stack.pop()
         nodes += 1
+        show = trace is not None and trace.sample(nodes)
+        if show:
+            trace.record("branch", _unwind(chosen)[::-1], number=nodes, best=len(best))
 
         # Leaf: every element is covered.
         if uncovered == 0:
             if depth < len(best):
                 best = _unwind(chosen)
+                if trace is not None:
+                    trace.record("best", best[::-1], number=nodes)
                 best_time = time.perf_counter() - t0
                 # The cover reaches the root lower bound: it is optimal, stop here.
                 if len(best) <= root_lb:
@@ -129,6 +138,8 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
 
         # At least one more subset is needed: stop if that cannot beat the best cover.
         if depth + 1 >= len(best):
+            if show:
+                trace.record("cut", _unwind(chosen)[::-1], reason="depth")
             continue
 
         # Branch on the uncovered element with the fewest allowed subsets.
@@ -150,6 +161,8 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
         max_gain = max((masks[j] & uncovered).bit_count()
                        for j in range(inst.m) if not (forbidden >> j) & 1)
         if depth + math.ceil(uncovered.bit_count() / max_gain) >= len(best):
+            if show:
+                trace.record("cut", _unwind(chosen)[::-1], reason="count")
             continue
 
         # Try first the subsets that cover the most uncovered elements.

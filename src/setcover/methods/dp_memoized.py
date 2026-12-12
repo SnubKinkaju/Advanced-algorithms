@@ -34,6 +34,7 @@ import numpy as np
 
 from setcover.instance import Instance
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 class _Timeout(Exception):
@@ -50,6 +51,7 @@ def solve(
     rng: np.random.Generator,
     max_states: int = 1 << 20,
     max_depth: int = 500,
+    trace: SearchTrace | None = None,
 ) -> Result:
     deadline = time.perf_counter() + time_limit
 
@@ -87,6 +89,8 @@ def solve(
         if mask == full_mask:
             return 0
         if mask in memo:
+            if trace is not None and trace.sample_next():
+                trace.record("memo", path, cost=memo[mask])
             return memo[mask]
 
         # A new state: this is where the real work is done.
@@ -102,6 +106,8 @@ def solve(
                 # S_j adds no new element.
                 continue
             path.append(j)
+            if trace is not None and trace.sample_next():
+                trace.record("extend", path)
             cost = 1 + g(new_mask)
             path.pop()
             if cost < best:
@@ -111,6 +117,8 @@ def solve(
                 # (A cost that does not improve best cannot improve it either.)
                 if best_cover is None or len(path) + cost < len(best_cover):
                     best_cover = path + [j] + rebuild(new_mask)
+                    if trace is not None:
+                        trace.record("best", best_cover)
 
         memo[mask] = best
         return best

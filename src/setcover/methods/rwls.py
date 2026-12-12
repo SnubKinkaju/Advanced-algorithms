@@ -24,6 +24,7 @@ import numpy as np
 from setcover.instance import Instance
 from setcover.methods import greedy
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 class _IndexedSet:
@@ -184,6 +185,7 @@ def _exchange_subset(
     tabu: deque[int],
     step: int,
     rng: np.random.Generator,
+    trace: SearchTrace | None = None,
 ) -> bool:
     removable = _removable(state)
     if not removable:
@@ -203,6 +205,9 @@ def _exchange_subset(
     added = _choose_subset(candidates, state, rng)
     _add_subset(inst, state, added)
     _increase_weights(inst, state)
+    if trace is not None and trace.sample(step):
+        trace.record("swap", state.selected, number=step, removed=removed, added=added,
+                     target=e, weight=state.weights[e])
 
     tabu.append(added)
     state.timestamps[removed] = step
@@ -218,10 +223,13 @@ def _local_search(
     rng: np.random.Generator,
     max_steps: int | None,
     initial_time: float,
+    trace: SearchTrace | None = None,
 ) -> Result:
     best_selected = sorted(state.selected)
     trajectory = [[initial_time, len(best_selected)]]
     best_step = 0
+    if trace is not None:
+        trace.record("initial", state.selected)
     tabu: deque[int] = deque(maxlen=2)
     steps = 0
 
@@ -232,10 +240,12 @@ def _local_search(
                 break
             j = _choose_subset(removable, state, rng, use_age=False)
             _remove_subset(inst, state, j)
+            if trace is not None:
+                trace.record("remove", state.selected, subset=j)
         else:
             if max_steps is not None and steps >= max_steps:
                 break
-            if not _exchange_subset(inst, state, tabu, steps + 1, rng):
+            if not _exchange_subset(inst, state, tabu, steps + 1, rng, trace):
                 break
             steps += 1
 
@@ -244,6 +254,8 @@ def _local_search(
             trajectory.append([time.perf_counter() - begin, len(state.selected)])
             best_selected = sorted(state.selected)
             best_step = steps
+            if trace is not None:
+                trace.record("best", state.selected, number=steps)
 
     return Result(
         selected=best_selected,
@@ -264,6 +276,7 @@ def solve(
     time_limit: float,
     rng: np.random.Generator,
     max_steps: int | None = None,
+    trace: SearchTrace | None = None,
 ) -> Result:
     begin = time.perf_counter()
     deadline = begin + time_limit
@@ -286,4 +299,5 @@ def solve(
     if found_at is None:
         return Result(selected=[], size=0, status="none", timed_out=True, extra={"trajectory": []})
 
-    return _local_search(inst, state, begin, deadline, rng, max_steps, initial_time=found_at - begin)
+    return _local_search(inst, state, begin, deadline, rng, max_steps,
+                         initial_time=found_at - begin, trace=trace)

@@ -74,6 +74,7 @@ from setcover.bounds import counting_bound, lp_bound
 from setcover.instance import Instance
 from setcover.methods import greedy
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 class _Timeout(Exception):
@@ -84,9 +85,10 @@ class _Search:
     """Depth-first search on one shared state, updated going down and restored going up."""
 
     def __init__(self, inst: Instance, deadline: float, best: list[int], lower_bound: int,
-                 t0: float, best_time: float, trajectory: list | None = None):
+                 t0: float, best_time: float, trajectory: list | None = None, trace: SearchTrace | None = None):
         self.inst = inst
         self.deadline = deadline
+        self.trace = trace
         self.best = best                     # best cover found so far
         self.t0 = t0                         # start of solve
         self.best_time = best_time           # when best was found, from t0
@@ -203,11 +205,16 @@ class _Search:
         if time.perf_counter() >= self.deadline:
             raise _Timeout
         depth = len(self.chosen)
+        show = self.trace is not None and self.trace.sample(self.nodes)
+        if show:
+            self.trace.record("branch", self.chosen, number=self.nodes, best=len(self.best))
 
         # Leaf: every element is covered.
         if not self.uncovered:
             if depth < len(self.best):
                 self.best = list(self.chosen)
+                if self.trace is not None:
+                    self.trace.record("best", self.best, number=self.nodes)
                 self.best_time = time.perf_counter() - self.t0
                 self.trajectory.append([self.best_time, len(self.best)])
                 if len(self.best) <= self.lower_bound:
@@ -216,6 +223,8 @@ class _Search:
 
         # At least one more subset is needed.
         if depth + 1 >= len(self.best):
+            if show:
+                self.trace.record("cut", self.chosen, reason="depth")
             return None
 
         cands = self._branching_subsets()
@@ -226,8 +235,12 @@ class _Search:
         # depth + bound >= size of the best cover. The cheap bound first.
         limit = len(self.best) - depth
         if self._largest_gains_cut(limit):
+            if show:
+                self.trace.record("cut", self.chosen, reason="gains")
             return None
         if self._disjoint_bound(limit) >= limit:
+            if show:
+                self.trace.record("cut", self.chosen, reason="disjoint")
             return None
 
         # Try first the subsets that cover the most uncovered elements.
@@ -269,7 +282,7 @@ class _Search:
 
 
 def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
-          use_lp: bool = True, lp_fraction: float = 0.2) -> Result:
+          use_lp: bool = True, lp_fraction: float = 0.2, trace: SearchTrace | None = None) -> Result:
     t0 = time.perf_counter()
     deadline = t0 + time_limit
 
@@ -305,11 +318,14 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
                 root_lb = max(root_lb, lp)
         lp_time = time.perf_counter() - begin
     extra = {"lp_bound": lp, "lp_time": lp_time, "best_time": best_time, "trajectory": trajectory}
+    if trace is not None:
+        trace.record("initial", best)
+        trace.record("bound", best, bound=root_lb)
     if len(best) <= root_lb:
         return Result(selected=sorted(best), size=len(best), status="optimal",
                       lower_bound=len(best), nodes=0, extra=extra)
 
-    search = _Search(inst, deadline, best, root_lb, t0, best_time, trajectory)
+    search = _Search(inst, deadline, best, root_lb, t0, best_time, trajectory, trace)
     try:
         search.run()
         timed_out = False

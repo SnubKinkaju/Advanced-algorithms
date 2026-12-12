@@ -26,6 +26,7 @@ import numpy as np
 
 from setcover.instance import Instance
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 CHECK_EVERY = 1 << 10  # read the clock every 1024 nodes (a power of two)
 
@@ -45,7 +46,8 @@ class _Budget:
         return self.timed_out
 
 
-def solve(inst: Instance, time_limit: float, rng: np.random.Generator) -> Result:
+def solve(inst: Instance, time_limit: float, rng: np.random.Generator,
+          trace: SearchTrace | None = None) -> Result:
     budget = _Budget(time.perf_counter() + time_limit)
     k = 0
     if budget.expired():
@@ -57,7 +59,7 @@ def solve(inst: Instance, time_limit: float, rng: np.random.Generator) -> Result
     while k <= inst.m:
         if budget.expired():
             break
-        cover = _search_size(masks, full, k, budget)
+        cover = _search_size(masks, full, k, budget, trace)
         if cover is not None or budget.timed_out:
             break
         k += 1
@@ -75,7 +77,8 @@ def _result(cover: list[int] | None, k: int, budget: _Budget) -> Result:
     return Result(selected=[], size=0, status="none", extra=extra)
 
 
-def _search_size(masks: tuple[int, ...], full: int, k: int, budget: _Budget) -> list[int] | None:
+def _search_size(masks: tuple[int, ...], full: int, k: int, budget: _Budget,
+                 trace: SearchTrace | None = None) -> list[int] | None:
     """Look for k subsets whose union is full; None if none or out of time."""
     m = len(masks)
     chosen = []
@@ -92,6 +95,8 @@ def _search_size(masks: tuple[int, ...], full: int, k: int, budget: _Budget) -> 
             return False
         if len(chosen) == k:
             checked += 1
+            if trace is not None and (checked == budget.checked + 1 or union == full or trace.sample(checked)):
+                trace.record("trial", chosen, number=checked)
             return union == full
         last_start = m - (k - len(chosen))
         for j in range(start, last_start + 1):

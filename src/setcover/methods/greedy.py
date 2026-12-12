@@ -25,6 +25,7 @@ import numpy as np
 
 from setcover.instance import Instance
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 def solve(
@@ -33,6 +34,7 @@ def solve(
     rng: np.random.Generator,
     random_ties: bool = False,
     remove_redundant: bool = False,
+    trace: SearchTrace | None = None,
 ) -> Result:
     deadline = time.perf_counter() + time_limit
 
@@ -74,6 +76,8 @@ def solve(
             best = gain.index(best_gain)
 
         selected.append(best)
+        if trace is not None:
+            trace.record("greedy", selected, gain=best_gain, ties=gain.count(best_gain))
 
         # Mark the new elements as covered and update the gains.
         # Each newly covered element e no longer counts for any subset that
@@ -88,7 +92,7 @@ def solve(
     greedy_size = len(selected)
     timed_out = False
     if remove_redundant:
-        selected, timed_out = _remove_redundant(inst, selected, deadline)
+        selected, timed_out = _remove_redundant(inst, selected, deadline, trace)
 
     # The cover is valid, but the greedy gives no proof of optimality.
     return Result(
@@ -100,7 +104,8 @@ def solve(
     )
 
 
-def _remove_redundant(inst: Instance, selected: list[int], deadline: float) -> tuple[list[int], bool]:
+def _remove_redundant(inst: Instance, selected: list[int], deadline: float,
+                      trace: SearchTrace | None = None) -> tuple[list[int], bool]:
     """Remove the subsets that the rest of the cover makes useless.
 
     A selected subset is redundant when each of its elements is also covered
@@ -127,4 +132,6 @@ def _remove_redundant(inst: Instance, selected: list[int], deadline: float) -> t
                 count[e] -= 1
         else:
             kept.append(j)
+        if trace is not None:
+            trace.record("cleanup", kept + selected[position + 1:], subset=j)
     return kept, False

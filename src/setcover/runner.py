@@ -27,6 +27,8 @@ def run_instance(method: str, inst: Instance, seed: int, time_limit: float, **pa
     start = time.perf_counter()
     res = METHODS[method](inst, time_limit, rng, **params)
     elapsed = time.perf_counter() - start
+    # The optional observer is not a solver parameter or a serializable result.
+    params.pop("trace", None)
     valid = True
     error = None
     try:

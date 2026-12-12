@@ -26,6 +26,7 @@ import numpy as np
 
 from setcover.instance import Instance
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 def _rebuild(parent: list[int], chosen: list[int], full_mask: int) -> list[int]:
@@ -48,6 +49,7 @@ def solve(
     time_limit: float,
     rng: np.random.Generator,
     max_states: int = 1 << 20,
+    trace: SearchTrace | None = None,
 ) -> Result:
     deadline = time.perf_counter() + time_limit
 
@@ -92,6 +94,8 @@ def solve(
                 dp[new_mask] = new_cost
                 parent[new_mask] = mask
                 chosen[new_mask] = j
+                if trace is not None and trace.sample_next():
+                    trace.record("state", _rebuild(parent, chosen, new_mask), subset=j)
 
     # Safety net: with every element covered by a subset, this cannot happen.
     if dp[full_mask] == float("inf"):

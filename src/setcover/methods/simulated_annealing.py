@@ -27,6 +27,7 @@ import numpy as np
 from setcover.instance import Instance
 from setcover.methods.greedy import solve as greedy_cover
 from setcover.result import Result
+from setcover.trace import SearchTrace
 
 
 def _validate_parameters(
@@ -146,6 +147,7 @@ def _anneal(
     min_acceptance: float,
     frozen_levels: int,
     max_steps: int | None,
+    trace: SearchTrace | None = None,
 ) -> Result:
     trajectory = [[time.perf_counter() - begin, len(initial)]]
     cover = _Cover(inst, initial)
@@ -158,6 +160,8 @@ def _anneal(
     n_fixed = sum(is_fixed)
     best = sorted(initial)
     best_step = 0
+    if trace is not None:
+        trace.record("initial", initial)
     level_length = steps_per_temperature or max(1, len(initial))
     temperature = initial_temperature
     steps = accepted = accepted_in_level = frozen = restarts = 0
@@ -170,7 +174,8 @@ def _anneal(
 
         log = _move(inst, cover, is_fixed, rng)
         delta = sum(sign for sign, _ in log)
-        if delta <= 0 or rng.random() < math.exp(-delta / temperature):
+        accept = delta <= 0 or rng.random() < math.exp(-delta / temperature)
+        if accept:
             accepted += 1
             accepted_in_level += 1
             if len(cover.items) < len(best):
@@ -181,6 +186,13 @@ def _anneal(
         else:
             _undo(cover, log)
         steps += 1
+        if trace is not None:
+            move = "uphill" if delta > 0 else "accept"
+            if not accept:
+                move = "reject"
+            if trace.sample(steps) or move not in trace.seen or steps == best_step:
+                trace.record(move, cover.items, number=steps, temperature=temperature,
+                             delta=delta, improved=steps == best_step)
 
         if steps % level_length == 0:
             frozen = frozen + 1 if accepted_in_level < min_acceptance * level_length else 0
@@ -217,6 +229,7 @@ def solve(
     min_acceptance: float = 0.02,
     frozen_levels: int = 5,
     max_steps: int | None = None,
+    trace: SearchTrace | None = None,
 ) -> Result:
     """Search from the greedy cover; a level lasts |C| moves by default."""
     begin = time.perf_counter()
@@ -235,4 +248,4 @@ def solve(
 
     return _anneal(inst, initial.selected, begin, deadline, rng, initial_temperature,
                    cooling_rate, steps_per_temperature, min_acceptance, frozen_levels,
-                   max_steps)
+                   max_steps, trace=trace)
