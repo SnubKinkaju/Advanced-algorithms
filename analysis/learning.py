@@ -418,18 +418,20 @@ def plot_fold_accuracy(cv: dict, output: Path) -> None:
 
 
 def plot_runtime(t: np.ndarray, censored: np.ndarray, pred: np.ndarray, output: Path) -> None:
-    """Running time of branch and bound v2 predicted by the forest on the test folds, against the observed one."""
+    """Running time of branch and bound v2 predicted by the forest on the test folds, against the observed one.
+    Both axes have the same scale, so that the distance to the diagonal reads as the same ratio everywhere."""
     import matplotlib.pyplot as plt
     from analysis import plotting
-    fig, ax = plt.subplots(figsize=plotting.HALF)
+    fig, ax = plt.subplots(figsize=(plotting.HALF[0], plotting.HALF[0]))
     ax.scatter(t[~censored], pred[~censored], s=5, color="#3f90da", alpha=0.6, linewidths=0,
                label=f"{(~censored).sum()} runs with proof")
     ax.scatter(t[censored], pred[censored], s=7, marker="x", color="#bd1f01", linewidths=0.6,
-               alpha=0.5, label=f"{censored.sum()} runs without proof (10 s)")
+               alpha=0.5, label=f"{censored.sum()} runs without proof, time set to 10 s")
     lims = [math.log10(TIME_FLOOR) - 0.1, 1.15]
     ax.plot(lims, lims, color="black", linewidth=0.6)
     ax.set_xlim(lims)
     ax.set_ylim(lims)
+    ax.set_aspect("equal")
     ticks = [-2, -1, 0, 1]
     labels = ["0.01", "0.1", "1", "10"]
     ax.set_xticks(ticks, labels)

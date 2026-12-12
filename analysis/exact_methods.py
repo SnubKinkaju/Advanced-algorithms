@@ -671,6 +671,11 @@ def draw_scaling(result: dict, output: Path) -> None:
     _save(fig, output, "scaling")
 
 
+# The two curves of find-vs-prove overlap: v1 wide and light under v2 narrow, so that both stay visible
+# without a dashed line, which means "time to find" in the left panel.
+WIDE_UNDER = {"branch_and_bound": {"lw": 2.8, "alpha": 0.45}, "branch_and_bound_v2": {"lw": 1.0}}
+
+
 def draw_find_vs_prove(result: dict, output: Path) -> None:
     import matplotlib.pyplot as plt
     from analysis import plotting
@@ -694,7 +699,7 @@ def draw_find_vs_prove(result: dict, output: Path) -> None:
         r = result["find_vs_prove"][m]["ratios"]
         if r:
             plotting.curve(right, [0.0] + r + [1.0], [0] + [(k + 1) / len(r) for k in range(len(r))] + [1], m,
-                           drawstyle="steps-post", ls="--" if m == "branch_and_bound_v2" else "-")
+                           drawstyle="steps-post", **WIDE_UNDER[m])
     right.set_xlabel("Time to find / time to prove")
     right.set_ylabel("Share of solved runs")
     right.set_xlim(0, 1)
@@ -775,52 +780,48 @@ def draw_dp_memory(result: dict, output: Path) -> None:
     _save(fig, output, "dp-memory")
 
 
-def _paired_axes(ax, a, b, budget, xlabel, ylabel, *, milliseconds=False, same_limits=True):
-    if milliseconds:
-        a, b = np.asarray(a) * 1000, np.asarray(b) * 1000
+def _paired_axes(ax, a, b, budget, xlabel, ylabel, *, fit=False):
+    """Paired running times in seconds, with the same scale on both axes, so that the distance to the
+    diagonal reads as the same ratio everywhere. fit: limits fitted to the measured times (the same on
+    both axes) instead of reaching twice the budget, for experiments where every run is far below it."""
     ax.scatter(a, b, s=7, color="#333333", alpha=0.6, linewidths=0, zorder=3)
-    low = min(min(a), min(b)) / 2
-    xlim = ylim = (low, budget * 2)
-    if milliseconds:
-        # Fit the measured range, including the full budget if a run failed.
-        xlim = (min(a) * 0.8, max(a) * 1.25)
-        ylim = (min(b) * 0.8, max(b) * 1.25)
-        if same_limits:
-            xlim = ylim = (min(xlim[0], ylim[0]), max(xlim[1], ylim[1]))
-    grid = np.array(xlim)
+    if fit:
+        lim = (min(min(a), min(b)) * 0.8, max(max(a), max(b)) * 1.25)
+    else:
+        lim = (min(min(a), min(b)) / 2, budget * 2)
+    grid = np.array(lim)
     ax.plot(grid, grid, color="black", lw=0.6)
     ax.plot(grid, grid * 10, color="black", lw=0.6, ls="--")
     ax.plot(grid, grid / 10, color="black", lw=0.6, ls="--")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlim(xlim)
-    ax.set_ylim(ylim)
-    unit = "ms" if milliseconds else "s"
-    ax.set_xlabel(f"{xlabel} time ({unit})")
-    ax.set_ylabel(f"{ylabel} time ({unit})")
-    if milliseconds:
+    ax.set_xlim(lim)
+    ax.set_ylim(lim)
+    ax.set_aspect("equal")
+    ax.set_xlabel(f"{xlabel} time (s)")
+    ax.set_ylabel(f"{ylabel} time (s)")
+    if lim[1] / lim[0] < 100:
         from matplotlib.ticker import LogLocator, NullFormatter, StrMethodFormatter
-        for axis, (lo, hi) in ((ax.xaxis, xlim), (ax.yaxis, ylim)):
-            if hi / lo < 100:
-                axis.set_major_locator(LogLocator(subs=(1, 2, 5)))
-                axis.set_major_formatter(StrMethodFormatter("{x:g}"))
-                axis.set_minor_formatter(NullFormatter())
+        for axis in (ax.xaxis, ax.yaxis):
+            axis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+            axis.set_major_formatter(StrMethodFormatter("{x:g}"))
+            axis.set_minor_formatter(NullFormatter())
 
 
 def draw_paired(result: dict, runs_h1a: dict, output: Path) -> None:
     import matplotlib.pyplot as plt
     from analysis import plotting
     if runs_h1a["dp"]:
-        fig, ax = plt.subplots(figsize=plotting.HALF)
+        fig, ax = plt.subplots(figsize=(plotting.HALF[0], plotting.HALF[0]))
         _paired_axes(ax, runs_h1a["v2"], runs_h1a["dp"], result["budgets"]["Q1-B"], "B&B v2",
-                     "DP, bottom-up", milliseconds=True, same_limits=False)
+                     "DP, bottom-up", fit=True)
         _save(fig, output, "h1a-paired")
     pair = result["paired_v1_v2"]
     if pair:
         fig, axes = plt.subplots(1, len(pair), figsize=plotting.FULL)
         for ax, (e, v) in zip(np.atleast_1d(axes), pair.items()):
             _paired_axes(ax, v["v1"], v["v2"], result["budgets"][e], "B&B v1", "B&B v2",
-                         milliseconds=e == "Q1-B")
+                         fit=e == "Q1-B")
             ax.set_title(e)
         _save(fig, output, "v1-v2-paired")
 

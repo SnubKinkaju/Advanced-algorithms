@@ -599,7 +599,6 @@ def draw_gap_boxplots(result: dict, output: Path) -> None:
         ax.set_title(f"{family.upper()} ({count} instances)")
         ax.set_xticks([])
     axes[0][0].set_ylabel("Gap to the reference value (%)")
-    fig.supxlabel("Each family has its own vertical scale.", fontsize=9)
     _legend(fig, methods)
     _save(fig, output, "gap-boxplots")
 

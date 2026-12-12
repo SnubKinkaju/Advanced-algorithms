@@ -333,10 +333,13 @@ def plot_ratio(rows: list[dict], output: Path) -> None:
     if not rows:
         path.unlink(missing_ok=True)
         return
-    # Replace identical success curves with their common result.
+    # When every method solves every instance, the success panel would hold identical flat curves: it is
+    # left out and the caption says it. The timing panel alone keeps a near-square shape, so that its
+    # slopes stay readable.
     count = rows[0]["runs"]
     perfect = count > 0 and all(r["runs"] == count and r["successes"] == count for r in rows)
-    fig, axes = plt.subplots(1, 1 if perfect else 2, figsize=plotting.FULL, squeeze=False)
+    size = plotting.HALF if perfect else plotting.FULL
+    fig, axes = plt.subplots(1, 1 if perfect else 2, figsize=size, squeeze=False)
     left, right = axes[0, 0], axes[0, -1]
     for method in plotting.ordered({r["method"] for r in rows}):
         part = sorted((r for r in rows if r["method"] == method), key=lambda r: r["ratio"])
@@ -349,9 +352,7 @@ def plot_ratio(rows: list[dict], output: Path) -> None:
             med = [r["median_time_s"] for r in timed]
             plotting.measured(right, [r["ratio"] for r in timed], med, method,
                               yerr=_errors(med, [r["q1_time_s"] for r in timed], [r["q3_time_s"] for r in timed]))
-    if perfect:
-        fig.supxlabel(f"Each method solved all {count} instances at each ratio across all sizes.", fontsize=9)
-    else:
+    if not perfect:
         left.set_ylabel("Success rate (%)")
         left.set_ylim(0, 105)
     right.set_yscale("log")
@@ -359,7 +360,7 @@ def plot_ratio(rows: list[dict], output: Path) -> None:
     right.set_ylabel("Median running time (s)" + (f", $n = {sizes[0]}$" if len(sizes) == 1 else ""))
     for ax in axes[0]:
         _ratio_axis(ax)
-    _legend(fig, left, ncols=5)
+    _legend(fig, left, ncols=2 if perfect else 5)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 
@@ -414,7 +415,6 @@ def plot_q3c(results: list[dict], output: Path) -> None:
             _plain_log_ticks(ax, sorted({r["value"] for r in rows}))
             ax.set_xlabel(label)
             ax.set_ylabel(ylabel)
-            fig.supxlabel("Dots show medians. Bars span the middle 50% of values.", fontsize=9)
             _legend(fig, ax, ncols=3)
             fig.savefig(path, metadata={"CreationDate": None})
             plt.close(fig)
