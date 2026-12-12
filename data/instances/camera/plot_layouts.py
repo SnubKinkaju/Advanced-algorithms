@@ -2,6 +2,7 @@
 
 import csv
 import json
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -53,23 +54,33 @@ def draw(case, width, height, selected=(), output=None):
                                 linestyle="--", zorder=1))
 
     points = [label for label in sites if label.startswith("P")]
-    candidates = [label for label in sites if label.startswith("C") and label not in selected]
-    for labels, name, marker, color, filled in (
-        (points, "Monitored point", "o", "C4", True),
-        (candidates, "Candidate site", "s", "C2", False),
-        (selected, "Selected camera", "s", "C0", True),
+    mounts = Counter(sites[label] for label in selected)
+    candidates = [label for label in sites if label.startswith("C") and sites[label] not in mounts]
+    size = 2 if len(sites) > 300 else None
+    highlight = bool(axes and selected)
+    for labels, name, marker, color, options in (
+        (points, "Monitored point", "o", "C4", {}),
+        (candidates, "Candidate site", "s", "C2", {"markerfacecolor": "none", "alpha": 0.4 if highlight else 1}),
+        (selected, "Selected camera", "s", "C0", {"markersize": 5, "markeredgecolor": "white",
+                                                  "markeredgewidth": 0.6, "clip_on": False} if highlight else {}),
     ):
         if not labels:
             continue
         # Several oriented cameras can share one mount: draw each position once.
         xs, ys = zip(*dict.fromkeys(sites[label] for label in labels))
-        ax.plot(xs, ys, linestyle="none", marker=marker, color=color, markersize=2 if len(sites) > 300 else None,
-                markerfacecolor=color if filled else "none", label=name, zorder=3)
+        options.setdefault("markersize", size)
+        ax.plot(xs, ys, linestyle="none", marker=marker, color=color, label=name, zorder=3, **options)
         if case == "camera_small":
             for label in labels:
                 offset = (0, 5) if label.startswith("P") else (0, -11)
                 ax.annotate(label, sites[label], xytext=offset, textcoords="offset points",
                             ha="center", color=color, fontsize=plt.rcParams["xtick.labelsize"])
+
+    for (x, y), count in mounts.items():
+        if count > 1:
+            ax.annotate(rf"$\times {count}$", (x, y), xytext=(7, 1.5), textcoords="offset points",
+                        va="center", color="#184a80", fontsize=9, bbox=dict(facecolor="white", edgecolor="none", pad=0.5),
+                        zorder=5)
 
     legend_above(fig, ax)
     path = Path(output) if output is not None else HERE / f"{case}-plan.png"

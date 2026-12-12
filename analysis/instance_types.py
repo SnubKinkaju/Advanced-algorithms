@@ -333,24 +333,31 @@ def plot_ratio(rows: list[dict], output: Path) -> None:
     if not rows:
         path.unlink(missing_ok=True)
         return
-    fig, (left, right) = plt.subplots(1, 2, figsize=plotting.FULL)
+    # Replace identical success curves with their common result.
+    count = rows[0]["runs"]
+    perfect = count > 0 and all(r["runs"] == count and r["successes"] == count for r in rows)
+    fig, axes = plt.subplots(1, 1 if perfect else 2, figsize=plotting.FULL, squeeze=False)
+    left, right = axes[0, 0], axes[0, -1]
     for method in plotting.ordered({r["method"] for r in rows}):
         part = sorted((r for r in rows if r["method"] == method), key=lambda r: r["ratio"])
-        x = [r["ratio"] for r in part]
-        rate = [100 * r["success_rate"] for r in part]
-        plotting.measured(left, x, rate, method, yerr=_errors(rate, [100 * r["low"] for r in part],
-                                                              [100 * r["high"] for r in part]))
+        if not perfect:
+            rate = [100 * r["success_rate"] for r in part]
+            plotting.measured(left, [r["ratio"] for r in part], rate, method,
+                              yerr=_errors(rate, [100 * r["low"] for r in part], [100 * r["high"] for r in part]))
         timed = [r for r in part if r["median_time_s"] is not None and math.isfinite(r["q3_time_s"])]
         if timed:
             med = [r["median_time_s"] for r in timed]
             plotting.measured(right, [r["ratio"] for r in timed], med, method,
                               yerr=_errors(med, [r["q1_time_s"] for r in timed], [r["q3_time_s"] for r in timed]))
-    left.set_ylabel("Success rate (%)")
-    left.set_ylim(0, 105)
+    if perfect:
+        fig.supxlabel(f"Each method solved all {count} instances at each ratio across all sizes.", fontsize=9)
+    else:
+        left.set_ylabel("Success rate (%)")
+        left.set_ylim(0, 105)
     right.set_yscale("log")
     sizes = sorted({r["time_n"] for r in rows if r["time_n"] is not None})
     right.set_ylabel("Median running time (s)" + (f", $n = {sizes[0]}$" if len(sizes) == 1 else ""))
-    for ax in (left, right):
+    for ax in axes[0]:
         _ratio_axis(ax)
     _legend(fig, left, ncols=5)
     fig.savefig(path, metadata={"CreationDate": None})
@@ -407,6 +414,7 @@ def plot_q3c(results: list[dict], output: Path) -> None:
             _plain_log_ticks(ax, sorted({r["value"] for r in rows}))
             ax.set_xlabel(label)
             ax.set_ylabel(ylabel)
+            fig.supxlabel("Dots show medians. Bars span the middle 50% of values.", fontsize=9)
             _legend(fig, ax, ncols=3)
             fig.savefig(path, metadata={"CreationDate": None})
             plt.close(fig)

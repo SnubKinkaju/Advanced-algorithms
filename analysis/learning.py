@@ -403,14 +403,12 @@ def plot_fold_accuracy(cv: dict, output: Path) -> None:
     fig, ax = plt.subplots(figsize=plotting.HALF)
     for row, kind in enumerate(CLASSIFIERS):
         values = np.array([r[f"ba_{kind}"] for r in cv["per_fold"]])
-        offsets = np.linspace(-0.18, 0.18, len(values))
+        offsets = np.linspace(-0.27, 0.27, len(values))
+        ax.vlines(np.median(values), row - 0.39, row + 0.39, color="black", linewidth=1.1, zorder=2)
         ax.plot(values, row + offsets, "o", color="#3f90da", markersize=3.5, markerfacecolor="white",
-                markeredgewidth=0.9)
-        ax.plot([np.median(values)] * 2, [row - 0.3, row + 0.3], color="black", linewidth=1.2)
-    ax.axvline(0.5, color="#6b6b6b", linewidth=0.8, linestyle="--")
-    ax.annotate("0.5: no better\nthan chance", (0.5, 1.0), xycoords=("data", "axes fraction"),
-                xytext=(4, -2), textcoords="offset points", va="top", fontsize=plt.rcParams["legend.fontsize"],
-                color="#6b6b6b")
+                markeredgewidth=0.9, zorder=3)
+    ax.axvline(0.5, color="#6b6b6b", linewidth=0.8, linestyle="--", zorder=1)
+    ax.text(0.56, 0, "Chance level (0.5)", va="center", fontsize=9, color="0.35")
     ax.set_yticks(range(len(CLASSIFIERS)), [MODEL_LABELS[k] for k in CLASSIFIERS])
     ax.set_ylim(len(CLASSIFIERS) - 0.5, -0.5)
     ax.set_xlim(0.4, 1.02)
@@ -424,9 +422,10 @@ def plot_runtime(t: np.ndarray, censored: np.ndarray, pred: np.ndarray, output: 
     import matplotlib.pyplot as plt
     from analysis import plotting
     fig, ax = plt.subplots(figsize=plotting.HALF)
-    ax.scatter(t[~censored], pred[~censored], s=7, color="#3f90da", linewidths=0, label="proved within 10 s")
-    ax.scatter(t[censored], pred[censored], s=9, marker="x", color="#bd1f01", linewidths=0.7,
-               label="no proof, time set to 10 s")
+    ax.scatter(t[~censored], pred[~censored], s=5, color="#3f90da", alpha=0.6, linewidths=0,
+               label=f"{(~censored).sum()} runs with proof")
+    ax.scatter(t[censored], pred[censored], s=7, marker="x", color="#bd1f01", linewidths=0.6,
+               alpha=0.5, label=f"{censored.sum()} runs without proof (10 s)")
     lims = [math.log10(TIME_FLOOR) - 0.1, 1.15]
     ax.plot(lims, lims, color="black", linewidth=0.6)
     ax.set_xlim(lims)

@@ -447,24 +447,32 @@ def draw_reach_curves(curves: dict, path: Path) -> None:
 
     plotting.use_style()
     fig, axes = plt.subplots(1, len(halls), figsize=plotting.FULL, sharey=True, squeeze=False)
+    greedy = ("greedy", "greedy_random", "greedy_clean")
+    combine = all(m in curves[h] and not curves[h][m]["times"] for h in halls for m in greedy)
     for ax, hall in zip(axes[0], halls):
         budget = max(entry["budget"] for entry in curves[hall].values())
+        if combine:
+            ax.axhline(0, color="0.35", lw=1.2, zorder=3, label="All three greedy variants")
         for method in plotting.ordered(curves[hall]):
+            if combine and method in greedy:
+                continue
             entry = curves[hall][method]
             times, total = entry["times"], entry["runs"]
             xs = [FIRST_TIME] + [max(t, FIRST_TIME) for t in times] + [budget]
             ys = [0] + [(k + 1) / total for k in range(len(times))] + [len(times) / total]
-            plotting.curve(ax, xs, ys, method, drawstyle="steps-post")
+            plotting.curve(ax, xs, ys, method, drawstyle="steps-post", lw=1.6,
+                           ls="--" if method == "simulated_annealing" else "-")
         ax.set_xscale("log")
         ax.set_xlim(FIRST_TIME, budget)
-        ax.set_ylim(-0.03, 1.03)
-        # The cmr10 font of the style has no underscore: write the name in math typewriter.
-        ax.set_title(r"$\mathtt{" + hall.replace("_", r"\_") + "}$", fontsize=plt.rcParams["xtick.labelsize"])
+        ax.set_ylim(-0.06, 1.04)
+        ax.set_title(hall.removeprefix("camera_fov_").capitalize())
         ax.set_xlabel("Time (s)")
     axes[0][0].set_ylabel(r"Share of runs at $z_{\mathrm{ref}}$")
-    # Five long labels: three columns, so that the legend stays within the width of the text.
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="outside upper center", ncols=3)
+    legend = {}
+    for ax in axes[0]:
+        handles, labels = ax.get_legend_handles_labels()
+        legend.update(zip(labels, handles))
+    fig.legend(legend.values(), legend.keys(), loc="outside upper center", ncols=3)
     fig.savefig(path, metadata={"CreationDate": None})
     plt.close(fig)
 

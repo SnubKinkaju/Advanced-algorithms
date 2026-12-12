@@ -23,7 +23,7 @@ Table~\ref{tab:q1-success} and Figure~\ref{fig:q1-success} show that, for $p \le
 \begin{figure}[H]
 \centering
 \includegraphics{exact-methods/success-rate.pdf}
-\caption{Success rate on Q1-A as a function of $n$, one panel per $p$, 10 instances per point, with 95\% Wilson intervals. Sizes that were not run have no point.}
+\caption{Success rate on Q1-A by size $n$ and density $p$. Each point represents 10 instances and each bar a 95\% Wilson interval. We offset the methods slightly around each size to separate overlapping intervals. Skipped sizes have no point.}
 \label{fig:q1-success}
 \end{figure}
 
@@ -43,7 +43,7 @@ For branch and bound v2, the exponential model is consistent with all 12 challen
 \begin{figure}[H]
 \centering
 \includegraphics{exact-methods/scaling.pdf}
-\caption{Median running time on Q1-A, one panel per $p$, 10 instances per size; a median is drawn only when more than half of the instances succeed. Dashed lines: exponential models; dotted lines: polynomial models, both fitted on $n \le 50$ (left of the grey line). Black line: budget of 30\,s.}
+\caption{Median running time on Q1-A by density $p$, with 10 instances per size. We show a median when more than half of the runs succeed. Both models use sizes $n \le 50$ (left of the grey line). The black line marks the 30\,s budget.}
 \label{fig:q1-scaling}
 \end{figure}
 
@@ -53,7 +53,7 @@ For the exact TSP solver Concorde, Mu et al.\ compared the time until an optimal
 \begin{figure}[H]
 \centering
 \includegraphics{exact-methods/find-vs-prove.pdf}
-\caption{Left: median of the time to find the optimum (\texttt{best\_time}) and of the time to prove it (running time) of branch and bound v2 over its successful runs of Q1-A, per $n$. Right: share of the successful runs of Q1 (all experiments) whose ratio \texttt{best\_time}\,/\,time is below a given value.}
+\caption{The left panel shows the median times to find and prove the optimum for successful runs of branch and bound v2 on Q1-A, by size $n$. The right panel shows the cumulative share of successful Q1 runs by the fraction of total running time spent finding the optimum, for v1 (501 runs) and v2 (517 runs).}
 \label{fig:q1-find-prove}
 \end{figure}
 
@@ -94,7 +94,7 @@ Figure~\ref{fig:q1-v1-v2} compares the two branch-and-bound versions instance by
 \begin{figure}[H]
 \centering
 \includegraphics{exact-methods/v1-v2-paired.pdf}
-\caption{Running times of branch and bound v2 against v1, one point per instance of Q1-A (left) and Q1-B (right). A failed run is placed at the budget of 30\,s. Solid line: same time; dashed lines: 10 times faster or slower.}
+\caption{Running times of branch and bound v2 against v1 on Q1-A (330 instances, seconds) and Q1-B (180 instances, milliseconds). Failed and skipped runs appear at the 30\,s budget. The solid line marks equal times and the dashed lines a factor of ten.}
 \label{fig:q1-v1-v2}
 \end{figure}
 

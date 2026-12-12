@@ -599,6 +599,7 @@ def draw_gap_boxplots(result: dict, output: Path) -> None:
         ax.set_title(f"{family.upper()} ({count} instances)")
         ax.set_xticks([])
     axes[0][0].set_ylabel("Gap to the reference value (%)")
+    fig.supxlabel("Each family has its own vertical scale.", fontsize=9)
     _legend(fig, methods)
     _save(fig, output, "gap-boxplots")
 
@@ -679,6 +680,17 @@ def draw_reach_curves(result: dict, output: Path) -> None:
         return
     fig, axes = plt.subplots(1, len(reach), figsize=plotting.FULL, sharey=True, squeeze=False)
     for ax, (budget, group) in zip(axes[0], reach.items()):
+        # A few successful runs can be almost invisible on the shared 0 to 1 scale.
+        entries = {m: e for m, e in group["methods"].items() if e["runs"]}
+        hits = [m for m, e in entries.items() if e["times"]]
+        totals = {e["runs"] for e in entries.values()}
+        if len(hits) == 1 and len(entries) > 1 and len(totals) == 1:
+            method = hits[0]
+            count, total = len(entries[method]["times"]), entries[method]["runs"]
+            if count / total < 0.1:
+                ax.text(0.5, 0.55, f"{plotting.METHODS[method][1]} reached the reference in {count} of {total} runs.\n"
+                        "No other method reached it.", transform=ax.transAxes, ha="center", va="center", fontsize=9,
+                        bbox=dict(facecolor="white", edgecolor="none", pad=2))
         for method in plotting.ordered(group["methods"]):
             entry = group["methods"][method]
             times, total = entry["times"], entry["runs"]
