@@ -465,7 +465,7 @@ def draw_reach_curves(curves: dict, path: Path) -> None:
         ax.set_xscale("log")
         ax.set_xlim(FIRST_TIME, budget)
         ax.set_ylim(-0.06, 1.04)
-        ax.set_title(hall.removeprefix("camera_fov_").capitalize())
+        ax.set_title(plotting.instance_label(hall).capitalize())
         ax.set_xlabel("Time (s)")
     axes[0][0].set_ylabel(r"Share of runs at $z_{\mathrm{ref}}$")
     legend = {}

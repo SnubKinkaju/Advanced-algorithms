@@ -427,13 +427,14 @@ def test_export_writes_the_tables_and_the_figures(tmp_path):
 
     # A batch that is not results/raw keeps its outputs next to it.
     assert output == tmp_path / "figures" / "heuristics"
-    for name in ("summary.csv", "q2-tables.tex", "summary.txt", "statistics.json", "gap-boxplots.pdf",
+    for name in ("summary.csv", "q2-tables.tex", "q2-families.tex", "summary.txt", "statistics.json", "gap-boxplots.pdf",
                  "performance-profile.pdf", "order-effect.pdf", "best-time.pdf", "reach-reference.pdf"):
         assert (output / name).stat().st_size > 0, name
     statistics = json.loads((output / "statistics.json").read_text())
     assert statistics["h2a"]["confirmed"] is True
     tables = (output / "q2-tables.tex").read_text()
-    assert tables.count(r"\begin{table}") == 3          # CLR, CYC and the table by family
+    assert tables.count(r"\begin{table}") == 2          # CLR and CYC
+    assert (output / "q2-families.tex").read_text().count(r"\begin{table}") == 1
     assert "H2a" in (output / "summary.txt").read_text()
 
 

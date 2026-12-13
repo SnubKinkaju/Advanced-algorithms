@@ -11,6 +11,14 @@
 %   gap              (z - z_ref) / z_ref
 %
 % In the text, n is always the number of elements and m the number of subsets.
+%
+% Fixed names (text, tables and figures; analysis/plotting.py, instance_label, gives the same names):
+%   benchmarks     E1 to E5, CLR10 to CLR13, CYC6 to CYC11, STS9 to STS2187 (never scpe1, scpcyc06, sts27)
+%   camera halls   the 8-point hall and the 96-point hall (hand-made); the small, medium and large halls
+%                  (generated); file names such as camera_fov_small appear only once, in Section 5.5
+%   methods        brute force, bottom-up DP, memoized DP, greedy, greedy with random tie-breaking,
+%                  greedy with removal of redundant subsets, branch and bound v1 and v2, RWLS,
+%                  simulated annealing; HiGHS only gives reference values
 
 \newcommand{\Uni}{U}                          % universe of elements, |U| = n
 \newcommand{\Fam}{\mathcal{S}}                % family of subsets S_1, ..., S_m

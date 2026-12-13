@@ -10,7 +10,33 @@
 
 Each answer is marked \checkmark{} (done) or \ding{55} (not done) and commented.
 
-\towrite{Khayr Eddine}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|c|L|L|}
+\hline
+\textbf{\checkmark{} or \ding{55}} & \textbf{Requirement} & \textbf{Comments/Observations} \\
+\hline
+\checkmark & Did you proofread your report? & Every number of the result sections was checked against the output files of its analysis script, and the text was read again for coherence between sections. \\
+\hline
+\checkmark & Did you present the global objective of your work? & \Cref{sec:introduction}, and the five questions of the protocol in \Cref{tab:questions}. \\
+\hline
+\checkmark & Did you present the principles of all the methods/algorithms used in your project? & \Cref{sec:methods}: one subsection per family of methods, each with the principle, the pseudo-code, the properties, the complexity and the parameters; \Cref{tab:methods} compares the ten methods. \\
+\hline
+\checkmark & Did you cite correctly the references to the methods/algorithms that are not from your own? & Each method taken from the literature cites its sources in its subsection, and the protocol cites the statistical methods. The reference values taken from the literature are cited where they are used. \\
+\hline
+\checkmark & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? & \Cref{sec:protocol}: instances, budgets, orders of the subsets, seeds, machine and rules decided in advance (\Cref{tab:design}). The parameters of the methods are in \Cref{tab:methods}; none was tuned on our instances. \\
+\hline
+\checkmark & Did you provide curves, numerical results and error bars when results are run multiple times? & Wilson intervals for success rates, bootstrap intervals for the models of the running time, box plots and minimum--maximum over the 10 shuffles, interquartile ranges in Q3-C. Each caption says what the bars show and over how many runs. \\
+\hline
+\checkmark & Did you comment and interpret the different results presented? & Each result section ends with a summary or an answer to its question, and \Cref{sec:conclusion} gathers the decisions on the hypotheses (\Cref{tab:hypotheses}) and the limits of the study. \\
+\hline
+\checkmark & Did you include all the data, code, installation and running instructions needed to reproduce the results? & The archive contains the code, the instances, the raw results of all 8\,702 runs and the analysis scripts; \Cref{sec:reproducibility} and \texttt{README.md} give the commands. \\
+\hline
+\end{tabularx}
+\caption{Project completion checklist, questions 1 to 8.}
+\label{tab:checklist}
+\end{table}
 
 \begin{table}[H]
 \centering
@@ -19,39 +45,23 @@ Each answer is marked \checkmark{} (done) or \ding{55} (not done) and commented.
 \hline
 \textbf{\checkmark{} or \ding{55}} & \textbf{Requirement} & \textbf{Comments/Observations} \\
 \hline
- & Did you proofread your report? & \\
+\checkmark & Did you engineer the code of all the programs in a unified way to facilitate the addition of new methods/techniques and debugging? & All methods share one signature, one registry and one checker of the results (\Cref{sec:shared-code}); \texttt{CONTRIBUTING.md} explains how to add a method. \\
 \hline
- & Did you present the global objective of your work? & \\
+\checkmark & Did you make sure that the results of different experiments and programs are comparable? & One machine, one frozen version of the code, the same orders of the subsets and the same reference values for all methods, and calibration runs to detect a slower machine (\Cref{sec:conditions}). We never compare the running time of HiGHS with ours. \\
 \hline
- & Did you present the principles of all the methods/algorithms used in your project? & \\
+\checkmark & Did you comment sufficiently your code? & The module of each of the ten methods and each campaign and analysis script starts with a docstring that says what it does, what it reads and what it writes, and comments explain the steps that are not obvious. Many small helper functions have no docstring of their own. \\
 \hline
- & Did you cite correctly the references to the methods/algorithms that are not from your own? & \\
+\checkmark & Did you add a thorough documentation on the code provided? & \texttt{README.md}, \texttt{CONTRIBUTING.md}, the data contract (\texttt{doc/data-contract.md}), the protocol (\texttt{doc/protocol/}) and the docstrings of the campaign and analysis scripts. \\
 \hline
- & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? & \\
+\checkmark & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? & \Cref{sec:organization}, \Cref{tab:planning}: both plannings, the gaps between them and how we worked. \\
 \hline
- & Did you provide curves, numerical results and error bars when results are run multiple times? & \\
+\checkmark & Did you describe precisely in the report the algorithms that were not seen in class? & Branch and bound v2, RWLS and simulated annealing have their own pseudo-code and the details of their bounds, moves and parameters (\Cref{sec:bnb,sec:local-search}). \\
 \hline
- & Did you comment and interpret the different results presented? & \\
+\towrite{group} & Did you provide the workload percentage between the members of the group in the report? & \Cref{tab:workload}. \\
 \hline
- & Did you include all the data, code, installation and running instructions needed to reproduce the results? & \\
-\hline
- & Did you engineer the code of all the programs in a unified way to facilitate the addition of new methods/techniques and debugging? & \\
-\hline
- & Did you make sure that the results of different experiments and programs are comparable? & \\
-\hline
- & Did you comment sufficiently your code? & \\
-\hline
- & Did you add a thorough documentation on the code provided? & \\
-\hline
- & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? & \\
-\hline
- & Did you describe precisely in the report the algorithms that were not seen in class? & \\
-\hline
- & Did you provide the workload percentage between the members of the group in the report? & \\
-\hline
- & Did you send the work in time? & \\
+\towrite{group} & Did you send the work in time? & \\
 \hline
 \end{tabularx}
-\caption{Project completion checklist.}
-\label{tab:checklist}
+\caption{Project completion checklist, questions 9 to 16.}
+\label{tab:checklist-2}
 \end{table}

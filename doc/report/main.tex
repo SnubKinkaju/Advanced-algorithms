@@ -15,7 +15,18 @@
 \usepackage[shortlabels]{enumitem}
 \usepackage{algorithm}
 \usepackage{algpseudocodex}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks, linkcolor=linkblue, citecolor=linkblue, urlcolor=linkblue, backref=page]{hyperref}
+\usepackage[capitalise, noabbrev]{cleveref}
+
+% Links stay readable in print: a dark blue, close to black.
+\definecolor{linkblue}{RGB}{0, 51, 128}
+% Under each reference, the pages that cite it.
+\renewcommand*{\backrefalt}[4]{\ifcase #1 Not cited.\or Cited on page~#2.\else Cited on pages~#2.\fi}
+\crefname{algorithm}{Algorithm}{Algorithms}
+% One link target per line of each algorithm, not one per line number.
+\makeatletter
+\def\theHALG@line{\thealgorithm.\arabic{ALG@line}}
+\makeatother
 
 \setlist{itemsep=2pt, topsep=4pt}
 \setlength{\parskip}{4pt}
@@ -117,7 +128,10 @@
 \input{sections/reproducibility}
 \input{sections/checklist}
 
-\bibliographystyle{plain}
+\bibliographystyle{unsrt}
 \bibliography{references}
+
+\appendix
+\input{sections/appendix}
 
 \end{document}

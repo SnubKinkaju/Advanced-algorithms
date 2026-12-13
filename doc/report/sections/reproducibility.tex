@@ -1,14 +1,49 @@
 % Author: Khayr Eddine
 % Checklist questions: 8, 12
-% Content (short; the full commands are in the README of the repository):
-%   - requirements and installation;
-%   - how to run one method on one instance;
-%   - how to run the campaign from a plan file, and how to resume it;
-%   - how to run the analysis scripts and rebuild every figure and table of this report;
-%   - where the instances, the raw CSV files and the reference values are stored;
-%   - the commit used for the runs.
+% The full commands are in README.md and in the docstrings of campaign/run.py and analysis/*.py.
 
 \section{Reproducing the results}
 \label{sec:reproducibility}
 
-\towrite{Khayr Eddine}
+The archive contains the code, the instances, the raw results of every run and the scripts that turn them into the figures and tables of this report. The same content is in the repository\footnote{\url{https://github.com/SnubKinkaju/Advanced-algorithms}}.
+
+\paragraph{Installation.}
+The code needs Python 3.10 or later. From the root of the archive:
+\begin{verbatim}
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev,analysis]"
+pytest
+\end{verbatim}
+The project file fixes the versions of NumPy and SciPy used by the campaign. The extra \texttt{analysis} installs Matplotlib and scikit-learn, which the analysis scripts need, and the last command runs the automated tests.
+
+\paragraph{One method on one instance.}
+\texttt{make methods} lists the registered methods, and
+\begin{verbatim}
+make run METHOD=rwls INSTANCE=data/benchmarks/e/scpe1.txt TIME_LIMIT=10 SEED=0
+\end{verbatim}
+runs one of them on one instance and checks the cover it returns. \texttt{make generate} writes a new random instance, and \texttt{make bounds} computes the lower bounds of an instance.
+
+\paragraph{Data.}
+\texttt{data/benchmarks/} holds the 26 benchmark instances, with their origin and the published values in \texttt{SOURCE.md} and \texttt{literature.csv}. \texttt{data/instances/} holds the 910 generated instances and the camera halls, with \texttt{manifest.csv}, which gives the parameters and the seed of each instance, and the files of Q4 (\texttt{q4-zone.json}, \texttt{folds.csv}). \texttt{data/reference.csv} gives the reference value of every instance with its type and source. \texttt{results/raw/} holds the results of the campaign: one CSV file and one file of covers per experiment, the description of the machine, the calibrations and the log of the campaign. The format of each file is defined in \texttt{doc/data-contract.md}.
+
+\paragraph{The campaign.}
+The runs of \Cref{tab:design} are listed in the plan files of \texttt{campaign/plans/}. The command
+\begin{verbatim}
+python -m campaign.run campaign/plans/q1a.csv
+\end{verbatim}
+runs one plan, each run in a new process. The script refuses to start if the code of the methods differs from the commit tagged \texttt{m3-campaign} (\texttt{42e0122}). If it stops, the same command resumes it and skips the runs that already have a result. The whole campaign takes many hours, so the archive includes its results.
+
+\paragraph{Figures and tables.}
+Each result section has one analysis script, which reads \texttt{results/raw/} and \texttt{data/reference.csv} and writes its figures and tables to \texttt{results/figures/}:
+\begin{verbatim}
+python -m analysis.exact_methods     # Q1
+python -m analysis.heuristics        # Q2
+python -m analysis.instance_types    # Q3
+python -m analysis.learning          # Q4
+python -m analysis.cameras           # Q5
+\end{verbatim}
+The report is then compiled from \texttt{doc/report/main.tex}, which reads these files directly.
+
+\paragraph{Graphical interface.}
+\texttt{make ui} starts a local web application at \url{http://127.0.0.1:5001}. It shows the five camera halls, runs any of the ten methods on one of them, and replays its search step by step, with the cameras and the points they cover drawn on the hall. It also shows the covers of the Q5 runs and checks them camera by camera. The interface never writes experimental results.

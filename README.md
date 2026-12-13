@@ -11,9 +11,11 @@ Python 3.10 or later is required. On macOS, the default `python3` may be 3.9: in
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,analysis]"
 pytest
 ```
+
+The extra `analysis` installs Matplotlib and scikit-learn, needed by the scripts in `analysis/`.
 
 ## Interactive demo
 

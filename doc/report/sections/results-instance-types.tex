@@ -1,16 +1,90 @@
-% Author: Anas
+% Author: Anas (written from analysis/instance_types.py and its outputs)
 % Protocol question Q3 (grading criterion: types of instances on which each method performs well)
-% Script: analysis/instance_types.py, figures in results/figures/instance-types/
+% Sources of the numbers: results/figures/instance-types/q3a-optimum.csv, q3b-summary.csv,
+% q3c-summary.csv; the counts of collections (binomial coefficients) were computed for this section.
 % Checklist questions: 6, 7
-% Same structure as results-exact-methods.tex.
-% Content from the protocol:
-%   - Q3-A: success rate of the exact methods by n, m/n, p and size of the optimum;
-%   - Q3-B: greedy gap to the optimum, time for RWLS and simulated annealing to reach it;
-%   - Q3-C: median gap and interquartile range for each factor (p, m/n, n), one curve per method;
-%   - the final table: for each method, the instances on which it performs well and those on which it does not.
 % This question is descriptive: no test per setting.
 
 \subsection{Which instances suit which method}
 \label{sec:results-instance-types}
 
-\towrite{Anas}
+This section answers Q3: which properties of an instance make each method perform well? We read each property where it varies alone (\Cref{sec:changes}): the number of elements $n$ and the density $p$ in Q1-A, the ratio $m/n$ in Q1-B and Q3-C, and the size of the optimum within one value of $p$. The effects of $n$, $p$ and $m/n$ on the exact methods are given in \Cref{sec:results-exact-methods}, and the benchmark families in \Cref{sec:results-heuristics}. This section adds the size of the optimum for the exact methods (Q3-A), the generated instances of Q1 for the heuristics (Q3-B), and larger generated instances whose optimum is unknown (Q3-C). It ends with a table that answers Q3 for each method.
+
+\paragraph{Exact methods and the size of the optimum (Q3-A).}
+On Q1-A, the success of brute force depends on the size of the optimum, but the size at which it starts to fail decreases as $m$ grows (\Cref{fig:q3a-optimum}). Brute force solves 10 of the 14 instances with an optimum of 8 for $p = 0.1$, but only 16 of the 23 with an optimum of 6 for $p = 0.2$, and 36 of the 39 with an optimum of 5 for $p = 0.3$. Its algorithm explains this: before it finds a cover of size $\OPT$, it must reject every collection of $\OPT - 1$ subsets (\Cref{sec:brute-force}). For $m = 60$ and an optimum of 9, there are $\binom{60}{8} \approx 2.6 \times 10^9$ of them, about ten times what brute force examines in 30\,s at the 8.3 million nodes per second measured on STS27. For $m = 200$ and an optimum of 5, there are only $\binom{200}{4} \approx 6.5 \times 10^7$. Brute force therefore suits instances whose optimum is small compared with $m$, such as dense instances and STS27. Branch and bound v2 fails only at the largest optima of $p = 0.1$: it solves 13 of the 16 instances with an optimum of 11 and none of the 8 with an optimum of 12. Version 1 solves 4 of its 14 instances with an optimum of 11 for $p = 0.1$, and 18 of the 24 with an optimum of 7 for $p = 0.2$. Both dynamic programmings depend on $n$ and not on the optimum, since their number of states is at most $2^n$.
+
+\begin{figure}[H]
+\centering
+\includegraphics{instance-types/q3a-optimum.pdf}
+\caption{Share of the Q1-A instances on which each exact method proves the optimum within 30\,s, by size of the optimum, one panel per density $p$. Each point pools the instances with this optimum, from 1 to 41 depending on the point; their Wilson intervals are in \texttt{q3a-optimum.csv}. Runs that were not made, because a smaller size had failed, are not counted, so a method can show a high rate at an optimum that it reaches only on its smaller instances.}
+\label{fig:q3a-optimum}
+\end{figure}
+
+\paragraph{Heuristics on the instances of Q1 (Q3-B).}
+On the 510 generated instances of Q1, where every optimum is proved, we ran each heuristic once with a budget of 5\,s (2\,550 runs). Greedy returns an optimal cover on 65.9\% of them, with a mean gap of 7.31\%. Breaking ties at random lowers this to 60.8\% and raises the gap to 8.14\%, and removing redundant subsets gives 67.1\% and 7.01\%, so these two changes have little effect on these instances. The gap of greedy does not grow steadily with the size of the optimum. It stays near 7\% for optima from 3 to 8, and varies between 8.0\% and 15.7\% for the larger optima, which are few. It changes little with $m/n$ on Q1-B (6.06\%, 5.69\% and 7.22\% for $m/n = 2$, 4 and 8). Both local searches reach the optimum on all 510 instances, so on these sizes they differ only in speed (\Cref{fig:q3b-comparison}). Simulated annealing reaches it first on 374 of the 510 instances, and the median ratio of its time to that of RWLS is 0.49. Both times are very short: the medians are 0.07\,ms for RWLS and 0.03\,ms for simulated annealing, and the largest are 0.024\,s and 0.38\,s.
+
+\begin{figure}[H]
+\centering
+\includegraphics{instance-types/q3b-comparison.pdf}
+\caption{Time to reach the optimum of simulated annealing against RWLS on the 510 instances of Q1, one run each with a budget of 5\,s, one point per instance. Both axes are logarithmic. Solid line: same time; dashed lines: ten times faster or slower. Every run reaches the optimum.}
+\label{fig:q3b-comparison}
+\end{figure}
+
+\paragraph{Heuristics on larger instances (Q3-C).}
+Q3-C varies one factor at a time around $n = 500$, $m = 1000$ and $p = 0.02$: the density $p \in \{0.01, 0.02, 0.05, 0.1\}$, the ratio $m/n \in \{1, 2, 4, 8\}$, and the size $n \in \{200, 500, 1000, 2000\}$ with $p = 10/n$, so that the expected size of a subset stays at 10. Each of the 10 settings has 10 instances, and each heuristic runs once per instance with a budget of 10\,s. No optimum is known here, and all 100 reference values are covers found by RWLS (\Cref{sec:measures}), so we compare the methods with $g_{\LB}$, the gap to the LP bound. On one instance, all methods share the same bound, so a difference of $g_{\LB}$ between two methods is a difference of cover sizes. \Cref{tab:q3c} gives the medians.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|r|r|r|r|}
+\hline
+\textbf{Factor} & \textbf{Value} & \textbf{RWLS} & \textbf{Simulated annealing} & \textbf{Greedy} & \textbf{Greedy, gap $g$} \\
+\hline
+Density $p$ & 0.01 & 12.0 & 13.8 & 30.3 & 16.2 \\
+ & 0.02 & 30.2 & 37.2 & 45.5 & 12.3 \\
+ & 0.05 & 64.9 & 73.7 & 77.8 & 10.0 \\
+ & 0.1 & 90.0 & 100.0 & 100.0 & 8.3 \\
+\hline
+Ratio $m/n$ & 1 & 18.5 & 20.9 & 39.3 & 17.7 \\
+ & 2 & 30.2 & 37.2 & 45.5 & 12.3 \\
+ & 4 & 39.5 & 48.0 & 51.3 & 11.5 \\
+ & 8 & 44.1 & 52.9 & 52.9 & 8.2 \\
+\hline
+Size $n$ ($p = 10/n$) & 200 & 27.8 & 27.8 & 44.4 & 13.0 \\
+ & 500 & 30.2 & 37.2 & 45.5 & 12.3 \\
+ & 1000 & 33.7 & 41.3 & 47.9 & 12.7 \\
+ & 2000 & 36.3 & 45.1 & 48.2 & 11.2 \\
+\hline
+\end{tabular}
+\caption{Q3-C: median gap $g_{\LB}$ to the LP bound (\%) of three heuristics, and median gap $g$ of greedy to the reference value (\%), over the 10 instances of each setting, one run per instance with a budget of 10\,s. The central setting ($n = 500$, $m/n = 2$, $p = 0.02$) appears in each block. The medians of the other two versions of greedy are within 3 points of those of greedy. The interquartile ranges are in \texttt{q3c-summary.csv}.}
+\label{tab:q3c}
+\end{table}
+
+RWLS has the smallest median $g_{\LB}$ in every setting, tied with simulated annealing at $n = 200$. The difference between the two local searches grows with each factor: from 1.8 to 10.0 points with $p$, from 2.4 to 8.8 with $m/n$, and from 0 to 8.8 with $n$. As in Q3-B, simulated annealing keeps up with RWLS on small instances but falls behind as the instances grow. Every median $g_{\LB}$ grows with $p$ and with $m/n$, but this does not mean that the heuristics get worse. Over the same settings, the gap $g$ of greedy to the reference value goes down, from 16.2\% to 8.3\% with $p$ and from 17.7\% to 8.2\% with $m/n$. The rise of $g_{\LB}$ therefore comes mostly from the LP bound moving away from the covers. Since $\OPT$ is unknown, we cannot say how much of $g_{\LB}$ is due to the weakness of the bound and how much to the heuristic.
+
+\paragraph{Answer to Q3.}
+\Cref{tab:q3-answer} gathers, for each method, the instances on which it performs well and those on which it does not, with the sections that support each statement. Two properties decide most of it. For the exact methods, it is the size of the search: the number of collections smaller than the optimum for brute force, $2^n$ for dynamic programming, and the distance between the LP bound and the optimum for branch and bound. For the heuristics, it is the structure of the instance: greedy is far from the reference values on CLR and CYC, while the local searches stay close to them on every family that we ran.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|L|L|c|}
+\hline
+\textbf{Method} & \textbf{Performs well on} & \textbf{Performs badly on} & \textbf{Sections} \\
+\hline
+Brute force & instances whose optimum is small compared with $m$: dense instances ($p = 0.3$, up to $n = 100$), STS27 & sparse instances with a larger optimum ($p = 0.1$ from $n = 30$), STS45 & \ref{sec:results-exact-methods}, \ref{sec:results-instance-types} \\
+\hline
+Dynamic programming, both versions & instances with $n \le 20$, where they always prove the optimum & instances with more than 20 elements (bottom-up) or 20 to 30 elements (memoized); even for $n \le 20$, slower than branch and bound on most instances & \ref{sec:results-exact-methods} \\
+\hline
+Branch and bound v1 and v2 & generated instances up to $n = 80$ to 100 depending on $p$ and the version, E1 to E5, STS9 to STS45; v2 faster than v1 on most instances & instances with a weak LP bound: CLR, CYC, STS81 and larger & \ref{sec:results-exact-methods} \\
+\hline
+Greedy, three versions & small generated instances (optimal on 61 to 67\% of those of Q1), E and STS (mean gap about 5\%) & CLR (mean gap 35\%) and CYC (17\%), where the order of the subsets also changes the cover & \ref{sec:results-heuristics}, \ref{sec:results-instance-types} \\
+\hline
+RWLS & every family run: optimal on all instances of Q1, reference value in 91\% of its runs of 10\,s on the benchmarks, smallest median $g_{\LB}$ in Q3-C & the largest instances within 60\,s, above all CYC11 (gap 12.6\%) & \ref{sec:results-heuristics}, \ref{sec:results-instance-types} \\
+\hline
+Simulated annealing & small instances, where it reaches the optimum faster than RWLS; CYC11 & larger instances, denser instances and larger $m/n$, where it falls behind RWLS & \ref{sec:results-heuristics}, \ref{sec:results-instance-types} \\
+\hline
+\end{tabularx}
+\caption{Answer to Q3: the instances on which each method performs well or badly in our experiments. ``Performs well'' means, for an exact method, that it proves the optimum within its budget, and for a heuristic, that its cover is at or close to the reference value. The camera instances are discussed separately in \Cref{sec:results-cameras}.}
+\label{tab:q3-answer}
+\end{table}

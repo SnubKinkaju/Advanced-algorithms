@@ -7,7 +7,7 @@
 \subsection{Local search: RWLS and simulated annealing}
 \label{sec:local-search}
 
-Greedy builds one cover and stops (Section~\ref{sec:greedy}). A local search starts from such a cover and changes it a little at a time. Its goal is to find a cover with fewer subsets. We use two local searches. RWLS was designed for Set Cover \cite{gao2015}. Simulated annealing is a general method \cite{kirkpatrick1983}. Both keep the best cover found so far, and return it when the budget runs out.
+Greedy builds one cover and stops (\Cref{sec:greedy}). A local search starts from such a cover and changes it a little at a time. Its goal is to find a cover with fewer subsets. We use two local searches. RWLS was designed for Set Cover \cite{gao2015}. Simulated annealing is a general method \cite{kirkpatrick1983}. Both keep the best cover found so far, and return it when the budget runs out.
 
 Both methods use the same observation. If an element belongs to a single subset, this subset is in every cover. We call such a subset fixed. Neither method ever removes a fixed subset.
 
@@ -59,7 +59,7 @@ A local search has no total running time, since it runs until its budget. We giv
 Besides the instance, the memory is $O(n + m)$. Each element has one weight, one count and one flag. Each subset has one score, one flag and one step number.
 
 \paragraph{Implementation and parameters.}
-The scores are updated after each move. They are never computed again from the subsets. We store the collection $A$ and the set of uncovered elements so that adding an item, removing it and drawing one at random all take constant time. RWLS reads the clock once per step. Our version has no numerical parameter. The weights start at 1 and grow by 1, and the tabu list has two subsets. The method returns the number of steps, and the step at which it found the best cover. The campaign keeps the time at which the best cover was found. It also keeps the trajectory, that is the time and size of the first cover and of each smaller cover found later. From the trajectory, we get the time at which a run first reaches the reference value (Section~\ref{sec:protocol}).
+The scores are updated after each move. They are never computed again from the subsets. We store the collection $A$ and the set of uncovered elements so that adding an item, removing it and drawing one at random all take constant time. RWLS reads the clock once per step. Our version has no numerical parameter. The weights start at 1 and grow by 1, and the tabu list has two subsets. The method returns the number of steps, and the step at which it found the best cover. The campaign keeps the time at which the best cover was found. It also keeps the trajectory, that is the time and size of the first cover and of each smaller cover found later. From the trajectory, we get the time at which a run first reaches the reference value (\Cref{sec:protocol}).
 
 \subsubsection{Simulated annealing}
 

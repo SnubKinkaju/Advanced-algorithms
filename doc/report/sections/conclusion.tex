@@ -1,13 +1,43 @@
 % Author: Khayr Eddine, read by everyone
 % Checklist question: 7
-% Content:
-%   - one table: each hypothesis, its decision (confirmed, refuted, not testable) and the section that shows it;
-%   - the table "which method for which instances" from Section 5.3, in short;
-%   - the limits of the study (Python implementations, one machine, budgets);
-%   - perspectives in two or three sentences.
-% No new result here.
+% No new result here: every number comes from Section 5.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-\towrite{Khayr Eddine}
+\paragraph{Answers to the questions.}
+\Cref{tab:hypotheses} gives the decision on each hypothesis. Q3 and Q5 had no hypothesis: \Cref{tab:q3-answer} answers Q3 for each method, and on the camera halls (Q5) the local searches reach the reference value in every run, while branch and bound proves the optimum only on the three smallest halls.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|c|L|l|L|c|}
+\hline
+\textbf{Hypothesis} & \textbf{Statement, in short} & \textbf{Decision} & \textbf{Main evidence} & \textbf{Section} \\
+\hline
+H1a & For $n \le 20$, bottom-up DP is the fastest exact method & not confirmed & slower than branch and bound v2 on 110 of 120 instances, $p = 1.0$ & \ref{sec:results-exact-methods} \\
+\hline
+H1b & Brute force proves STS27, bottom-up DP refuses it & confirmed & 29.3\,s and 29.6\,s on the two orders; $2^{117}$ states & \ref{sec:results-exact-methods} \\
+\hline
+H2a & Greedy is further from the reference values on CLR than on CYC & confirmed & median gaps 34.6\% and 17.1\%, $p = 0.0048$ & \ref{sec:results-heuristics} \\
+\hline
+H2b & RWLS reduces the gap of greedy & confirmed & smaller cover on 22 of 22 instances, $p = 2.4 \times 10^{-7}$ & \ref{sec:results-heuristics} \\
+\hline
+H3 & A learned choice between branch and bound v2 and RWLS beats the better of the two & not testable & VBS only 0.0045 above the SBS, below the threshold of 0.05 & \ref{sec:results-learning} \\
+\hline
+\end{tabularx}
+\caption{Decision on each hypothesis of the protocol, with the rule fixed in advance.}
+\label{tab:hypotheses}
+\end{table}
+
+\paragraph{Finding is easy, proving is hard.}
+Four results, obtained on different instances, show that on the instances that our exact methods can attack, the difficulty lies in the proof of optimality and not in the search for a good cover. In Q1, branch and bound v2 finds its final cover after a median of 1.2\% of its running time, and on STS81 both versions hold the optimum, 61, without proving it. In Q2, RWLS removes the whole gap of greedy on at least half of the benchmarks where greedy is above the reference value. In Q4, 119 of the 154 failures of branch and bound v2 already hold an optimal cover, and RWLS reaches the optimum on all 810 generated instances. In Q5, branch and bound keeps the greedy placement of 19 cameras on the medium hall for 60\,s, while the local searches find 14 cameras, the optimum, within a few seconds. For a user, this suggests running a local search to get a good cover, and an exact method or an integer programming solver only when a proof is needed.
+
+\paragraph{The structure of the instance decides.}
+The size of an instance is not enough to choose a method. Brute force solves only 1 of the 5 instances of Q1-A with an optimum of 9, which have at most 60 subsets, but 36 of the 39 with an optimum of 5 for $p = 0.3$, which have up to 200 subsets, because its work grows with the number of collections smaller than the optimum. Branch and bound solves generated instances with 100 elements but fails on CYC6, which has 240, because the LP bound of the regular CYC instances stays far below the optimum. Greedy is about 5\% above the reference values on E and STS on average, but 35\% above them on CLR. \Cref{tab:q3-answer} gives the details for each method.
+
+\paragraph{Limits.}
+Our conclusions hold under the conditions of the study. All methods are written in Python, so their running times compare our implementations, not the best possible ones, and we did not compare them with the compiled solver HiGHS. All runs used one laptop. A method that fails within its budget, 5 to 600\,s depending on the experiment, might succeed with more time, as RWLS on CYC11. The models of the running time in Q1 rest on 7 sizes, too few to separate an exponential growth from a polynomial one of high degree. The generated instances put each element in each subset independently, which gives them no structure like that of CLR or CYC, and Q3-C changes one factor at a time, so it cannot show how two factors interact. Q5 uses three generated halls, each a single instance. Finally, the two methods of Q4 do not complement each other, so our data say nothing about the value of a learned choice between methods that do.
+
+\paragraph{Perspectives.}
+Since the proof is the bottleneck, the most useful extension would be a stronger lower bound or a better branching rule for branch and bound. Our approach in Q4 learns which method to run and leaves each method unchanged. Another line of work learns inside the solver~\cite{bengio2021}: Gasse et al.\ learn the branching rule of a branch and bound with a graph neural network, and set covering is one of the four problem classes they test~\cite{gasse2019}, while Graph-SCP predicts a small part of an instance that contains a good solution and gives only this part to the solver~\cite{shafi2025}. Our results point to the first kind of work: a better branching rule shortens the proof, whereas a smaller instance gives a good cover faster but proves nothing about the full instance. Two simpler extensions would be longer budgets for the local searches on the largest benchmarks, and the 72 weighted instances of the benchmark collection, which we left aside.

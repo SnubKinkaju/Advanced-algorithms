@@ -1,18 +1,54 @@
-% Author: Rayan
+% Author: Rayan (written from analysis/heuristics.py and its outputs)
 % Protocol question Q2, hypotheses H2a and H2b
-% Script: analysis/heuristics.py, figures in results/figures/heuristics/
+% Sources of the numbers: results/figures/heuristics/summary.txt, statistics.json, summary.csv,
+% q2-families.tex; RWLS best_time on CYC9 to CYC11 from results/raw/q2.csv.
 % Checklist questions: 6, 7
-% Same structure as results-exact-methods.tex.
-% Content from the protocol:
-%   - one table per family in the format of \cite{gao2015} (best, mean, runs at the reference, mean time);
-%   - box plots of the gaps per family;
-%   - Friedman test with Iman-Davenport, then Holm against RWLS;
-%   - performance profiles \cite{dolan2002};
-%   - effect of the order of the subsets on greedy;
-%   - distribution of best_time divided by the budget (are the budgets long enough?);
-%   - decisions on H2a (exact Mann-Whitney, CLR against CYC) and H2b (Wilcoxon, share r of the gap removed).
 
 \subsection{Heuristics on the benchmarks}
 \label{sec:results-heuristics}
 
-\towrite{Rayan}
+This section answers Q2: how far from the reference values are the five heuristics on the 26 benchmarks, and how much of the greedy gap does a local search remove? We ran each heuristic on shuffles 1 to 10 of every benchmark, with a budget of 10\,s, or 60\,s for the 7 largest (\Cref{tab:design}). All 1\,300 runs gave a usable cover, and none overran its budget. The 26 runs of greedy on the file order are used only for the effect of the order. For 13 benchmarks the reference value is a proved optimum, and for the 13 others it is a best known value (\Cref{tab:benchmarks}), so on those $g$ is a lower bound on the true gap. No run found a cover smaller than a best known value.
+
+\paragraph{Overall comparison.}
+\Cref{tab:q2-families} gives the mean gaps by family, and \Cref{fig:q2-gaps} shows the gap of every instance. The Friedman test rejects that the five heuristics perform the same ($F(4, 100) = 66.8$, $p = 2.2 \times 10^{-27}$, 26 instances). The mean ranks are 1.58 for RWLS, 1.92 for simulated annealing, and between 3.25 and 4.27 for the three versions of greedy. Against RWLS, each version of greedy never has a smaller mean cover, is tied on 4 or 5 instances and is worse on the other 21 or 22 (Holm-corrected $p = 1.9 \times 10^{-6}$ for each). The two local searches are close. Simulated annealing is better than RWLS on 2 instances, tied on 13 and worse on 11. With the rule of the protocol, which leaves the ties out, the difference is not significant ($p = 0.13$). With Pratt's rule, which keeps them, it is ($p = 0.025$). The two rules for ties disagree here, so we do not claim that RWLS is better than simulated annealing on these benchmarks, only that it is never worse on more than 2 of them.
+
+\input{../../results/figures/heuristics/q2-families.tex}
+
+\begin{figure}[H]
+\centering
+\includegraphics{heuristics/gap-boxplots.pdf}
+\caption{Mean gap $g$ to the reference value of each benchmark over shuffles 1 to 10, by family (E: 5 instances, CLR: 4, CYC: 6, STS: 11) and method. Each panel has its own vertical scale. Boxes show the quartiles and the median, whiskers reach the most extreme values within 1.5 times the interquartile range, and circles show the values beyond.}
+\label{fig:q2-gaps}
+\end{figure}
+
+\paragraph{Hypothesis H2a.}
+H2a is confirmed. The median of the mean greedy gaps is 34.6\% on the 4 CLR instances and 17.1\% on the 6 CYC instances. Every CLR instance has a larger gap than every CYC instance ($U = 24$ out of 24 pairs), and the exact one-sided Mann-Whitney test gives $p = 0.0048$. CLR and CYC differ in size, density and structure at the same time (\Cref{tab:benchmarks}), so this is a difference between two families, not the effect of one property. Greedy is closest to the reference values on E (5.2\%) and STS (4.6\%).
+
+\paragraph{Hypothesis H2b.}
+H2b is confirmed. On E3, E5, STS9 and STS15, the mean greedy cover is already at the reference value, so these instances are left out, as planned. On the 22 others, RWLS has a smaller mean cover than greedy on all 22 (one-sided Wilcoxon test, $p = 2.4 \times 10^{-7}$), and the median share of the greedy gap that it removes is 1.00: on at least half of these instances, RWLS closes the whole gap. Simulated annealing also improves on greedy on all 22 instances, and removes a median share of 0.89.
+
+\paragraph{The largest instances.}
+On the 7 benchmarks with a budget of 60\,s, the reference values are best known values from the literature, and only 2 of the 70 runs of RWLS reach them, one on STS405 and one on STS729 (\Cref{fig:q2-reach}, right). No other method reaches them. The mean gap of RWLS is still small, from 0.5\% to 2.8\% on STS405 to STS2187 and 1.3\% and 2.0\% on CYC9 and CYC10, against 4.1\% to 21.0\% for greedy. The exception is CYC11, the largest instance by number of subsets ($m = 11\,264$), where simulated annealing has a gap of 8.1\% and RWLS of 12.6\%. There, RWLS was still improving its cover at the end of the budget: its median \texttt{best\_time} is 59.6\,s out of 60\,s, against 25.2\,s for simulated annealing, and it is 46.2\,s and 53.1\,s on CYC9 and CYC10. On CYC11, RWLS was therefore still finding smaller covers at the end of its budget.
+
+\paragraph{Time to reach the reference value.}
+\Cref{fig:q2-reach} shows how fast the heuristics reach the reference value. On the 19 benchmarks with a budget of 10\,s, RWLS reaches it in 172 of its 190 runs (91\%), simulated annealing in 154 (81\%), and the three versions of greedy in 57 to 60 (30 to 32\%). Greedy reaches it at once or never, since it builds a single cover, while the local searches keep improving over the whole budget. The budgets are long enough for most runs: the median of \texttt{best\_time} divided by the budget is 0.01 for RWLS and 0.06 for simulated annealing. Only 8\% of the runs of RWLS and 2\% of those of simulated annealing found their best cover in the last 10\% of their budget.
+
+\begin{figure}[H]
+\centering
+\includegraphics{heuristics/reach-reference.pdf}
+\caption{Share of the runs of each heuristic that have reached the reference value, as a function of time, on the 19 benchmarks with a budget of 10\,s (190 runs per method, left) and the 7 with a budget of 60\,s (70 runs per method, right). The time axis is logarithmic. A run that never reaches the reference value still counts in the total.}
+\label{fig:q2-reach}
+\end{figure}
+
+\paragraph{Effect of the order of the subsets.}
+The order of the subsets changes the cover of greedy, which breaks ties by index (\Cref{sec:greedy}). Compared with the mean of its 10 shuffles, the file order gives a smaller cover on 10 benchmarks, the same on 9 and a larger one on 7, with a median change of 0.0\%. The six CYC instances stand out (\Cref{fig:q2-order}): on all of them, the shuffles give covers 8.7\% to 13.3\% larger than the file order, for example 924.8 subsets on average against 816 on CYC9. On E1, E2 and E4 the change is also about 8\%, in either direction, but it amounts to 0.4 or 0.5 subsets on covers of 5 or 6. The file order of CYC therefore favours greedy, and comparing the methods on the shuffles, as the protocol does, removes this advantage.
+
+\begin{figure}[H]
+\centering
+\includegraphics{heuristics/order-effect.pdf}
+\caption{Change of the size of the greedy cover from the file order to the shuffles: mean over shuffles 1 to 10 minus the size on the file order, divided by the size on the file order, one point per benchmark. Bars go from the smallest to the largest of the 10 shuffles.}
+\label{fig:q2-order}
+\end{figure}
+
+\paragraph{Summary.}
+On the benchmarks, the local searches find much smaller covers than greedy: RWLS removes the whole greedy gap on at least half of the instances where greedy is above the reference value (H2b confirmed), and it reaches the reference value in 91\% of its runs of 10\,s. Greedy is far from the reference values on CLR and CYC (H2a confirmed) and close to them on E and STS. RWLS and simulated annealing cannot be separated by our test, and simulated annealing does better on the largest instance, where RWLS needs more time. The detailed results of every instance are in \Cref{sec:appendix}.

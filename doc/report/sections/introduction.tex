@@ -1,13 +1,13 @@
 % Author: Khayr Eddine
 % Checklist question: 2
-% Content:
-%   - the problem in two sentences, and where it appears in practice;
-%   - the objective of the project: implement the methods and compare their running time and
-%     the quality of their covers on generated and benchmark instances;
-%   - the seven methods, in one sentence, and the five questions of the protocol;
-%   - the plan of the report, one sentence per section.
 
 \section{Introduction}
 \label{sec:introduction}
 
-\towrite{Khayr Eddine}
+In the minimum set cover problem, we are given a set of elements and a family of subsets of these elements, and we look for the smallest number of subsets whose union contains every element. The problem appears whenever a few resources must serve every need, for example when cameras must watch every point of a hall~\cite{kritter2019,kritter2021}. Its decision version is NP-complete~\cite{karp1972}, so no known algorithm solves every instance in polynomial time, and the greedy algorithm, the classical fast method, only guarantees a cover within a logarithmic factor of the optimum~\cite{johnson1974,chvatal1979}.
+
+The objective of this project is to implement exact and approximate methods for the unweighted problem, and to compare them on two criteria, their running time and the size of the covers they return, with fair comparisons and a rigorous experimental study. We implemented ten methods (\Cref{sec:methods}): brute force, two versions of dynamic programming, three versions of greedy, two versions of branch and bound, and two local searches, RWLS and simulated annealing. We ran them on 941 instances: 910 generated instances, the 26 unweighted benchmarks of a public collection, and five camera placement halls. A single machine, one frozen version of the code and a protocol written before the main runs are there to keep the comparisons fair.
+
+The protocol asks five questions. Q1 asks up to which size each exact method proves the optimum, Q2 how far the heuristics are from the best known covers on the benchmarks, Q3 which instances suit which method, Q4 whether the difficulty of an instance can be predicted from cheap features, and Q5 whether our methods solve a real-world problem, camera placement. Across the five questions, one result comes back: on the instances that our exact methods can attack, finding an optimal cover is easy and proving that it is optimal is hard. A second result runs alongside it: the structure of an instance, and not only its size, decides which method suits it.
+
+\Cref{sec:problem} defines the problem and presents the instances and the shared code. \Cref{sec:methods} describes the methods, \Cref{sec:protocol} the protocol, and \Cref{sec:results} answers the five questions. \Cref{sec:conclusion} sums up the answers and the limits of the study. \Cref{sec:organization} compares the provisional and the real planning, \Cref{sec:reproducibility} explains how to reproduce every result, and \Cref{sec:checklist} gives the commented checklist. The appendix holds the detailed tables of Q2.

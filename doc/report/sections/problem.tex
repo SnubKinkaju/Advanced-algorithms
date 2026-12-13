@@ -1,17 +1,55 @@
 % Author: Khayr Eddine
-% Checklist question: 9
-% Content:
-%   - Definition: universe U of n elements, family S of m subsets, cover, OPT (use notation.tex).
-%   - Integer program and its linear relaxation (the LP bound is used by the branch and bound and
-%     by the reference values).
-%   - Known results, cited and not proved: NP-hardness \cite{karp1972}; greedy factor H(d)
-%     \cite{johnson1974,chvatal1979}; no (1 - epsilon) ln n approximation unless P = NP \cite{dinur2014}.
-%   - Instances: the generator (n, m, p, repair of empty subsets, one seed per instance) and the
-%     benchmark families E, CLR, CYC, STS with one table of their sizes.
-%   - Shared code: the contract solve(instance, time_limit, rng), the result object, the checker,
-%     the runner (masks built before the clock starts), the tests.
+% Checklist questions: 2, 9
+% Sources of the numbers: data/benchmarks (sizes, recomputed with setcover.io), data/reference.csv
+% (13 proved optima among the benchmarks), data/instances/manifest.csv (941 instances), results/raw
+% (8 702 runs made, all valid), src/setcover/generator.py, src/setcover/bounds.py.
 
 \section{Problem, instances and shared code}
 \label{sec:problem}
 
-\towrite{Khayr Eddine}
+This section defines the problem and its linear relaxation, which gives the lower bound used by several of our methods. It then presents the 941 instances of the study and the code that all methods share.
+
+\subsection{The problem}
+\label{sec:problem-definition}
+
+We are given a universe $\Uni$ of $n$ elements and a family of $m$ subsets $S_1, \dots, S_m$ of $\Uni$ whose union is $\Uni$. A cover is a set $\cover \subseteq \{1, \dots, m\}$ such that the subsets $S_j$ with $j \in \cover$ together contain every element of $\Uni$. Its size is $|\cover|$. The problem asks for a cover of minimum size, whose size we write $\OPT$. All subsets have the same cost, so this is the unweighted problem that the project asks for. Its decision version is NP-complete~\cite{karp1972}, and unless P $=$ NP, no polynomial algorithm can guarantee a cover of size at most $(1-\varepsilon)\ln n \cdot \OPT$, for any $\varepsilon > 0$~\cite{dinur2014}. Greedy comes close to this limit (\Cref{sec:greedy}).
+
+The problem can be written as an integer program, with one variable $x_j$ per subset:
+\[
+  \min \sum_{j=1}^{m} x_j \quad \text{subject to} \quad \sum_{j \,:\, e \in S_j} x_j \ge 1 \ \text{ for every } e \in \Uni, \qquad x_j \in \{0, 1\}.
+\]
+Its linear relaxation replaces $x_j \in \{0, 1\}$ by $0 \le x_j \le 1$, and we write $\zLP$ for its optimum. Every cover is a solution of the relaxation, so $\zLP \le \OPT$. Since $\OPT$ is an integer, $\LB = \lceil \zLP \rceil$ is also a lower bound. We solve the relaxation with HiGHS~\cite{huangfu2018}, called through SciPy~\cite{virtanen2020}.
+
+On some instances, no solver is needed. If every subset has $q$ elements, summing the $n$ constraints counts each variable $x_j$ exactly $q$ times, so $q \sum_j x_j \ge n$ and $\zLP \ge n/q$. If, in addition, every element belongs to the same number $t$ of subsets, setting every $x_j$ to $1/t$ covers each element exactly once, so it is a solution of value $m/t$. Counting the pairs $(e, S_j)$ with $e \in S_j$ in two ways gives $nt = mq$, so $m/t = n/q$. On such a regular instance, $\zLP = n/q$ exactly. The CYC and STS families are regular (\Cref{tab:benchmarks}).
+
+\subsection{Instances}
+\label{sec:instances}
+
+The project asks for unweighted instances from the USCP\_instances repository\footnote{\url{https://github.com/pinam45/USCP_instances}, commit \texttt{63f47d1}.}. Of its 98 instances, 72 are weighted. We use all 26 others: the 5 E, 4 CLR and 6 CYC instances of the OR-Library collection, and the 11 instances of the Steiner triple covering problem, STS9 to STS2187~\cite{fulkerson1974}. The project description lists some of the available families, without STS, but these instances are also unweighted, and they range from 12 to 796\,797 elements. \Cref{tab:benchmarks} gives the sizes of the four families. For 13 of the 26 instances, the optimum is proved. For the 13 others, we only know a best known value (\Cref{sec:measures}).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|r|r|r|r|r|c|r|}
+\hline
+\textbf{Family} & \textbf{Instances} & $\boldsymbol{n}$ & $\boldsymbol{m}$ & \textbf{Subset size} & \textbf{Density (\%)} & \textbf{Regular} & \textbf{Proved} \\
+\hline
+E   & 5  & 50 & 500 & 1 to 20 & 19.7 to 20.2 & no & 5 of 5 \\
+CLR & 4  & 511 to 4\,095 & 210 to 715 & 63 to 511 & 12.3 to 12.5 & no & 1 of 4 \\
+CYC & 6  & 240 to 28\,160 & 192 to 11\,264 & 5 to 10 & 0.04 to 2.08 & yes & 0 of 6 \\
+STS & 11 & 12 to 796\,797 & 9 to 2\,187 & 4 to 1\,093 & 0.14 to 33.3 & yes & 7 of 11 \\
+\hline
+\end{tabular}
+\caption{The 26 benchmark instances, by family. The density is the share of pairs (element, subset) in which the element belongs to the subset. In CLR, CYC and STS, all the subsets of an instance have the same size, and the column gives the range over the instances. Regular: every subset has the same size and every element belongs to the same number of subsets (4 in CYC, 3 in STS). Proved: the instances whose optimum is proved (\Cref{sec:measures}).}
+\label{tab:benchmarks}
+\end{table}
+
+Our generator takes $n$, $m$, a probability $p$ and a seed. Each element enters each subset independently with probability $p$, so $p$ is the expected density. Two repairs then make the instance valid. An element that no subset contains is added to a subset drawn at random, and an empty subset receives an element drawn at random. These repairs only add elements, so the measured density can be above $p$, and we record it for every instance. Each generated instance was written once to the repository with its seed, so every run reads the same file. The 910 generated instances form four groups, for Q1-A (330), Q1-B (180), Q3-C (100) and Q4 (300), whose settings are given in \Cref{sec:design}. The five camera halls of Q5 are described in \Cref{sec:results-cameras}. In total, the study uses 941 instances.
+
+\subsection{Shared code}
+\label{sec:shared-code}
+
+All methods are written in Python and share one representation of an instance and one interface. An instance stores, for each subset, the sorted list of its elements, and for each element, the list of the subsets that contain it. It also stores each subset as a bit mask, a Python integer whose bit $e$ is set when $e$ belongs to the subset, so that the union of two subsets is a single OR. A run reads the file and builds the masks before its clock starts, and this preparation is timed separately. The readers of both file formats check every number of the file, and reject a file with a missing or an extra value.
+
+Each method is a function that receives the instance, a budget and a random generator. It returns the selected subsets, the size of the cover, a status and, when it has one, a lower bound. The status is \emph{optimal} when the method proves that no smaller cover exists, \emph{feasible} when it returns a cover without such a proof, and \emph{none} when it returns no cover. After each run, a checker verifies the result on the instance: every index is valid and selected once, the size equals the number of selected subsets, every element is covered, and the lower bound is not larger than the size. All 8\,702 runs made during the campaign passed this check. Our ten methods are listed in a single registry, with HiGHS, used for the reference values, and a trivial method that takes, in file order, every subset that covers a new element, which serves as a template for new methods and in the tests of the shared code. A new method therefore needs one function and one line in this registry (\texttt{CONTRIBUTING.md}).

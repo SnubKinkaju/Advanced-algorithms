@@ -43,7 +43,7 @@ Rules of the protocol (Q2, statistical plan and rules decided in advance)
 Output, in results/figures/heuristics/ for the main batch, in <batch>/figures/heuristics/
 otherwise (trial and pilot batches):
 - summary.csv: one row per instance and method;
-- q2-tables.tex: one table per family, and the mean gaps by family;
+- q2-tables.tex: one table per family; q2-families.tex: the mean gaps by family;
 - statistics.json and summary.txt: Friedman test, comparisons with RWLS, decisions on H2a and
   H2b, effect of the order, position of best_time in the budget;
 - gap-boxplots.pdf, performance-profile.pdf, order-effect.pdf, best-time.pdf,
@@ -81,7 +81,8 @@ ALPHA = 0.05
 LATE = 0.9                            # a cover found after 90% of the budget is "late"
 FIRST_TIME = 1e-5                     # left end of the time axis of reach-reference.pdf, in seconds
 TABLE_LABELS = {"greedy": "Greedy", "greedy_random": "Greedy, random ties",
-                "greedy_clean": "Greedy (clean)", "rwls": "RWLS", "simulated_annealing": "SA"}
+                "greedy_clean": "Greedy, redundant subsets removed", "rwls": "RWLS",
+                "simulated_annealing": "Simulated annealing"}   # the names of plotting.METHODS
 
 
 # Reading
@@ -427,22 +428,24 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def write_tables(path: Path, result: dict, per_table: int = 6) -> None:
-    """One table per family (split every per_table instances), then the gaps by family."""
+def write_tables(path: Path, families_path: Path, result: dict, per_table: int = 6) -> None:
+    """One table per family (split every per_table instances) in path, and the gaps by family in
+    families_path: the report shows the second one in the text and the first ones in its appendix."""
+    from analysis.plotting import instance_label
     rows = result["rows"]
     lines = []
     for family in dict.fromkeys(r["family"] for r in rows):
         instances = list(dict.fromkeys(r["instance"] for r in rows if r["family"] == family))
         for start in range(0, len(instances), per_table):
             part = instances[start:start + per_table]
-            lines += [r"\begin{table}[htbp]\centering\small",
+            lines += [r"\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}",
                       r"\begin{tabular}{|l|r|l|r|r|r|r|r|r|r|}\hline",
                       r"Instance & $\zref$ & Method & Runs & Best & Mean & Hits & Time (s) & $g$ (\%) & $g_{\LB}$ (\%) \\ \hline"]
             for instance in part:
                 group = [r for r in rows if r["instance"] == instance]
                 proved = "$^{*}$" if group[0]["reference_type"] == "optimal" else ""
                 for k, row in enumerate(group):
-                    head = [instance.replace("_", r"\_"), f"{row['reference']}{proved}"] if k == 0 else ["", ""]
+                    head = [instance_label(instance), f"{row['reference']}{proved}"] if k == 0 else ["", ""]
                     cells = head + [TABLE_LABELS[row["method"]], f"{row['covers']}/{row['runs']}",
                                     _fmt(row["best_size"], "d"), _fmt(row["mean_size"], ".1f"),
                                     str(row["hits"]), _fmt(row["mean_hit_time_s"], ".3g"),
@@ -456,7 +459,8 @@ def write_tables(path: Path, result: dict, per_table: int = 6) -> None:
                       r"time at which they reach it, and mean gaps. A star marks a proved optimum.}",
                       rf"\label{{tab:q2-{family}{'-' + str(start // per_table + 1) if start else ''}}}",
                       r"\end{table}", ""]
-    lines += [r"\begin{table}[htbp]\centering\small",
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    lines = [r"\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}",
               r"\begin{tabular}{|l|l|r|r|r|r|}\hline",
               r"Family & Method & Mean $g$ (\%) & Mean $g_{\LB}$ (\%) & Hits & Against RWLS \\ \hline"]
     for row in result["families"]:
@@ -470,7 +474,7 @@ def write_tables(path: Path, result: dict, per_table: int = 6) -> None:
               r"and, in the last column, number of instances where the method has a smaller, an equal or a larger "
               r"mean cover than RWLS.}",
               r"\label{tab:q2-families}", r"\end{table}"]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    families_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _comparison_lines(comparison: dict, prefix: str) -> list[str]:
@@ -642,7 +646,8 @@ def draw_order_effect(result: dict, output: Path) -> None:
     ax.axhline(0, color="black", linewidth=0.6)
     # One point per instance, no line: the instances are not ordered on a scale.
     ax.errorbar(xs, ys, yerr=[low, high], color=plotting.METHODS["greedy"][0], linestyle="none", **plotting.POINT)
-    ax.set_xticks(list(xs), [r["instance"].removeprefix("scp") for r in rows], rotation=90)
+    from analysis.plotting import instance_label
+    ax.set_xticks(list(xs), [instance_label(r["instance"]) for r in rows], rotation=90)
     ax.set_ylabel("Change of the greedy cover size (%)")
     _save(fig, output, "order-effect")
 
@@ -711,7 +716,7 @@ def export(batch: Path, references: Path) -> Path:
     output = ROOT / "results/figures" / QUESTION if batch.resolve() == RAW else batch / "figures" / QUESTION
     output.mkdir(parents=True, exist_ok=True)
     write_csv(output / "summary.csv", result["rows"])
-    write_tables(output / "q2-tables.tex", result)
+    write_tables(output / "q2-tables.tex", output / "q2-families.tex", result)
     write_summary(output / "summary.txt", result)
     (output / "statistics.json").write_text(
         json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2, default=float) + "\n",

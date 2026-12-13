@@ -1,17 +1,134 @@
 % Author: Khayr Eddine
-% Checklist questions: 5, 10
-% A condensed version of the frozen protocol (doc/protocol/ in the repository):
-%   - questions and hypotheses (one table);
-%   - machine, frozen commit, one process per run, order of the runs, calibration;
-%   - instances, shuffles and seeds;
-%   - budgets (one table) and why they were chosen;
-%   - reference values (optimal, best known, LP bound), the gaps g and g_LB, and HiGHS as a
-%     reference only;
-%   - what is recorded for each run;
-%   - statistical plan;
-%   - the change log of the protocol, if it is not empty.
+% Checklist questions: 5, 6, 10
+% Condensed from the frozen protocol, doc/protocol/m3-protocol.tex, which the archive contains.
+% Sources of the numbers: the protocol; results/raw/environment.json; results/raw/campaign.log (103
+% calibrations, largest deviation +8.0%); data/reference.csv (827 optimal, 114 best known);
+% data/instances/q4-zone.json; analysis/exact_methods.py (1000 resamples).
 
 \section{Experimental protocol}
 \label{sec:protocol}
 
-\towrite{Khayr Eddine}
+We wrote the protocol before the main runs and froze it after a pilot run. It fixes what we measure, on which instances and with which decision rule, so that no rule could be chosen after seeing the results. We followed two principles of experimental algorithmics: every experiment answers a question written in advance~\cite{bartz2020}, and we prefer controlled experiments, in which one factor changes at a time, to a plain ranking of the methods, which says which method is faster but not why~\cite{hooker1995}. This section condenses the protocol, whose full text is in the archive (\texttt{doc/protocol/}).
+
+\subsection{Questions and hypotheses}
+\label{sec:hypotheses}
+
+\Cref{tab:questions} gives the five questions. Q1 and Q2 compare the methods, Q3 asks which instances suit which method, Q4 asks whether the difficulty of an instance can be predicted, and Q5 checks the conclusions on a real-world problem. The questions build on each other: Q3 and Q4 reuse the instances of Q1, and Q5 compares its results with those of Q2 and Q3.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|c|L|c|c|}
+\hline
+\textbf{Question} & \textbf{What we want to know} & \textbf{Hypotheses} & \textbf{Results} \\
+\hline
+Q1 & Up to which size does each exact method prove the optimum, and how does its running time grow? & H1a, H1b & \ref{sec:results-exact-methods} \\
+\hline
+Q2 & How far from the reference values are the heuristics on the benchmark families? & H2a, H2b & \ref{sec:results-heuristics} \\
+\hline
+Q3 & Which properties of an instance make each method perform well? & none & \ref{sec:results-instance-types} \\
+\hline
+Q4 & Can cheap instance features predict the difficulty of an instance, and does a choice of method based on this prediction help? & H3 & \ref{sec:results-learning} \\
+\hline
+Q5 & Do our methods solve camera placement instances built with a realistic camera model, and do the conclusions of Q2 and Q3 still hold on them? & none & \ref{sec:results-cameras} \\
+\hline
+\end{tabularx}
+\caption{The five questions of the protocol, their hypotheses and the sections that answer them.}
+\label{tab:questions}
+\end{table}
+
+The provisional planning of November 5 stated three hypotheses. We kept their content and made each of them testable:
+\begin{itemize}
+  \item \textbf{H1a.} On generated instances with $n \le 20$ and $m/n \in \{4, 8\}$, bottom-up dynamic programming proves the optimum faster than brute force and both versions of branch and bound.
+  \item \textbf{H1b.} Brute force proves the optimum of STS27 ($n = 117$, $m = 27$) within its budget, while bottom-up dynamic programming refuses it, since it would need up to $2^{117}$ states.
+  \item \textbf{H2a.} Greedy has larger gaps to the reference values on CLR than on CYC.
+  \item \textbf{H2b.} RWLS reduces the gap of greedy within its budget.
+  \item \textbf{H3.} A learned choice between branch and bound v2 and RWLS scores better than always running the better of the two, with smaller gains on unseen instance types.
+\end{itemize}
+Each hypothesis has a decision rule, fixed in advance and given with its result in \Cref{sec:results}. Q3 and Q5 have no hypothesis and are descriptive.
+
+\subsection{Experiments}
+\label{sec:design}
+
+\Cref{tab:design} lists the experiments. Every run of a method on an instance receives one budget, a time limit after which the method returns what it has. The budgets are long enough for most runs to finish, and short enough for the campaign to fit on one machine. We fixed them after the pilot run and did not change them.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{|l|L|L|L|L|}
+\hline
+\textbf{Experiment} & \textbf{Instances} & \textbf{Methods} & \textbf{Orders} & \textbf{Budget} \\
+\hline
+Q1-A & 330 generated: 11 sizes $n$ from 10 to 100, $m = 2n$, $p$ = 0.1, 0.2 or 0.3, 10 per setting & the five exact methods (bottom-up DP only for $n \le 20$); greedy once & as generated & 30\,s; greedy 5\,s \\
+\hline
+Q1-B & 180 generated: $n$ from 10 to 20, $m/n$ = 2, 4 or 8, $p = 0.2$, 10 per setting & as in Q1-A & as generated & 30\,s; greedy 5\,s \\
+\hline
+Q1-C & benchmarks (\Cref{sec:results-exact-methods}) & brute force, branch and bound v1 and v2, bottom-up DP & file order and shuffle 1 & 600\,s for brute force, 60\,s otherwise \\
+\hline
+Q2 & the 26 benchmarks & the five heuristics & shuffles 1 to 10; greedy also on the file order & 10\,s; 60\,s for the 7 largest \\
+\hline
+Q3-B & the 510 instances of Q1 & the five heuristics (greedy: its run of Q1) & as generated & 5\,s \\
+\hline
+Q3-C & 100 generated around $n = 500$, $m = 1000$, $p = 0.02$, one factor at a time, 10 per setting & the five heuristics & as generated & 10\,s \\
+\hline
+Q4 & 810 generated (Q1 and 300 new ones), the 26 benchmarks & branch and bound v2, RWLS & file order & 10\,s \\
+\hline
+Q5 & five camera halls & heuristics; branch and bound; brute force and DP on the 8-point hall & shuffles 1 to 10; file order and shuffle 1 & 10\,s; 60\,s; 30\,s \\
+\hline
+Reference & 8 benchmarks, the halls and 137 generated instances (HiGHS); the halls and Q3-C (RWLS) & HiGHS, RWLS & file order; shuffle 11 for RWLS & 300\,s; 60\,s \\
+\hline
+\end{tabularx}
+\caption{The experiments of the campaign. Orders: the order of the subsets (\Cref{sec:orders}); generated instances are run as generated. Budget: the time limit of each run. The 7 largest benchmarks are CYC9 to CYC11 and STS405 to STS2187. HiGHS ran on the benchmarks of moderate size without a published proof (E1 to E5, CLR10, CYC6, STS45) and on the generated instances that our exact methods did not solve. The settings of Q3-C and of the new instances of Q4 are given in \Cref{sec:results-instance-types,sec:results-learning}.}
+\label{tab:design}
+\end{table}
+
+Q1-A has 10 instances per size and a single run per instance, because more instances per size give more statistical power than more runs per instance~\cite{pushak2020}. In Q3-C, each factor has its own row of four values and the central setting is run once, which gives 10 settings. This design shows the effect of each factor, but it cannot show interactions between factors. Q2 uses two budgets, as Gao et al., who also use different time limits for different families~\cite{gao2015}.
+
+\subsection{Running conditions}
+\label{sec:conditions}
+
+All runs used the code of the methods (\texttt{src/}) as it stands at the commit tagged \texttt{m3-campaign}, since the campaign script refuses to start if this code differs from the tag, and one machine: an Apple M4 laptop under macOS, on mains power, with Python 3.12.16, NumPy 2.5.4 and SciPy 1.18.1. Each run started in a new Python process, so that one run could not affect the memory or the speed of the next one. Within each experiment, the order of the runs was shuffled once with a fixed seed, so that a slow period of the machine affects all methods in the same way. The time of a run is the wall-clock time of the method only (\Cref{sec:shared-code}). HiGHS is compiled code while our methods are written in Python, so we never compare its running time with theirs.
+
+A short fixed calibration run was timed at each start of the campaign script, after every 100 runs and at the end of each plan. If a calibration had been more than 10\% slower than the first one, we would have stopped, checked the machine and made again every run since the last good calibration. The 103 calibrations of the campaign stayed within 8.0\% of the first one, so no run was made again. A run still running 60\,s after the end of its budget was stopped and recorded as killed; none was.
+
+\subsection{Order of the subsets and seeds}
+\label{sec:orders}
+
+The order of the subsets in a file can change the result of a method: on CYC9, greedy finds 816 subsets on the file order and 917 to 936 on the ten shuffles. We therefore fix it explicitly. Shuffle $k$ applies the permutation \texttt{numpy.random.default\_rng(k).permutation(m)} to the subsets, the same for every method, and the file order is $k = 0$. The selected subsets are always written with their indices in the file, so that a cover can be checked without knowing the shuffle. The random generator of a run is seeded with $1000 + k$. The separate RWLS runs that give reference values use shuffle 11 and seed 1011, which no experiment uses, so that a reference is never the beginning of a run it is compared with. Generated instances need no shuffle, since their subsets are drawn independently.
+
+\subsection{Reference values and measures}
+\label{sec:measures}
+
+Each instance has one reference value $\zref$, stored with its type and source in \texttt{data/reference.csv}. Its value is the first of the following that applies: a proof of optimality by HiGHS; a published proof (STS9, STS15 and STS27~\cite{fulkerson1974}, STS81~\cite{mannino1995}, STS135 and STS243~\cite{ostrowski2011}); a proof by one of our exact methods; a cover whose size equals the LP bound $\LB$. These four cases give an \emph{optimal} value. Otherwise, the value is a \emph{best known} value: a published value without proof for a benchmark~\cite{wang2021,pinard2020}, or else the smallest cover found by any run, written $z_{\text{best}}$. Every published value was checked by building a cover of that size on our own file. Before any analysis, every value was checked against every run: all proofs give the same size, and no cover is smaller than the value or than $\LB$. In the end, 827 instances have an optimal value, including all 810 generated instances of Q1 and Q4, and 114 have a best known value: 13 benchmarks, the large hall and the 100 instances of Q3-C.
+
+For a cover of size $z$, we report two gaps:
+\[
+  g = \frac{z - \zref}{\zref}, \qquad g_{\LB} = \frac{z - \LB}{\LB}.
+\]
+Since $\LB \le \OPT \le \zref$, the true gap to the optimum lies between $g$ and $g_{\LB}$. When $\zref$ is only a best known value, $g$ is a lower bound on the true gap, and it favours the method that found $z_{\text{best}}$, which is RWLS on all 100 instances of Q3-C. There, RWLS and simulated annealing are compared with $g_{\LB}$, which holds without knowing the optimum but is pessimistic when the LP bound is weak.
+
+The other measures are defined once here. A run of an exact method \emph{succeeds} when it proves the optimum within its budget. A run has a \emph{usable cover} when it ended normally, returned a valid cover and did not overrun its budget. A run \emph{reaches} $\zref$ when its cover has at most $\zref$ subsets, and its \emph{time to reach} $\zref$ is read from the times of its successive best covers, which RWLS, simulated annealing and branch and bound v2 record. For a method that starts from a cover, \texttt{best\_time} is the time at which it found the cover it returns.
+
+\subsection{Rules decided in advance}
+\label{sec:rules}
+
+Five rules were fixed before the runs. First, for one exact method, one value of $p$ and one ratio $m/n$, if more than half of the instances of a size fail, the larger sizes are not run: they are recorded as \emph{not run}, which is neither a success nor a failure. A median running time is only defined when more than half of the runs succeed, so these sizes would add nothing to the analysis of the running time. Second, a run that ends more than 1\,s after its budget counts as a failure, and its cover is not used. Third, a run that crashes is made once more. Fourth, a cover smaller than a best known value would give a negative gap, reported as it is. Fifth, an instance where a method has no usable cover is left out of the tests that involve this method. In the campaign, no run crashed, overran or found a cover smaller than a best known value.
+
+\subsection{Statistical analysis}
+\label{sec:statistics}
+
+The statistical unit is the instance. The runs of a method on the shuffles of one instance are replicates: they show the variability of the method on this instance, and they are averaged before any test. For Q2, the sample is therefore 26 instances, not 260 runs~\cite{demsar2006}. All methods run on the same instances, so the comparisons are paired, and we always give the counts of wins, ties and losses, since many easy instances give ties.
+
+We separate what describes the data from what estimates an uncertainty. The descriptive summaries are the median with its quartiles or its minimum and maximum, box plots, and cumulative curves, which keep the failures in the denominator instead of averaging the successful runs only~\cite{hoos1999}. The intervals are inferential. A success rate $\hat p$ over $n$ runs has a 95\% Wilson interval~\cite{wilson1927},
+\[
+  \frac{\hat p + \dfrac{z^2}{2n} \pm z \sqrt{\dfrac{\hat p (1 - \hat p)}{n} + \dfrac{z^2}{4n^2}}}{1 + \dfrac{z^2}{n}}, \qquad z = 1.96.
+\]
+Unlike the usual normal interval, it stays within $[0, 1]$ and keeps a width when all runs succeed: 10 successes out of 10 give $[0.72, 1]$, while the normal interval would give $[1, 1]$. Wilson's interval is one of those recommended for small samples~\cite{brown2001}. The models of the running time in Q1 have 95\% bootstrap intervals, from 1000 resamplings of the instances within each size, with the 2.5\% and 97.5\% percentiles~\cite{hoos2009}. These intervals describe one method at a time. Two methods are compared with paired counts and tests, not by the overlap of their intervals.
+
+The tests follow Demšar~\cite{demsar2006}. Several methods are compared with a Friedman test with the Iman-Davenport correction, then each method with the reference method chosen in advance (RWLS in Q2) by a two-sided Wilcoxon signed-rank test, with Holm's correction~\cite{garcia2008}. The hypotheses use one-sided tests in the direction they state, a choice that needs a reason fixed before the runs~\cite{ruxton2010}. For H1a, H2b and H3, a method that is worse leads to the same decision as a method that is not better, and for H2a, larger gaps on CYC lead to the same decision as equal gaps. The tests are the Wilcoxon signed-rank test for H1a, H2b and H3, and an exact Mann-Whitney test for H2a, which compares two families. Pairs with a zero difference are left out of the Wilcoxon test, and we also give the result with Pratt's rule, which keeps them, since each rule does better in some situations~\cite{conover1973}. The threshold is 5\% for each hypothesis. Q3 has no test, since with 10 instances per setting a test per setting would have little power, and Q5 has none, since each hall is a single instance.
+
+\subsection{Changes after freezing}
+\label{sec:changes}
+
+The protocol required a dated log of every change made after freezing. It has three entries, none of which changes a budget, an instance already run or a decision rule. First, the protocol did not say in which experiment each factor of Q3 is read. We read each factor where it varies alone: $n$ and $p$ in Q1-A, $m/n$ in Q1-B over the sizes run at every ratio, and the size of the optimum within one value of $p$ or $m/n$. A pool of groups of different composition can show an effect that no group shows~\cite{bickel1975}. Second, the 300 new instances of Q4 draw $m/n$ in $\{1, 2, 4\}$ as planned, but each ratio is given to exactly 10 of the 30 blocks instead of being drawn at random, so that the three ratios are equally represented. Third, the protocol listed the kinds of reference values without saying which one wins when several apply; the order given in \Cref{sec:measures} fixes it.

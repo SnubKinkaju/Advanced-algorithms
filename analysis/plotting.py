@@ -2,12 +2,13 @@
 
 One rule for every figure: a point is drawn only where a value was measured.
 - measured(): values measured at a few settings (the sizes of Q1, the levels of a factor in Q3).
-  The line joins the measurements and small hollow points show where they are.
+  The line joins the measurements and small points show where they are.
 - curve(): curves that are not a list of measurements (performance profiles, cumulative
   curves, trajectories). Line only.
 """
 
 import logging
+import re
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -51,8 +52,28 @@ def ordered(methods) -> list[str]:
     return [m for m in METHODS if m in set(methods)]
 
 
+HALL_LABELS = {"camera_small": "8-point hall", "camera_large": "96-point hall",
+               "camera_fov_small": "small hall", "camera_fov_medium": "medium hall",
+               "camera_fov_large": "large hall"}
+
+
+def instance_label(name: str) -> str:
+    """The name of an instance in the report: E1, CLR10, CYC6, STS27 or a hall name.
+
+    The files use other names (scpe1, scpclr10, scpcyc06, sts27, camera_fov_small); the report
+    uses one name per instance, the one of the project description.
+    """
+    match = re.fullmatch(r"scp(e|clr|cyc)0*(\d+)", name)
+    if match:
+        return f"{match.group(1).upper()}{int(match.group(2))}"
+    match = re.fullmatch(r"sts(\d+)", name)
+    if match:
+        return f"STS{match.group(1)}"
+    return HALL_LABELS.get(name, name)
+
+
 def measured(ax, x, y, method: str, yerr=None):
-    """Values measured at a few settings: line, hollow points, and error bars if given."""
+    """Values measured at a few settings: line, points, and error bars if given."""
     color, label = METHODS[method]
     if yerr is None:
         return ax.plot(x, y, color=color, label=label, **POINT)
