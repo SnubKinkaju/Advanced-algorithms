@@ -1,37 +1,7 @@
 % Author: Khayr Eddine
 % Checklist questions: 3, 14
-% Every cell comes from the method sections (3.1 to 3.5) and the code; update both together.
+% Every cell comes from the method sections (Section 3 and Appendix A) and the code; update both together.
 
-We implemented ten methods (\Cref{tab:methods}). Four kinds are required by the project: brute force, dynamic programming, greedy and branch and bound. The others are our additions: two variants of greedy, a second branch and bound with stronger lower bounds, and two local searches, RWLS and simulated annealing. The sections of the additions describe them in more detail. An exact method proves that its cover is optimal when it finishes within its budget, while a heuristic returns a cover without such a proof. The last column of \Cref{tab:methods} gives what a method returns when its budget runs out first, which matters as soon as an instance is too large to be solved exactly.
+We implemented ten methods. The project asks for brute force, branch and bound, greedy, dynamic programming, another method of our choice and an additional heuristic or metaheuristic. Branch and bound v2, with stronger lower bounds than v1, is our other method, and RWLS and simulated annealing are two additional heuristics. The two variants of greedy and memoized dynamic programming are variants that the project suggests. An exact method proves that its cover is optimal when it finishes within its budget, while a heuristic returns a cover without such a proof. \Cref{tab:methods}, at the end of this section, sums up the ten methods; its column ``When the budget runs out'' gives what a method returns when its budget runs out first, which matters as soon as an instance is too large to be solved exactly. We call a method anytime when it can be stopped at any moment of its run and still return a cover.
 
-\begin{table}[H]
-\centering
-\footnotesize
-\begin{tabularx}{\textwidth}{|l|c|L|L|L|c|}
-\hline
-\textbf{Method} & \textbf{Exact} & \textbf{Starts from} & \textbf{Parameters} & \textbf{When the budget runs out} & \textbf{Section} \\
-\hline
-Brute force & yes & nothing & none & no cover, a lower bound & \ref{sec:brute-force} \\
-\hline
-DP, bottom-up & yes & nothing & at most $2^{20}$ states & a cover only if all elements were reached & \ref{sec:dp} \\
-\hline
-DP, memoized & yes & nothing & at most $2^{20}$ states & the best cover seen so far & \ref{sec:dp} \\
-\hline
-Greedy & no & nothing & none & no cover & \ref{sec:greedy} \\
-\hline
-Greedy, random ties & no & nothing & seed of the run & no cover & \ref{sec:greedy} \\
-\hline
-Greedy, redundant subsets removed & no & nothing & none & no cover, or the cover being cleaned & \ref{sec:greedy} \\
-\hline
-B\&B v1 & yes & greedy & LP bound used or not & the best cover, a lower bound & \ref{sec:bnb} \\
-\hline
-B\&B v2 & yes & greedy & LP bound, with at most 20\% of the budget & the best cover, a lower bound & \ref{sec:bnb} \\
-\hline
-RWLS & no & greedy, random ties & none (two tabu subsets) & the best cover & \ref{sec:local-search} \\
-\hline
-Simulated annealing & no & greedy & $T_0 = 1$, $\alpha = 0.95$, levels of $|C|$ moves & the best cover & \ref{sec:local-search} \\
-\hline
-\end{tabularx}
-\caption{The ten methods, with the names used in the figures and tables (DP: dynamic programming; B\&B: branch and bound). Exact: the method proves the optimum when it finishes within its budget. Starts from: the cover that the method improves, if any. Parameters: the values used in every run, none of them tuned on our instances; $|C|$ is the size of the greedy cover.}
-\label{tab:methods}
-\end{table}
+Each subsection below gives the principle of a method and the properties that the results use. Branch and bound v2, RWLS and simulated annealing were not seen in class, so their subsections also give their bounds and their moves. The pseudo-code (a recurrence for memoized dynamic programming), the proofs, the complexity and the implementation of every method are in \Cref{sec:appendix-methods}.

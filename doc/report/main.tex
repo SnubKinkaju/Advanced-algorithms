@@ -9,6 +9,7 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -49,8 +50,6 @@
   \includegraphics[width=4cm,height=1.7cm,keepaspectratio]{logo-ujm.png}%
 }
 
-% Placeholder for sections not written yet. Search for \towrite before building the archive.
-\newcommand{\towrite}[1]{\textcolor{gray}{\textit{To be written by #1.}}}
 
 \begin{document}
 
@@ -112,6 +111,8 @@
 \input{sections/method-greedy}
 \input{sections/method-branch-and-bound}
 \input{sections/method-local-search}
+\input{sections/methods-table}
+\FloatBarrier
 
 \input{sections/protocol}
 
@@ -126,12 +127,14 @@
 \input{sections/conclusion}
 \input{sections/organization}
 \input{sections/reproducibility}
+\clearpage
 \input{sections/checklist}
 
 \bibliographystyle{unsrt}
 \bibliography{references}
 
 \appendix
+\input{sections/appendix-methods}
 \input{sections/appendix}
 
 \end{document}

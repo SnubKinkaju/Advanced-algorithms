@@ -1,0 +1,84 @@
+% Author: Rayan
+% Details of Section 3.3 (method-greedy.tex): pseudo-code, proofs, complexity, implementation.
+% The numbers of this section are sizes of the benchmark instances and counts derived from them.
+
+\subsection{Greedy algorithm and its variants}
+\label{sec:greedy-details}
+
+\begin{algorithm}[H]
+\caption{Greedy, with its two variants}
+\label{alg:greedy}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$
+\Ensure a cover $\cover$, or ``no cover exists''
+\State $\cover \gets \emptyset$, $R \gets \Uni$ \Comment{$R$ is the set of uncovered elements}
+\State $g_j \gets |S_j|$ for $j = 1, \dots, m$ \Comment{gain of $S_j$, always equal to $|S_j \cap R|$}
+\While{$R \neq \emptyset$}
+  \State $g^\ast \gets \max_j g_j$
+  \If{$g^\ast = 0$}
+    \State \Return ``no cover exists''
+  \EndIf
+  \State $j \gets$ the smallest index such that $g_j = g^\ast$ \label{line:greedy-choice} \Comment{variant 1: a random one}
+  \State $\cover \gets \cover \cup \{j\}$
+  \For{each element $e$ of $S_j \cap R$}
+    \State $R \gets R \setminus \{e\}$
+    \State $g_i \gets g_i - 1$ for every subset $S_i$ that contains $e$ \label{line:greedy-update}
+  \EndFor
+\EndWhile
+\For{each $j$ in $\cover$, in the order of selection} \label{line:greedy-removal} \Comment{variant 2 only}
+  \If{every element of $S_j$ belongs to another subset of $\cover$}
+    \State $\cover \gets \cover \setminus \{j\}$
+  \EndIf
+\EndFor
+\State \Return $\cover$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Proofs.}
+\Cref{alg:greedy} returns a cover whenever one exists. A selected subset has a gain of at least 1, so each round covers at least one new element, and there are at most $n$ rounds. After its round, a selected subset has a gain of 0, so it is never selected again, and there are at most $m$ rounds. The loop therefore ends after at most $\min(n, m)$ rounds, with $R = \emptyset$. The answer ``no cover exists'' is given only when all gains are 0 while $R$ is not empty, that is, when an element belongs to no subset.
+
+The cover is not always a minimum cover. Take $\Uni = \{1, \dots, 6\}$ with $S_1 = \{2, 3, 4, 5\}$, $S_2 = \{1, 2, 3\}$ and $S_3 = \{4, 5, 6\}$. Greedy selects $S_1$, whose gain is 4, and then needs both $S_2$ and $S_3$ for the elements 1 and 6. It returns three subsets, while $S_2$ and $S_3$ alone cover $\Uni$.
+
+The bound $|\cover| \le H(d) \cdot \OPT$ follows from the argument of Chv\'atal \cite{chvatal1979}. When greedy selects a subset of gain $g$, each of the $g$ elements that it covers receives the price $1/g$, so the prices of all elements add up to $|\cover|$. Take a subset $T$ of a minimum cover, with $t \le d$ elements, and list its elements in the order in which greedy covers them. Just before the $i$-th of them is covered, at least $t - i + 1$ elements of $T$ are uncovered, so $T$ has a gain of at least $t - i + 1$, the selected subset has a gain at least as large, and the price of this element is at most $1/(t - i + 1)$. The prices of the elements of $T$ therefore add up to at most $H(t) \le H(d)$. Every element belongs to some subset of the minimum cover, so $|\cover| \le H(d) \cdot \OPT$. The argument uses only the fact that the selected subset has the largest gain, so it holds for every tie-breaking rule, and the removal of redundant subsets can only make the cover smaller.
+
+The removal of redundant subsets leaves a cover from which no subset can be removed. A subset that is kept contains an element that no other subset of the cover contains. A subset removed later has each of its elements in at least two subsets of the cover, so it does not contain this element, and the subset that was kept stays necessary. In the example above, the elements 2 and 3 of $S_1$ belong to $S_2$ and the elements 4 and 5 belong to $S_3$, so $S_1$ is removed and the minimum cover, made of $S_2$ and $S_3$, is returned.
+
+If the budget ends during the rounds, the collection $\cover$ is not yet a cover and the run returns no cover. If it ends during the removal of redundant subsets, the current collection is a valid cover and it is returned.
+
+\paragraph{Complexity.}
+Let $N = \sum_j |S_j|$ be the total size of the subsets and $k$ the number of rounds, which is the size of the cover before any removal. The update of line~\ref{line:greedy-update} is done once per element, at the round where the element leaves $R$, and it touches the subsets that contain this element:
+\begin{align*}
+  \text{search of the largest gain}
+    &= O(km)
+    && \text{one scan of the $m$ gains per round,} \\
+  \text{updates of line~\ref{line:greedy-update}}
+    &= O(N)
+    && \text{each pair (element, subset) is touched once,} \\
+  \text{total}
+    &= O(km + N)
+    && \text{with } k \le \min(n, m).
+\end{align*}
+The two variants keep this bound. Random tie-breaking counts the subsets with the largest gain and walks to the one that was drawn, which is at most two more scans of the gains per round. The removal of redundant subsets reads each subset of the cover a constant number of times, which costs $O(N)$. Besides the instance itself, which takes $O(N)$, the memory is $O(n + m)$: one gain per subset and one mark per element.
+
+Which term dominates depends on the instance. On CYC11 ($n = 28\,160$, $m = 11\,264$, $d = 10$):
+\begin{align*}
+  k &\ge \lceil n / d \rceil = 2816
+    && \text{each subset covers at most $d$ elements,} \\
+  km &\ge 2816 \times 11\,264 = 31\,719\,424
+    && \text{against } N = 112\,640,
+\end{align*}
+so the scans of the gains dominate. On STS2187 ($n = 796\,797$, $m = 2187$, $d = 1093$):
+\begin{align*}
+  729 = \lceil n / d \rceil \le k \le m = 2187
+    && \text{the same bound, and $k \le m$,} \\
+  1\,594\,323 \le km \le 2187^2 = 4\,782\,969
+    && \text{against } N = 2\,390\,391,
+\end{align*}
+so the two terms have the same order of magnitude. The scans can be avoided: with the subsets kept in buckets indexed by their gain, greedy runs in $O(N)$ \cite[Exercise 35.3-3]{cormen2009}. We keep the scan, which is simpler.
+
+\paragraph{Implementation.}
+The gains are kept in a list and updated as in line~\ref{line:greedy-update}, so they are never recomputed from the subsets. The largest gain is kept from one round to the next. A gain never increases, so the previous value is still the largest one as long as some subset has it, and we compute a new maximum only when no subset has it any more. The clock is read once per round.
+
+With the default rule, the method uses no random number: on a given instance, with the subsets in a given order, it always returns the same cover. Random tie-breaking uses the random generator of the run, so the same seed gives the same cover. It counts the subsets with the largest gain, draws a rank among them and moves to the subset of that rank, without building their list. Each of these subsets is therefore selected with the same probability.
+
+The method has two parameters, \texttt{random\_ties} and \texttt{remove\_redundant}, and both are switched off by default. We register three methods, \texttt{greedy}, \texttt{greedy\_random} and \texttt{greedy\_clean}. The three methods also record the number of subsets removed, which is 0 without \texttt{remove\_redundant}. Our tests check, on 50 generated instances, that the covers of the three methods have at least $\OPT$ and at most $H(d) \cdot \OPT$ subsets, where $\OPT$ is proved by HiGHS.

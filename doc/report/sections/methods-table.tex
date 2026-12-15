@@ -1,0 +1,35 @@
+% Author: Khayr Eddine
+% Summary of the ten methods, placed at the end of Section 3, once every term of the table is defined.
+% Every cell comes from the method sections (Section 3 and Appendix A) and the code; update both together.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{|l|c|L|L|L|c|}
+\hline
+\textbf{Method} & \textbf{Exact} & \textbf{Starts from} & \textbf{Parameters} & \textbf{When the budget runs out} & \textbf{Section} \\
+\hline
+Brute force & yes & nothing & none & no cover, a lower bound & \ref{sec:brute-force} \\
+\hline
+DP, bottom-up & yes & nothing & at most $2^{20}$ states & a cover only if all elements were reached & \ref{sec:dp} \\
+\hline
+DP, memoized & yes & nothing & at most $2^{20}$ states & the best cover seen so far & \ref{sec:dp} \\
+\hline
+Greedy & no & nothing & none & no cover & \ref{sec:greedy} \\
+\hline
+Greedy, random ties & no & nothing & seed of the run & no cover & \ref{sec:greedy} \\
+\hline
+Greedy, redundant subsets removed & no & nothing & none & no cover, or the cover being cleaned & \ref{sec:greedy} \\
+\hline
+B\&B v1 & yes & greedy & LP bound, with the whole remaining budget & the best cover, a lower bound & \ref{sec:bnb} \\
+\hline
+B\&B v2 & yes & greedy & LP bound, with at most 20\% of the budget & the best cover, a lower bound & \ref{sec:bnb} \\
+\hline
+RWLS & no & greedy, random ties & tabu list of two subsets & the best cover & \ref{sec:local-search} \\
+\hline
+Simulated annealing & no & greedy & $T_0 = 1$, $\alpha = 0.95$, levels of $|C|$ moves & the best cover & \ref{sec:local-search} \\
+\hline
+\end{tabularx}
+\caption{The ten methods, with the names used in the figures and tables (DP: dynamic programming; B\&B: branch and bound). Exact: the method proves the optimum when it finishes within its budget. Starts from: the cover that the method improves, if any. Parameters: the values used in every run, none of them tuned on our instances; $|C|$ is the size of the greedy cover. A method that starts from greedy returns no cover if its budget runs out during greedy, which happened in none of our runs.}
+\label{tab:methods}
+\end{table}

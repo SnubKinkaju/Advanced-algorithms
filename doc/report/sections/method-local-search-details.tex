@@ -1,0 +1,112 @@
+% Author: Mohamed
+% Details of Section 3.5 (method-local-search.tex): pseudo-code, proofs, complexity, implementation.
+% Code: src/setcover/methods/rwls.py and src/setcover/methods/simulated_annealing.py.
+
+\subsection{Local search: RWLS and simulated annealing}
+\label{sec:local-search-details}
+
+\subsubsection{RWLS}
+
+\begin{algorithm}[H]
+\caption{RWLS}
+\label{alg:rwls}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, a budget
+\Ensure the smallest cover found
+\State $A \gets$ the cover of greedy with random tie-breaking, $\cover^\ast \gets A$, $w(e) \gets 1$ for every element $e$
+\While{the budget is not used up}
+  \If{$A$ is a cover}
+    \State remove from $A$ the non-fixed subset with the highest score \label{line:rwls-shrink}
+  \Else
+    \State remove from $A$ the non-fixed subset with the highest score that is not tabu \label{line:rwls-remove}
+    \State $e \gets$ an uncovered element, drawn at random
+    \State add to $A$ the allowed subset that contains $e$ and has the highest score \label{line:rwls-add}
+    \State $w(u) \gets w(u) + 1$ for every uncovered element $u$
+  \EndIf
+  \If{$A$ is a cover and $|A| < |\cover^\ast|$}
+    \State $\cover^\ast \gets A$ \Comment{a new best cover}
+  \EndIf
+\EndWhile
+\State \Return $\cover^\ast$
+\end{algorithmic}
+\end{algorithm}
+
+In \Cref{alg:rwls}, the two subsets added last are tabu, so line~\ref{line:rwls-remove} cannot remove them. If every subset that could be removed is tabu, subsets leave the tabu list, oldest first, until one can be removed. A subset removed at line~\ref{line:rwls-remove} is not allowed at line~\ref{line:rwls-add} until a subset that shares an element with it is added or removed. Each subset keeps the last step at which line~\ref{line:rwls-remove} or line~\ref{line:rwls-add} moved it, and at these two lines a tie between subsets of equal score goes to the one that moved longest ago. Any other tie is broken at random, including the ties at line~\ref{line:rwls-shrink}.
+
+\paragraph{Proofs.}
+If the budget runs out during the greedy step, the run returns no cover (\Cref{tab:methods}). After it, $\cover^\ast$ is a cover, and a run stopped by its budget returns it. Each new best cover is strictly smaller than the one before. RWLS gives no guarantee on the size of the cover it returns.
+
+The search also stops before the budget when the best cover has a single subset, or when every subset of $A$ is fixed. In the second case, the best cover is optimal, even though RWLS does not report it. Every cover contains all the fixed subsets, and here every subset of $A$ is fixed. If $A$ is a cover, no cover is smaller, so $A$ is the best cover. If $A$ is not a cover, it has one subset fewer than the best cover, since $A$ only stops being a cover at line~\ref{line:rwls-shrink}, which removes one subset from the best cover, and the later steps keep its size. Every cover contains the subsets of $A$ and at least one more, so no cover is smaller than the best cover.
+
+\paragraph{Complexity.}
+A local search runs until its budget, so we give the cost of one step. Let $d = \max_j |S_j|$ be the size of the largest subset, $t$ the largest number of subsets that contain the same element, and $u$ the number of uncovered elements:
+\begin{align*}
+  \text{adding or removing one subset}
+    &= O(dt)
+    && \text{$t$ scores for each of its $d$ elements,} \\
+  \text{choice of the subset to remove}
+    &= O(|A|)
+    && \text{one score per subset of $A$,} \\
+  \text{choice of the subset to add}
+    &= O(t)
+    && \text{the subsets that contain $e$,} \\
+  \text{increase of the weights}
+    &= O(ut)
+    && \text{$t$ scores for each uncovered element,} \\
+  \text{one step}
+    &= O(dt + |A| + ut).
+\end{align*}
+Besides the instance, the memory is $O(n + m)$: each element has one weight, one count and one flag, and each subset one score, one flag and one step number.
+
+\paragraph{Implementation.}
+The scores are updated after each move and never computed again from the subsets. We store the collection $A$ and the set of uncovered elements so that adding an item, removing it and drawing one at random all take constant time. RWLS reads the clock once per step. Its only numerical parameter is the length of the tabu list, two subsets; the weights start at 1 and grow by 1. The method returns the number of steps and the step at which it found the best cover. The campaign keeps the time at which the best cover was found, and the trajectory, that is the time and size of the first cover and of each smaller cover found later. From the trajectory, we get the time at which a run first reaches the reference value (\Cref{sec:measures}).
+
+\subsubsection{Simulated annealing}
+
+\begin{algorithm}[H]
+\caption{Simulated annealing}
+\label{alg:annealing}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, a budget
+\Ensure the smallest cover found
+\State $\cover \gets$ the cover of greedy, $\cover^\ast \gets \cover$, $T \gets T_0$, $\ell \gets |\cover|$, $k \gets 0$
+\While{the budget is not used up}
+  \State make a move on $\cover$, and let $\Delta$ be the change of $|\cover|$
+  \If{$\Delta \le 0$, or with probability $e^{-\Delta/T}$}
+    \State keep the move; if $|\cover| < |\cover^\ast|$, then $\cover^\ast \gets \cover$ and $k \gets 0$
+  \Else
+    \State undo the move
+  \EndIf
+  \If{$\ell$ moves were made since the last change of $T$} \Comment{end of a level}
+    \State $T \gets \alpha T$
+    \State if fewer than 2\% of the moves of the level were accepted, $k \gets k + 1$, otherwise $k \gets 0$
+    \State if $k = 5$, then $T \gets T_0$ and $k \gets 0$ \label{line:sa-restart}
+  \EndIf
+\EndWhile
+\State \Return $\cover^\ast$
+\end{algorithmic}
+\end{algorithm}
+
+A move has three parts. It removes a non-fixed subset $S_j$ of $\cover$, drawn at random. While some element is uncovered, it draws one such element at random and adds, among the subsets that contain it except $S_j$, the one that covers the most uncovered elements, with ties broken at random. Such a subset always exists, since $S_j$ is not fixed. Last, it looks at the subsets of $\cover$ that share an element with an added subset, and removes each of them whose elements are all covered by other subsets of $\cover$. The change $\Delta$ is the number of subsets added minus the number removed, $S_j$ included. A move that is not accepted is undone. The counter $k$ counts the levels in a row that accept fewer than 2\% of their moves, and it goes back to 0 when a new best cover is found. Johnson et al.\ \cite{johnson1989} stop the search when the counter reaches 5; we restart from $T_0$ instead (line~\ref{line:sa-restart}).
+
+\paragraph{Proofs.}
+If the budget runs out during the greedy step, the run returns no cover (\Cref{tab:methods}). After it, the current cover is always a cover, so the best cover $\cover^\ast$ is one too, and a run stopped by its budget returns it. Simulated annealing gives no guarantee on the size of its cover. It stops before the budget in two cases: when the best cover has a single subset, and when every subset of the current cover is fixed, since no move is then possible.
+
+\paragraph{Complexity.}
+We use $d$ and $t$ as for RWLS, and let $a$ be the number of subsets that a move adds. Each added subset covers at least one element of $S_j$, so $0 \le a \le d$:
+\begin{align*}
+  \text{removal of } S_j
+    &= O(d), \\
+  \text{repair}
+    &= O(adt)
+    && \text{$a$ additions, $t$ candidates each, $O(d)$ per candidate,} \\
+  \text{redundant subsets}
+    &= O(ad^2t)
+    && \text{at most $adt$ subsets, $O(d)$ each,} \\
+  \text{one move}
+    &= O(a d^2 t + d).
+\end{align*}
+We leave aside the random draw of a non-fixed $S_j$ and the sorting of the subsets to check. Undoing a move costs less, since it replays each change of the move once. A move adds no subset when $S_j$ was redundant, which can happen since the greedy cover can contain redundant subsets. The memory is $O(n + m)$, with one count per element and one position per subset.
+
+\paragraph{Implementation.}
+For each element, we keep the number of subsets of $\cover$ that contain it. With these counts, we find the uncovered elements and the redundant subsets without a pass over the whole instance. A move keeps the list of its changes, and we undo it by replaying the list backwards. The clock is read once per move. The parameters are $T_0 = 1$, $\alpha = 0.95$, $\ell$ equal to the size of the greedy cover, the threshold of 2\% and the 5 levels. With $T_0 = 1$, a move that makes the cover one subset larger ($\Delta = 1$) is accepted with probability $e^{-1} \approx 0.37$ at the start. The method returns the number of moves, of accepted moves and of restarts. The campaign keeps the same trajectory as for RWLS.

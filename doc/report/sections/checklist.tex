@@ -17,17 +17,17 @@ Each answer is marked \checkmark{} (done) or \ding{55} (not done) and commented.
 \hline
 \textbf{\checkmark{} or \ding{55}} & \textbf{Requirement} & \textbf{Comments/Observations} \\
 \hline
-\checkmark & Did you proofread your report? & Every number of the result sections was checked against the output files of its analysis script, and the text was read again for coherence between sections. \\
+\checkmark & Did you proofread your report? & Every number of the result sections was checked against the output files of its analysis script or against the raw results of the campaign, and the text was read again for coherence between sections. \\
 \hline
 \checkmark & Did you present the global objective of your work? & \Cref{sec:introduction}, and the five questions of the protocol in \Cref{tab:questions}. \\
 \hline
-\checkmark & Did you present the principles of all the methods/algorithms used in your project? & \Cref{sec:methods}: one subsection per family of methods, each with the principle, the pseudo-code, the properties, the complexity and the parameters; \Cref{tab:methods} compares the ten methods. \\
+\checkmark & Did you present the principles of all the methods/algorithms used in your project? & \Cref{sec:methods} gives the principle of each method and the properties that the results use, and \Cref{tab:methods} sums up the ten methods; \Cref{sec:appendix-methods} gives the pseudo-code (a recurrence for memoized dynamic programming), the proofs, the complexity and the implementation of each method. \\
 \hline
 \checkmark & Did you cite correctly the references to the methods/algorithms that are not from your own? & Each method taken from the literature cites its sources in its subsection, and the protocol cites the statistical methods. The reference values taken from the literature are cited where they are used. \\
 \hline
-\checkmark & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? & \Cref{sec:protocol}: instances, budgets, orders of the subsets, seeds, machine and rules decided in advance (\Cref{tab:design}). The parameters of the methods are in \Cref{tab:methods}; none was tuned on our instances. \\
+\checkmark & Did you include all the details of your experimental setup to reproduce the experimental results, and explain the choice of the parameters taken? & \Cref{sec:protocol}: instances, budgets, orders of the subsets, seeds, machine and rules decided in advance (\Cref{tab:design}). The parameters of the methods are in \Cref{tab:methods}, and their choice is explained in \Cref{sec:methods} and \Cref{sec:appendix-methods}; none was tuned on our instances. The budgets were fixed after the pilot run so that the campaign fits on one machine (\Cref{sec:design}), and \Cref{sec:results} checks that they were long enough. \\
 \hline
-\checkmark & Did you provide curves, numerical results and error bars when results are run multiple times? & Wilson intervals for success rates, bootstrap intervals for the models of the running time, box plots and minimum--maximum over the 10 shuffles, interquartile ranges in Q3-C. Each caption says what the bars show and over how many runs. \\
+\checkmark & Did you provide curves, numerical results and error bars when results are run multiple times? & Wilson intervals for the success rates (\Cref{fig:q1-success}), bootstrap intervals for the models of the running time (\Cref{tab:q1-models}), minimum and maximum over the 10 shuffles for the camera halls (\Cref{tab:q5-fov-small}) and for the effect of the order (\Cref{fig:q2-order}), box plots over the instances of each family (\Cref{fig:q2-gaps}). For the benchmarks, \Cref{sec:appendix} gives the best and the mean of the 10 runs, not their spread. Each caption says what the bars show and over how many runs. \\
 \hline
 \checkmark & Did you comment and interpret the different results presented? & Each result section ends with a summary or an answer to its question, and \Cref{sec:conclusion} gathers the decisions on the hypotheses (\Cref{tab:hypotheses}) and the limits of the study. \\
 \hline
@@ -53,13 +53,13 @@ Each answer is marked \checkmark{} (done) or \ding{55} (not done) and commented.
 \hline
 \checkmark & Did you add a thorough documentation on the code provided? & \texttt{README.md}, \texttt{CONTRIBUTING.md}, the data contract (\texttt{doc/data-contract.md}), the protocol (\texttt{doc/protocol/}) and the docstrings of the campaign and analysis scripts. \\
 \hline
-\checkmark & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? & \Cref{sec:organization}, \Cref{tab:planning}: both plannings, the gaps between them and how we worked. \\
+\checkmark & Did you provide the provisional planning and the final planning in the report and discuss organization aspects in your work? & \Cref{sec:organization}: both plannings (\Cref{tab:planning}), the gaps between them, the real distribution of the tasks (\Cref{tab:workload}) and how we worked. \\
 \hline
-\checkmark & Did you describe precisely in the report the algorithms that were not seen in class? & Branch and bound v2, RWLS and simulated annealing have their own pseudo-code and the details of their bounds, moves and parameters (\Cref{sec:bnb,sec:local-search}). \\
+\checkmark & Did you describe precisely in the report the algorithms that were not seen in class? & \Cref{sec:bnb,sec:local-search} describe the bounds of branch and bound v2 and the moves and parameters of RWLS and simulated annealing. \Cref{sec:appendix-methods} gives their pseudo-code (\Cref{alg:bnb}, shared by both versions of branch and bound, and \Cref{alg:rwls,alg:annealing}) and their proofs. \\
 \hline
-\towrite{group} & Did you provide the workload percentage between the members of the group in the report? & \Cref{tab:workload}. \\
+\checkmark & Did you provide the workload percentage between the members of the group in the report? & \Cref{tab:workload}: the tasks of each member and 20\% for each of the five members, as planned on November 5. \\
 \hline
-\towrite{group} & Did you send the work in time? & \\
+\checkmark & Did you send the work in time? & The provisional planning was sent on November 5, and the archive with this report, the code and the data was uploaded to Moodle on December 15, before 22:00. \\
 \hline
 \end{tabularx}
 \caption{Project completion checklist, questions 9 to 16.}

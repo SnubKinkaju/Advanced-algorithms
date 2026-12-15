@@ -1,15 +1,13 @@
 % Author: Khayr Eddine
 % Checklist questions: 13, 15
 % Real planning: dates of the commits on the branch main of the repository (git log).
-% The hours of the GitHub issues could not be read when this section was written: to be added
-% by the group, or this comment removed if the dates are enough.
 
 \section{Project organization}
 \label{sec:organization}
 
 \subsection{Provisional and real planning}
 
-The provisional planning, sent on November 5, divided the project into three milestones (\Cref{tab:planning}). It gave each member one share of the methods and of the other tasks, and planned a load of 20\% for each member. The real dates in \Cref{tab:planning} come from the history of the repository: a task is dated by its commits in the history of the main branch.
+The provisional planning, sent on November 5, divided the project into three milestones (\Cref{tab:planning}). It gave each member one share of the methods and of the other tasks, and planned a load of 20\% for each member. On November 28, an internal plan for M3 fixed who does what in M3: the code and analysis of each question and the parts of the report (\Cref{tab:workload}). The real dates in \Cref{tab:planning} come from the history of the repository: a task is dated by its commits in the history of the main branch.
 
 \begin{table}[H]
 \centering
@@ -22,7 +20,7 @@ M1 & Nov.\ 5--8 & planning, responsibilities, shared code & Nov.\ 5--6: reposito
 \hline
 M2 & Nov.\ 9--29 & each member implements and tests their methods & Nov.\ 12--18: first version of the ten methods; Nov.\ 15--20: merged into the main branch with their tests; Nov.\ 20--27: corrections (time limits, interrupted runs, lower bounds); Nov.\ 29: protocol of M3 \\
 \hline
-M3 & Nov.\ 30--Dec.\ 14 & experiments, comparison and analysis & Dec.\ 1--7: shared statistics and figure style, data contract, campaign script, pilot run; Dec.\ 7--8: campaign, phase 1; Dec.\ 3--12: analysis scripts of Q1, Q2, Q3 and Q5; Dec.\ 11--12: campaign, phase 2, and Q4; Dec.\ 12: graphical interface; from Dec.\ 3 until the archive: report \\
+M3 & Nov.\ 30--Dec.\ 14 & experiments, comparison and analysis & Dec.\ 1--7: shared statistics and figure style, data contract, campaign script, pilot run; Dec.\ 7--8: campaign, phase 1; Dec.\ 3--12: analysis scripts of Q1, Q2, Q3 and Q5; Dec.\ 11--12: campaign, phase 2, and Q4; Dec.\ 12: graphical interface; from Dec.\ 3: report; Dec.\ 14: independent reviews of the report; Dec.\ 15: corrections and archive \\
 \hline
 \end{tabularx}
 \caption{Provisional planning of November 5 and real planning, from the dates of the commits on the main branch.}
@@ -30,32 +28,33 @@ M3 & Nov.\ 30--Dec.\ 14 & experiments, comparison and analysis & Dec.\ 1--7: sha
 \end{table}
 
 \paragraph{Gaps between the two plannings.}
-M1 and M2 ended on time. In M2, the first versions of the methods arrived on November 12, three days after the start of the milestone, and corrections continued until November 27, within the milestone. M3 changed the most. The campaign started on December 7, a week into the milestone, because tools that the provisional planning did not list had to be built first: a data contract that fixes the format of every result, shared statistical tests, the recording of the best cover over time in RWLS, simulated annealing and branch and bound, and a campaign script that can restart after a stop. The campaign was also split into two phases. The new instances of Q4 are drawn in the zone where branch and bound v2 sometimes fails, which is only known once Q1-A has run, so phase 2 (December 11--12) ran these instances and the remaining reference values after the analysis of phase 1. Of the three optional learning extensions, we kept the prediction of difficulty (Q4) and did not do the learned greedy score and the learned branching. The graphical interface, also optional, was added on December 12.
+M1 and M2 ended on time. In M2, the first versions of the methods arrived on November 12, three days after the start of the milestone, and corrections continued until November 27, within the milestone. M3 changed the most. The campaign started on December 7, a week into the milestone, because tools that the provisional planning did not list had to be built first: a data contract that fixes the format of every result, shared statistical tests, the recording of the best cover over time in RWLS, simulated annealing and branch and bound, and a campaign script that can restart after a stop. The campaign was also split into two phases. The new instances of Q4 are drawn in the zone where branch and bound v2 sometimes fails, which is only known once Q1-A has run, so phase 2 (December 11--12) ran these instances and the remaining reference values after the analysis of phase 1. Branch and bound v2 does not use the instance reductions and the Lagrangian lower bound announced in the provisional planning, but two other lower bounds (\Cref{sec:bnb}). Of the three optional learning extensions, we kept the prediction of difficulty (Q4) and did not do the learned greedy score and the learned branching. The graphical interface, also optional, was planned for Rayan and was made by Mohamed, on December 12. M3 ended with the archive on December 15, one day after the planned date: on December 14, independent reviews of the report found inconsistencies between its sections, which we corrected on December 15.
 
 \paragraph{How we worked.}
-Tasks were GitHub issues on a project board. Each member worked on a branch named after its content (\texttt{feat/}, \texttt{fix/}, \texttt{report/}), and most branches were merged into the main branch by the coordinator. The main branch has 725 automated tests. Three shared documents kept the work consistent, all in the folder \texttt{doc/} of the repository: the protocol; the data contract, which fixes the format of every result file and which the analysis scripts apply through one shared module; and a style guide for the report. The numbers of the result sections were checked against the output files of the analysis scripts.
+Tasks were GitHub issues on a project board. Each member worked on a branch named after its content (\texttt{feat/}, \texttt{fix/}, \texttt{report/}), and most branches were merged into the main branch by the coordinator. The main branch has 725 automated tests. Three shared documents kept the work consistent, all in the folder \texttt{doc/} of the repository: the protocol; the data contract, which fixes the format of every result file and which the analysis scripts apply through one shared module; and a style guide for the report. The numbers of the result sections were checked against the output files of the analysis scripts or against the raw results of the campaign.
 
 \subsection{Workload}
 
+\Cref{tab:workload} gives the real distribution of the tasks. The methods of M2 follow the provisional planning of November 5, and the tasks of M3 follow the internal plan of November 28. The shared code, the protocol and the campaign were done by the coordinator. As planned on November 5, each of the five members did 20\% of the work.
+
 \begin{table}[H]
 \centering
-\begin{tabular}{|l|r|}
+\small
+\begin{tabularx}{\textwidth}{|l|L|L|L|r|}
 \hline
-\textbf{Member} & \textbf{Workload (\%)} \\
+\textbf{Member} & \textbf{Methods (M2)} & \textbf{Code and analysis (M3)} & \textbf{Parts of the report} & \textbf{Share} \\
 \hline
-Khayr Eddine LAICHE & \towrite{group} \\
+Khayr Eddine LAICHE & brute force & shared code, protocol, campaign script and runs, Q4 & introduction, problem, brute force, protocol, Q4, conclusion, checklist, organization & 20\% \\
 \hline
-Anas BEN ABOU & \towrite{group} \\
+Anas BEN ABOU & dynamic programming (bottom-up and memoized) & shared statistical tests, analysis of Q3 & dynamic programming, Q3 & 20\% \\
 \hline
-Rayan LA MONICA & \towrite{group} \\
+Rayan LA MONICA & greedy and its two variants & analysis of Q2 & greedy, Q2 & 20\% \\
 \hline
-Badis BENAMRAOUI & \towrite{group} \\
+Badis BENAMRAOUI & branch and bound v1 and v2 & analysis of Q1 & branch and bound, Q1 & 20\% \\
 \hline
-Mohamed BENGUEZZOU & \towrite{group} \\
+Mohamed BENGUEZZOU & RWLS, simulated annealing & camera halls and analysis of Q5, graphical interface & RWLS and simulated annealing, Q5 & 20\% \\
 \hline
-\textbf{Total} & \textbf{100} \\
-\hline
-\end{tabular}
-\caption{Share of the work of each member, agreed by the whole group.}
+\end{tabularx}
+\caption{Real distribution of the tasks and share of the work of each member, agreed by the whole group.}
 \label{tab:workload}
 \end{table}

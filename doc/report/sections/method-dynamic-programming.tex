@@ -1,41 +1,10 @@
 % Author: Anas (written from src/setcover/methods/dp_bottom_up.py and dp_memoized.py)
 % Checklist questions: 3, 4, 14
+% Principle and the properties used by the results. Details: method-dynamic-programming-details.tex (Appendix A).
 
 \subsection{Dynamic programming}
 \label{sec:dp}
 
-\paragraph{Principle.}
-Brute force enumerates collections of subsets, so its cost grows with $m$. Dynamic programming enumerates sets of covered elements instead, so its cost grows with $n$. A state is a set $X \subseteq \Uni$, stored as a bit mask of $n$ bits. Adding the subset $S_j$ to a collection whose union is $X$ leads to the state $X \cup S_j$, so a cover is a path of states from $\emptyset$ to $\Uni$, one subset per step, and a minimum cover is a shortest such path. We wrote two versions. The bottom-up version fills a table indexed by all $2^n$ states. The memoized version explores only the states that can be reached from $\emptyset$, by recursion, and stores each value once.
+Dynamic programming works on sets of covered elements instead of collections of subsets. A state is a set $X \subseteq \Uni$, stored as a bit mask of $n$ bits. Adding the subset $S_j$ to a collection whose union is $X$ leads to the state $X \cup S_j$, so a cover is a path of states from $\emptyset$ to $\Uni$ with one subset per step, and a minimum cover is a shortest such path. Both versions are exact. The bottom-up version fills a table indexed by all $2^n$ states. The memoized version computes, by recursion, only the states that can be reached from $\emptyset$, and stores each value once.
 
-\begin{algorithm}[H]
-\caption{Dynamic programming, bottom-up version}
-\label{alg:dp}
-\begin{algorithmic}[1]
-\Require subsets $S_1, \dots, S_m$ of $\Uni$, stored as bit masks
-\Ensure a minimum cover
-\State $d[\emptyset] \gets 0$, and $d[X] \gets \infty$ for every other state $X$
-\For{every state $X$, in increasing order of its mask}
-  \If{$d[X] < \infty$}
-    \For{$j = 1, \dots, m$}
-      \If{$d[X] + 1 < d[X \cup S_j]$}
-        \State $d[X \cup S_j] \gets d[X] + 1$, and remember $X$ and $j$ as its parent
-      \EndIf
-    \EndFor
-  \EndIf
-\EndFor
-\State \Return the subsets on the path of parents from $\Uni$ back to $\emptyset$ \Comment{$d[\Uni] = \OPT$}
-\end{algorithmic}
-\end{algorithm}
-
-\paragraph{Properties.}
-In \Cref{alg:dp}, $d[X]$ ends as the smallest number of subsets whose union is exactly $X$. The mask of $X \cup S_j$ is never smaller than the mask of $X$, so every state that leads to $X$ is processed before $X$, and $d[X]$ is final when the loop reaches it. Every cover has the union $\Uni$, so $d[\Uni] = \OPT$, and the path of parents gives a cover of that size. The memoized version computes, for each reached state $X$, the number $g(X)$ of subsets still needed to cover $\Uni$:
-\[
-  g(\Uni) = 0, \qquad g(X) = 1 + \min_{j \,:\, S_j \not\subseteq X} g(X \cup S_j).
-\]
-A subset with $S_j \subseteq X$ adds no element, so leaving it out of the minimum loses no cover, and it guarantees that each call covers at least one new element. The recursion is therefore at most $n + 1$ calls deep, and $g(\emptyset) = \OPT$. Both versions are exact. They differ when the budget runs out. The bottom-up version returns a cover only if the state $\Uni$ was already reached. The memoized version keeps the best complete cover met during the recursion and returns it with the status feasible.
-
-\paragraph{Complexity.}
-Call $R$ the number of states that are the union of some subsets, so $R \le 2^n$. The bottom-up version visits the $2^n$ states and extends each of these $R$ states by the $m$ subsets, which costs $\Theta(2^n + mR)$ operations on $n$-bit masks. It stores three tables of $2^n$ entries (the value, the parent and the subset), so its memory is $\Theta(2^n)$, whatever $R$. The memoized version only creates the states it reaches, at most $R$ of them, and computes each one once with $m$ extensions, in $O(mR)$ time and $O(R)$ memory. Both costs are exponential in $n$ and do not depend on $\OPT$, unlike brute force. Memory is the first limit: at $n = 30$, the bottom-up table would already have more than $10^9$ entries. This is why the planning of November 5 expected dynamic programming to be competitive only with few elements and many subsets, the case tested by hypothesis H1a (\Cref{sec:hypotheses}).
-
-\paragraph{Implementation and parameters.}
-Both versions use the bit masks of \Cref{sec:shared-code}, so that $X \cup S_j$ is a single OR. Both have a limit of $2^{20}$ states, about one million. The bottom-up version refuses an instance with $2^n > 2^{20}$, that is $n > 20$, before allocating its table, and returns no cover with the reason \emph{too large}. The memoized version stops when its memo holds $2^{20}$ states, with the reason \emph{memory limit}, and returns the best cover it has met. It also refuses instances with $n > 500$, because Python limits the depth of recursion. Both versions read the clock once per new state, not once per extension, since an extension costs about as much as reading the clock. An element that no subset contains is detected at once, and the method then returns no cover. The limit of $2^{20}$ states is the only parameter. We fixed it before the campaign and did not change it.
+Call $R$ the number of states that are the union of some subsets, so $R \le 2^n$. The bottom-up version takes $\Theta(2^n + mR)$ operations on masks and $\Theta(2^n)$ memory, and the memoized version $O(mR)$ operations and $O(R)$ memory. Since $R \le 2^n$, both costs are $O(m\,2^n)$: this bound is exponential in $n$ but only linear in $m$, and it does not depend on $\OPT$, whereas the work of brute force grows with $m$ as $\sum_{k < \OPT} \binom{m}{k}$ (\Cref{sec:brute-force}). For this reason, the planning of November 5 expected dynamic programming to be more competitive on instances with few elements and many subsets, the case tested by hypothesis H1a (\Cref{sec:hypotheses}). The bound is linear in $m$, but $R$ itself can grow with $m$, so a measured time can grow faster than $m$ (\Cref{sec:results-exact-methods}). Both versions are limited to $2^{20}$ states, about one million. The bottom-up version refuses every instance with $n > 20$ before it starts. The memoized version stops when it has stored $2^{20}$ states and returns the best cover it has met, if any. The pseudo-code, the proofs and the complexity are in \Cref{sec:dp-details}.

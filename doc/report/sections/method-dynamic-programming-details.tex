@@ -1,0 +1,64 @@
+% Author: Anas (written from src/setcover/methods/dp_bottom_up.py and dp_memoized.py)
+% Details of Section 3.2 (method-dynamic-programming.tex): pseudo-code, proofs, complexity, implementation.
+
+\subsection{Dynamic programming}
+\label{sec:dp-details}
+
+\begin{algorithm}[H]
+\caption{Dynamic programming, bottom-up version}
+\label{alg:dp}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, stored as bit masks
+\Ensure a minimum cover
+\State $d[\emptyset] \gets 0$, and $d[X] \gets \infty$ for every other state $X$
+\For{every state $X$, in increasing order of its mask}
+  \If{$d[X] < \infty$}
+    \For{$j = 1, \dots, m$}
+      \If{$d[X] + 1 < d[X \cup S_j]$}
+        \State $d[X \cup S_j] \gets d[X] + 1$, and remember $X$ and $j$ as its parent
+      \EndIf
+    \EndFor
+  \EndIf
+\EndFor
+\State \Return the subsets on the path of parents from $\Uni$ back to $\emptyset$ \Comment{$d[\Uni] = \OPT$}
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Proofs.}
+In \Cref{alg:dp}, $d[X]$ ends as the smallest number of subsets whose union is exactly $X$. The mask of $X \cup S_j$ is never smaller than the mask of $X$, so every state that leads to $X$ is processed before $X$, and $d[X]$ is final when the loop reaches it. Every cover has the union $\Uni$, so $d[\Uni] = \OPT$, and the path of parents gives a cover of that size.
+
+The memoized version computes, for each state $X$ that it reaches, the number $g(X)$ of subsets still needed to cover $\Uni$:
+\[
+  g(\Uni) = 0, \qquad g(X) = 1 + \min_{j \,:\, S_j \not\subseteq X} g(X \cup S_j).
+\]
+A subset with $S_j \subseteq X$ adds no element, so leaving it out of the minimum loses no cover. Each call therefore covers at least one new element, the recursion is at most $n + 1$ calls deep, and $g(\emptyset) = \OPT$.
+
+\paragraph{Complexity.}
+A state $X$ has $d[X] < \infty$ exactly when $X$ is the union of some subsets, so the test of line~3 succeeds on $R$ states, with $R \le 2^n$ and $R \le 2^m$. For the bottom-up version:
+\begin{align*}
+  \text{loop of line 2}
+    &= \Theta(2^n)
+    && \text{every state is visited once,} \\
+  \text{loop of line 4}
+    &= \Theta(mR)
+    && \text{$m$ extensions for each of the $R$ states that pass line~3,} \\
+  \text{total}
+    &= \Theta(2^n + mR) = O(m \, 2^n)
+    && \text{since $R \le 2^n$.}
+\end{align*}
+The bottom-up version stores three tables of $2^n$ entries (the value, the parent and the subset), so its memory is $\Theta(2^n)$ whatever $R$. For the memoized version:
+\begin{align*}
+  \text{states created}
+    &\le R
+    && \text{only the states reached from $\emptyset$,} \\
+  \text{time}
+    &= O(mR)
+    && \text{each state is computed once, with $m$ extensions,} \\
+  \text{memory}
+    &= O(R)
+    && \text{one stored value per state.}
+\end{align*}
+Each operation is an OR or a comparison on masks of $n$ bits. Memory is the first limit: at $n = 30$, the bottom-up table would already have more than $10^9$ entries.
+
+\paragraph{Implementation.}
+Both versions use the bit masks of \Cref{sec:shared-code}, so that $X \cup S_j$ is a single OR. The bottom-up version refuses an instance with $2^n > 2^{20}$, that is $n > 20$, before it allocates its table, and returns no cover with the reason \emph{too large}. The memoized version stops when it has stored $2^{20}$ states, with the reason \emph{memory limit}, and returns the best cover it has met. It also refuses instances with $n > 500$, because Python limits the depth of recursion. Both versions read the clock once per new state, not once per extension, since an extension costs about as much as reading the clock. An element that no subset contains is detected at once, and the method then returns no cover. The limit of $2^{20}$ states is the only parameter. We fixed it before the campaign and did not change it. When the budget runs out, the bottom-up version returns a cover only if it has already reached the state $\Uni$, and the memoized version returns the best complete cover it has met, with the status feasible.

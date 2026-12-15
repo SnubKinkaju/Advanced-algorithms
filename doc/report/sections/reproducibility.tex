@@ -28,11 +28,14 @@ runs one of them on one instance and checks the cover it returns. \texttt{make g
 \texttt{data/benchmarks/} holds the 26 benchmark instances, with their origin and the published values in \texttt{SOURCE.md} and \texttt{literature.csv}. \texttt{data/instances/} holds the 910 generated instances and the camera halls, with \texttt{manifest.csv}, which gives the parameters and the seed of each instance, and the files of Q4 (\texttt{q4-zone.json}, \texttt{folds.csv}). \texttt{data/reference.csv} gives the reference value of every instance with its type and source. \texttt{results/raw/} holds the results of the campaign: one CSV file and one file of covers per experiment, the description of the machine, the calibrations and the log of the campaign. The format of each file is defined in \texttt{doc/data-contract.md}.
 
 \paragraph{The campaign.}
-The runs of \Cref{tab:design} are listed in the plan files of \texttt{campaign/plans/}. The command
+The runs of \Cref{tab:design} are listed in the plan files of \texttt{campaign/plans/}. The campaign script refuses to start if the code that runs during a run (\texttt{src/}, \texttt{campaign/run.py} and \texttt{pyproject.toml}) differs from the commit tagged \texttt{m3-campaign} (\texttt{42e0122}). After the campaign, the graphical interface added the file \texttt{src/setcover/trace.py} and an optional parameter to the methods, so the code of the tag must be put back before a run, and the current code after it:
 \begin{verbatim}
+git checkout m3-campaign -- src pyproject.toml
+rm src/setcover/trace.py
 python -m campaign.run campaign/plans/q1a.csv
+git checkout HEAD -- src pyproject.toml
 \end{verbatim}
-runs one plan, each run in a new process. The script refuses to start if the code of the methods differs from the commit tagged \texttt{m3-campaign} (\texttt{42e0122}). If it stops, the same command resumes it and skips the runs that already have a result. The whole campaign takes many hours, so the archive includes its results.
+These commands need the history of the repository, so they are run in a clone of it. The third command runs one plan, each run in a new process. If it stops, the same command resumes it and skips the runs that already have a result. The whole campaign took about 16 hours on our machine, so the archive includes its results.
 
 \paragraph{Figures and tables.}
 Each result section has one analysis script, which reads \texttt{results/raw/} and \texttt{data/reference.csv} and writes its figures and tables to \texttt{results/figures/}:

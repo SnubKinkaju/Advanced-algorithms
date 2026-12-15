@@ -1,0 +1,59 @@
+% Author: Khayr Eddine
+% Details of Section 3.1 (method-brute-force.tex): pseudo-code, proofs, complexity, implementation.
+
+\subsection{Brute force}
+\label{sec:brute-force-details}
+
+\begin{algorithm}[H]
+\caption{Brute force}
+\label{alg:brute-force}
+\begin{algorithmic}[1]
+\Require subsets $S_1, \dots, S_m$ of $\Uni$, stored as bit masks
+\Ensure a minimum cover, or the lower bound $k$ if the budget runs out
+\For{$k = 0, 1, \dots, m$}
+  \If{$\Call{Extend}{\emptyset, 1, \emptyset, k}$ returns a cover $\cover$}
+    \State \Return $\cover$ \Comment{every size below $k$ has failed}
+  \EndIf
+\EndFor
+\State \Return ``no cover exists''
+\Statex
+\Function{Extend}{$\cover, s, X, k$} \Comment{$X$ is the union of the subsets in $\cover$}
+  \If{$|\cover| = k$}
+    \State \Return $\cover$ if $X = \Uni$, nothing otherwise
+  \EndIf
+  \For{$j = s, \dots, m - (k - |\cover|) + 1$}
+    \State call $\Call{Extend}{\cover \cup \{j\}, j + 1, X \cup S_j, k}$ and return its cover if it finds one
+  \EndFor
+  \State \Return nothing
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Proofs.}
+\Cref{alg:brute-force} is exact. When it returns a cover of size $k$, it has checked every collection of fewer subsets and none covers $\Uni$, so $k = \OPT$. When the budget runs out while it checks the collections of size $k$, all smaller sizes have failed, so $\OPT \ge k$: this is the lower bound that the run returns.
+
+\paragraph{Complexity.}
+We call node one call of \textsc{Extend}, and $N_k$ the number of nodes of the search for size $k$. The index $j$ only increases along a branch, so this search creates each collection of at most $k$ subsets at most once, and the search stops at size $\OPT$:
+\begin{align*}
+  N_k
+    &\le \sum_{i=0}^{k} \binom{m}{i}
+    && \text{one node per collection of at most $k$ subsets,} \\
+  \sum_{k=0}^{\OPT} N_k
+    &\le \sum_{k=0}^{\OPT} \sum_{i=0}^{k} \binom{m}{i}
+    && \text{the search stops at size $\OPT$,} \\
+    &\le (\OPT + 1) \sum_{i=0}^{\OPT} \binom{m}{i}
+    && \text{each inner sum is at most the last one.}
+\end{align*}
+Each node computes one union $X \cup S_j$. With bit masks, this union is an OR on two integers of $n$ bits, which costs $O(n/w)$ operations on machine words of $w$ bits. The running time is therefore
+\begin{align*}
+  O\Big( (\OPT + 1) \cdot \frac{n}{w} \cdot \sum_{i=0}^{\OPT} \binom{m}{i} \Big)
+    &= O\big( m \, 2^m \, n / w \big)
+    && \text{if $\OPT = m$, since $\sum_{i=0}^{m} \binom{m}{i} = 2^m$.}
+\end{align*}
+The masks take $O(mn/w)$ words. The recursion is at most $\OPT$ calls deep, and each call keeps its union $X$ of $n$ bits, so it takes $O(\OPT \cdot n/w)$ words, which is at most $O(mn/w)$.
+
+\paragraph{Two counts.}
+On STS27, whose optimum 18 is proved in \cite{fulkerson1974}, brute force checks all $\sum_{k \le 17} \binom{27}{k} = 126\,025\,204$ collections of fewer than 18 subsets before it reaches the optimum, while dynamic programming over sets of elements would need up to $2^{117}$ states. This count is the basis of hypothesis H1b (\Cref{sec:protocol}). On STS45 ($n = 330$, $m = 45$, $\OPT = 30$), the same count exceeds $3.4 \times 10^{13}$, which predicts that brute force fails on STS45 (\Cref{sec:results-exact-methods}).
+
+\paragraph{Implementation.}
+Each subset is stored once as a Python integer used as a bit mask. The masks are built before the clock starts (\Cref{sec:problem}). The union $X$ is passed down the recursion, so going one level deeper costs a single OR instead of a new union of $k$ subsets. The clock is read every 1024 nodes, so a run ends at most 1024 nodes after its budget. Besides the time, the method records the number of nodes, which does not depend on the machine \cite{johnson2002}. \Cref{sec:results-exact-methods} gives it for STS27 and STS45.
